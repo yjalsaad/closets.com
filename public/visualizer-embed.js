@@ -40,8 +40,8 @@
     var t = e.target && e.target.closest && e.target.closest('[data-closets-visualize]');
     if (t) { e.preventDefault(); open(t.getAttribute('data-closets-visualize'), t.getAttribute('data-lang')); }
   });
-  var SUPA = 'https://jflmbfxbhpioyniibjsj.supabase.co';
-  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmbG1iZnhiaHBpb3luaWlianNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NjkyNjQsImV4cCI6MjA5MDQ0NTI2NH0.XnQHF1Ivzhv6Zj12qe1Gh2x6ZyLdFfmUBweE_5SZnu0';  // public anon key (same one the website ships)
+  var SUPA = 'https://api-new.the-closets.com';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1NzIwODExLCJleHAiOjIxMTEwODA4MTF9.0fCqHwtErSi6gzrmrCC4b0U0DPuo9f-hG788wwGkn2c';  // public anon key (same one the website ships)
   function widget() {
     var el = document.querySelector('[data-closets-visualizer-widget]:not([data-cv-done])'); if (!el) return;
     el.setAttribute('data-cv-done', '1');

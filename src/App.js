@@ -57,8 +57,8 @@ if (typeof window !== 'undefined') {
 // While it stays the placeholder below, GA never loads (no-op) — but the
 // cookie-consent banner / consent flow still works exactly the same.
 const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX';
-const SUPA_URL = 'https://jflmbfxbhpioyniibjsj.supabase.co';
-const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmbG1iZnhiaHBpb3luaWlianNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NjkyNjQsImV4cCI6MjA5MDQ0NTI2NH0.XnQHF1Ivzhv6Zj12qe1Gh2x6ZyLdFfmUBweE_5SZnu0';
+const SUPA_URL = 'https://api-new.the-closets.com';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1NzIwODExLCJleHAiOjIxMTEwODA4MTF9.0fCqHwtErSi6gzrmrCC4b0U0DPuo9f-hG788wwGkn2c';
 const H = { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
 const api = async (path, opts = {}) => {
   let r;

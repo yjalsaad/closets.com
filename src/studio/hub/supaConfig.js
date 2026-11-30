@@ -2,8 +2,8 @@
  * Same Supabase project and the same PUBLIC anon key the website already ships (src/App.js). The designers only read public
  * catalogue tables with it (finishes, door types, price groups); everything a customer saves goes through studio/customerAuth.js
  * with the customer's own session token. */
-export const SUPA_URL = process.env.REACT_APP_SUPABASE_URL || 'https://jflmbfxbhpioyniibjsj.supabase.co';
-export const SUPA_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmbG1iZnhiaHBpb3luaWlianNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NjkyNjQsImV4cCI6MjA5MDQ0NTI2NH0.XnQHF1Ivzhv6Zj12qe1Gh2x6ZyLdFfmUBweE_5SZnu0';
+export const SUPA_URL = process.env.REACT_APP_SUPABASE_URL || 'https://api-new.the-closets.com';
+export const SUPA_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1NzIwODExLCJleHAiOjIxMTEwODA4MTF9.0fCqHwtErSi6gzrmrCC4b0U0DPuo9f-hG788wwGkn2c';
 export const SU = SUPA_URL;
 export const SK = SUPA_KEY;
 export const SUPA_HEADERS = Object.freeze({ apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' });
