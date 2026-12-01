@@ -105,3 +105,30 @@ describe('stored profile is minimal', () => {
     expect(calls[0]).toEqual({ fn: 'account_login', body: { p_email: 'a@b.com', p_password: 'pw' } });
   });
 });
+
+describe('[ANON-RPC 2026-12-01] requests / tickets / order items go through scoped RPCs, never table reads', () => {
+  test('legacy identity: the (id + e-mail) pair is sent to the acct_* twins', async () => {
+    await acct.myComplaints(legacyUser); await acct.myTickets(legacyUser); await acct.orderItems(legacyUser, 'SO-1');
+    expect(calls).toEqual([
+      { fn: 'acct_complaints_list', body: { p_customer_id: 'u-1', p_email: 'a@b.com' } },
+      { fn: 'acct_tickets_list', body: { p_customer_id: 'u-1', p_email: 'a@b.com' } },
+      { fn: 'acct_order_items', body: { p_order_id: 'SO-1', p_customer_id: 'u-1', p_email: 'a@b.com' } },
+    ]);
+  });
+  test('signed session: cp_* twins, identity only from the token, nothing to the anon endpoint', async () => {
+    auth.__state.session = { access_token: 't', user: { email: 'tok@b.com', name: 'T' } };
+    auth.__state.rpcImpl = async () => [];
+    await acct.myComplaints(legacyUser); await acct.myTickets(legacyUser); await acct.orderItems(legacyUser, 'SO-1');
+    expect(auth.__state.calls).toEqual([['cp_complaints_list', {}], ['cp_tickets_list', {}], ['cp_order_items', { p_order_id: 'SO-1' }]]);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+  test('signed out: refused client-side, no request', async () => {
+    await expect(acct.myComplaints(null)).rejects.toMatchObject({ code: 'not_signed_in' });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+  test('HomeHub no longer reads the portal tables with the public key', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../pages/HomeHub.jsx'), 'utf8');
+    expect(src).not.toMatch(/api\(`?(complaints|it_tickets|sales_order_items|product_configurations)\?/);
+    expect(src).not.toMatch(/sales_order_items\?order_id/);
+  });
+});

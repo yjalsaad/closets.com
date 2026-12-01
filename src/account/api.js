@@ -73,6 +73,11 @@ export const loyaltyBalance = async (user) => {
 };
 export const bookingsList = (user) => dual({ user, cp: ['cp_bookings_list', {}], adapt: asArray, legacy: ['customer_bookings_list', (i) => ({ p_customer_id: String(i.id) })] });
 export const savedDesigns = (user) => dual({ user, cp: ['cp_saved_designs', {}], adapt: asArray, legacy: ['my_saved_designs', (i) => ({ p_customer_id: String(i.id) })] });
+// [ANON-RPC 2026-12-01] HomeHub "Requests" / "Support" tabs and order line items: scoped RPCs instead of reading complaints / it_tickets /
+// sales_order_items with the public key. Session -> cp_* twin (identity from the token); legacy login -> the (id + e-mail) PAIR must match.
+export const myComplaints = (user) => dual({ user, cp: ['cp_complaints_list', {}], adapt: asArray, legacy: ['acct_complaints_list', (i) => ({ p_customer_id: i.id, p_email: i.email })] });
+export const myTickets = (user) => dual({ user, cp: ['cp_tickets_list', {}], adapt: asArray, legacy: ['acct_tickets_list', (i) => ({ p_customer_id: i.id, p_email: i.email })] });
+export const orderItems = (user, orderId) => dual({ user, cp: ['cp_order_items', { p_order_id: orderId }], adapt: asArray, legacy: ['acct_order_items', (i) => ({ p_order_id: orderId, p_customer_id: i.id, p_email: i.email })] });
 const toCount = (r) => (typeof r === 'number' ? r : Number(r && (r.count ?? r.referrals ?? r.referral_count)) || 0);
 export const referralCount = (user) => dual({ user, cp: ['cp_referral_get', {}], adapt: toCount, legacy: ['my_referral_count', (i) => ({ p_customer_id: String(i.id) })] });
 

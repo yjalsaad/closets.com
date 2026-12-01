@@ -50,10 +50,10 @@ function HomeHub({ user, setUser, setPage }) {
     // Loyalty now lives in the unified CUS ledger — pull history + live balance from the shared engine
     acct.rewards(user).then(r => setRewards(Array.isArray(r?.history)?r.history:[])).catch(()=>{});
     acct.loyaltyBalance(user).then(d => { if (d && d.ok) setRwInfo(d); }).catch(()=>{});
-    api(`product_configurations?customer_id=eq.${user.id}&order=created_at.desc&limit=20`).then(r => setDesigns(p => mergeDesigns(p, Array.isArray(r)?r:[]))).catch(()=>{});
+    // [ANON-RPC 2026-12-01] saved designs come from acct.savedDesigns() below (same rows); no direct product_configurations read with the public key
     acct.savedDesigns(user).then(r => setDesigns(p => mergeDesigns(p, Array.isArray(r)?r:[]))).catch(()=>{});
-    api(`complaints?customer_email=eq.${encodeURIComponent(user.email)}&order=created_at.desc&limit=20`).then(r => setComplaints(Array.isArray(r)?r:[])).catch(()=>{});
-    api(`it_tickets?requester_email=eq.${encodeURIComponent(user.email)}&order=created_at.desc&limit=20`).then(r => setTickets(Array.isArray(r)?r:[])).catch(()=>{});
+    acct.myComplaints(user).then(r => setComplaints(Array.isArray(r)?r:[])).catch(()=>{});
+    acct.myTickets(user).then(r => setTickets(Array.isArray(r)?r:[])).catch(()=>{});
     acct.bookingsList(user).then(r => setSvcBookings(Array.isArray(r)?r:[])).catch(()=>{});
     acct.cardOwnerSlug(user.id).then(r => { setCardSlug(r && r.slug); setCardPhoto(r && r.photo_url); }).catch(()=>{});
   }, [user]);
@@ -87,7 +87,7 @@ function HomeHub({ user, setUser, setPage }) {
     if (!orderId || orderItems[orderId] !== undefined) return;
     setOrderItems(p => ({ ...p, [orderId]: 'loading' }));
     try {
-      const r = await api(`sales_order_items?order_id=eq.${encodeURIComponent(orderId)}&select=*`);
+      const r = await acct.orderItems(user, orderId);
       setOrderItems(p => ({ ...p, [orderId]: Array.isArray(r) ? r : [] }));
     } catch (_) { setOrderItems(p => ({ ...p, [orderId]: [] })); }
   };
@@ -200,10 +200,9 @@ table.items .desc b{display:block}.muted{color:var(--muted)}
     if (items === undefined && doc.id) {
       const isInvoice = typeof key === 'string' && key.startsWith('inv-');
       try {
-        const path = isInvoice
-          ? `invoice_items?invoice_id=eq.${encodeURIComponent(doc.id)}&select=*`
-          : `sales_order_items?order_id=eq.${encodeURIComponent(doc.id)}&select=*`;
-        const r = await api(path);
+        const r = isInvoice
+          ? await api(`invoice_items?invoice_id=eq.${encodeURIComponent(doc.id)}&select=*`)
+          : await acct.orderItems(user, doc.id);
         items = Array.isArray(r) ? r : [];
       } catch (_) { items = []; }
       // Fallback: invoice may store line data inline (items / line_items column).
