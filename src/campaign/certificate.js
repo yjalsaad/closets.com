@@ -60,7 +60,7 @@ const CSS = `.ikh-page,.ikh-invite{--ikh-b:#4A2C82;--ikh-o:#23807C;--ikh-s:#F1EC
 .ikh-eyebrow{font-size:11pt;color:var(--ikh-o);font-weight:700;letter-spacing:.08em}
 .ikh-title{font-family:"Alexandria","IBM Plex Sans Arabic",sans-serif;font-size:40pt;font-weight:900;color:var(--ikh-b);margin:2mm 0 1mm;line-height:1.1}
 .ikh-sub{font-size:13pt;color:${C.ink}}
-.ikh-prize{margin:8mm auto 6mm;max-width:150mm;background:#fff;border-radius:6mm;padding:9mm 10mm;text-align:center;box-shadow:0 0 0 .6px color-mix(in srgb,var(--ikh-b) 14%,transparent);position:relative}
+.ikh-prize{margin:7mm auto 5mm;max-width:150mm;background:#fff;border-radius:6mm;padding:8mm 10mm;text-align:center;box-shadow:0 0 0 .6px color-mix(in srgb,var(--ikh-b) 14%,transparent);position:relative}
 .ikh-prize:before{content:"";position:absolute;inset-inline:0;top:0;height:2.2mm;border-radius:6mm 6mm 0 0;background:var(--ikh-o)}
 .ikh-value{font-family:"Alexandria","IBM Plex Sans Arabic",sans-serif;font-size:46pt;font-weight:900;color:var(--ikh-o);line-height:1;margin:2mm 0}
 .ikh-name{font-size:15pt;font-weight:700;color:var(--ikh-b)}
@@ -69,9 +69,20 @@ const CSS = `.ikh-page,.ikh-invite{--ikh-b:#4A2C82;--ikh-o:#23807C;--ikh-s:#F1EC
 .ikh-grid div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.5px solid color-mix(in srgb,var(--ikh-b) 14%,transparent);padding:2mm 0;gap:3mm}
 .ikh-grid span{white-space:nowrap}
 .ikh-grid b{color:var(--ikh-b)}
-.ikh-foot{display:grid;grid-template-columns:34mm 1fr;gap:6mm;align-items:center;max-width:150mm;margin:12mm auto 0}
+.ikh-foot{display:grid;grid-template-columns:34mm 1fr;gap:6mm;align-items:center;max-width:150mm;margin:8mm auto 0}
 .ikh-qr svg{width:34mm;height:34mm;display:block;background:#fff;border-radius:2mm}
 .ikh-terms{font-size:9pt;color:${C.muted};line-height:1.6}
+/* [IKH-TC 2026-12-03] "terms and conditions apply" on the certificate; the policy page in Arabic and English side by side */
+.ikh-tc{margin-top:3mm;font-size:9.5pt;font-weight:700;color:var(--ikh-b);display:flex;justify-content:center;gap:3mm;flex-wrap:wrap}
+.ikh-tc span{white-space:nowrap}
+.ikh-pol{position:relative;margin-top:5mm;font-size:8.3pt;line-height:1.42}
+.ikh-pol-h{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin:0 0 3mm}
+.ikh-pol-h h2{margin:0;font-size:15pt;color:var(--ikh-b)}.ikh-pol-h p{margin:1mm 0 0;font-size:8.6pt;color:${C.muted}}
+.ikh-pol-row{display:grid;grid-template-columns:1fr 1fr;gap:7mm;padding:1.6mm 0;border-top:.5px solid color-mix(in srgb,var(--ikh-b) 14%,transparent)}
+.ikh-pol-row.is-new{background:color-mix(in srgb,var(--ikh-o) 9%,transparent);border-radius:2mm;padding-inline:2mm}
+.ikh-pol .en{direction:ltr;text-align:left;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.ikh-pol .ar{direction:rtl;text-align:right}
+.ikh-pol b{color:var(--ikh-b)}
 .ikh-ref{font-family:"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em;direction:ltr;unicode-bidi:embed;white-space:nowrap;font-size:.92em}
 .ikh-band{position:absolute;inset-inline:0;bottom:0;height:9mm;background:var(--ikh-b);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9pt;letter-spacing:.14em}
 .ikh-invite{border:1px solid color-mix(in srgb,var(--ikh-b) 20%,transparent);border-radius:5mm;padding:7mm 8mm;background:var(--ikh-s);display:grid;grid-template-columns:1fr 34mm;gap:6mm;align-items:center;
@@ -85,13 +96,31 @@ const CSS = `.ikh-page,.ikh-invite{--ikh-b:#4A2C82;--ikh-o:#23807C;--ikh-s:#F1EC
 `;
 export const CERT_CSS = CSS;
 
+/** [IKH-TC 2026-12-03] */
+export const TC_APPLY = ['Terms and conditions apply', 'تطبق الشروط والأحكام'];
+export const VOUCHER_MONTHS = 6;
+export const VOUCHER_NOTE = ['This quotation already has a special discount, and discounts are not combined. Your prize is kept for you as a voucher on your next order, valid for six months.',
+  'هذا العرض حاصل مسبقاً على خصم خاص، والخصومات لا تُجمع. لذلك تُحفظ جائزتك كقسيمة على طلبك القادم، صالحة لمدة ستة أشهر.'];
+/** date + n months (ISO yyyy-mm-dd), from a timestamp or a date */
+export function addMonths(d, n) {
+  const t = d ? new Date(d) : new Date();
+  if (Number.isNaN(t.getTime())) return null;
+  const y = t.getUTCFullYear(), m = t.getUTCMonth() + n, dd = t.getUTCDate();
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(dd, last))).toISOString().slice(0, 10);
+}
+
 /** the reward certificate page (one A4 page, its own page break) */
-export function certificatePage(r, { ar = true, totalDiscount = null, verifyBase = (typeof window !== 'undefined' ? window.location.origin : 'https://closets-website.vercel.app') + '/campaign/ikhtarha/verify' } = {}) {
+export function certificatePage(r, { ar = true, totalDiscount = null, manualDiscount = false, verifyBase = (typeof window !== 'undefined' ? window.location.origin : 'https://closets-website.vercel.app') + '/campaign/ikhtarha/verify' } = {}) {
   const L = (en, a) => (ar ? a : en);
   const verify = `${verifyBase}?t=${encodeURIComponent(r.verify_token || '')}`;
   const desc = ar ? (r.description_ar || r.description_en) : (r.description_en || r.description_ar);
   const discount = Number(r.discount_amount) > 0 ? money(r.discount_amount) : null;
   const b = r.brand || {}; const clogo = assetUrl(b.logo);
+  // [IKH-TC 2026-12-03] a quotation that already carries a manual (special) discount: the prize is not combined with it — it becomes a
+  // voucher for the customer's next order, valid six months from the day it was won (policy item "Quotations with a special discount")
+  const voucher = !!(manualDiscount || r.manual_discount) && (r.type === 'percent' || r.type === 'fixed');
+  const vUntil = voucher ? addMonths(r.revealed_at, VOUCHER_MONTHS) : null;
   return `<section class="ikh-page" dir="${ar ? 'rtl' : 'ltr'}" lang="${ar ? 'ar' : 'en'}" style="${esc(brandVars(b))}">
   <div class="ikh-frame"></div>
   <div class="ikh-top"><img class="ikh-logo" src="${LOGO}" alt="The Closets International"><span class="ikh-tag">${L('Reward certificate', 'شهادة جائزة')}</span></div>
@@ -106,21 +135,23 @@ export function certificatePage(r, { ar = true, totalDiscount = null, verifyBase
     <div class="ikh-value">${esc(rewardValueText(r, ar))}</div>
     <div class="ikh-name">${esc(ar ? r.name_ar : r.name_en)}</div>
     ${desc ? `<div class="ikh-desc">${esc(desc)}</div>` : ''}
-    <div class="ikh-desc">${esc(L('On your order with The Closets International.', 'على طلبك من الخزائن العالمية.'))}</div>
+    <div class="ikh-desc">${esc(voucher ? L('A voucher for your next order with The Closets International.', 'قسيمة لطلبك القادم من الخزائن العالمية.') : L('On your order with The Closets International.', 'على طلبك من الخزائن العالمية.'))}</div>
+    <div class="ikh-tc"><span>${TC_APPLY[1]}</span><span>·</span><span>${TC_APPLY[0]}</span></div>
   </div>
   <div class="ikh-grid">
     <div><span>${L('Customer', 'العميل')}</span><b>${esc(r.customer_name)}</b></div>
     <div><span>${L('Quotation', 'الكوتيشن')}</span><b class="ikh-ref">${esc(r.quote_no)}</b></div>
     <div><span>${L('Reward reference', 'مرجع الجائزة')}</span><b class="ikh-ref">${esc(r.ref)}</b></div>
-    <div><span>${L('Valid until', 'صالحة حتى')}</span><b>${esc(day(r.expires_at, ar))}</b></div>
+    <div><span>${L('Valid until', 'صالحة حتى')}</span><b>${esc(day(voucher ? vUntil : r.expires_at, ar))}</b></div>
     ${discount ? `<div><span>${L('Discount value', 'قيمة الخصم')}</span><b>${esc(discount)}</b></div>` : ''}
-    ${discount && Number(r.quote_total) > 0 ? `<div><span>${L('Quotation total', 'إجمالي الكوتيشن')}</span><b>${esc(money(r.quote_total))}</b></div><div><span>${L('Total after reward', 'الإجمالي بعد الجائزة')}</span><b>${esc(money(Math.max(Number(r.quote_total) - Number(totalDiscount != null ? totalDiscount : r.discount_amount || 0), 0)))}</b></div>` : ''}
+    ${voucher ? `<div><span>${L('Applies to', 'تُطبّق على')}</span><b>${L('Your next order', 'طلبك القادم')}</b></div>` : ''}
+    ${!voucher && discount && Number(r.quote_total) > 0 ? `<div><span>${L('Quotation total', 'إجمالي الكوتيشن')}</span><b>${esc(money(r.quote_total))}</b></div><div><span>${L('Total after reward', 'الإجمالي بعد الجائزة')}</span><b>${esc(money(Math.max(Number(r.quote_total) - Number(totalDiscount != null ? totalDiscount : r.discount_amount || 0), 0)))}</b></div>` : ''}
     <div><span>${L('Issued', 'تاريخ الإصدار')}</span><b>${esc(day(r.revealed_at, ar))}</b></div>
   </div>
   <div class="ikh-foot">
     <div class="ikh-qr">${qrSvg(verify, 3)}</div>
-    <div class="ikh-terms"><b>${L('How to use it', 'طريقة الاستخدام')}</b><br>${esc(L('Show this certificate (printed or on your phone) when you confirm your order. Our team scans the code to verify it.', 'اعرض هذه الشهادة (مطبوعة أو على جوالك) عند تأكيد طلبك، وسيقوم فريقنا بمسح الرمز للتحقق منها.'))}<br>
-      ${esc(ar ? (r.terms_ar || '') : (r.terms_en || ''))}<br><i>${L('Subject to the Reward & Gift Card Policy attached.', 'تخضع لسياسة الجوائز وبطاقات الهدايا المرفقة.')}</i></div>
+    <div class="ikh-terms">${voucher ? `<b>${L('Next-order voucher', 'قسيمة للطلب القادم')}</b><br>${esc(L(VOUCHER_NOTE[0], VOUCHER_NOTE[1]))}<br>` : `<b>${L('How to use it', 'طريقة الاستخدام')}</b><br>${esc(L('Show this certificate (printed or on your phone) when you confirm your order. Our team scans the code to verify it.', 'اعرض هذه الشهادة (مطبوعة أو على جوالك) عند تأكيد طلبك، وسيقوم فريقنا بمسح الرمز للتحقق منها.'))}<br>`}
+      ${esc(ar ? (r.terms_ar || '') : (r.terms_en || ''))}<br><i>${L('Terms and conditions apply — see the Reward & Gift Card Policy attached.', 'تطبق الشروط والأحكام — راجع سياسة الجوائز وبطاقات الهدايا المرفقة.')}</i></div>
   </div>
   <div class="ikh-band">THE CLOSETS INTERNATIONAL · الخزائن العالمية</div>
 </section>`;
@@ -182,6 +213,7 @@ export const POLICY = {
     ['Validity', 'الصلاحية', 'The reward must be used before the "valid until" date on the card. An expired reward cannot be used or extended, except with written approval from management.', 'يجب استخدام الجائزة قبل تاريخ "صالحة حتى" المذكور على البطاقة. لا يمكن استخدام الجائزة المنتهية أو تمديدها إلا بموافقة كتابية من الإدارة.'],
     ['How it is used', 'طريقة الاستخدام', 'The reward is used once, when the order is confirmed on the same quotation (signed agreement and first payment). Show the card printed or on your phone; our team verifies it by its QR code.', 'تُستخدم الجائزة مرة واحدة فقط عند تأكيد الطلب على نفس الكوتيشن (توقيع الاتفاقية والدفعة الأولى). اعرض البطاقة مطبوعة أو على جوالك، وسيتحقق فريقنا منها عبر رمز QR.'],
     ['Discounts', 'الخصومات', 'Percentage and fixed discounts are calculated by the system on the quotation total shown on the card. If the order value changes, the discount is recalculated on the final value and may not exceed the amount on the card.', 'تُحسب خصومات النسبة والمبلغ الثابت من خلال النظام على إجمالي الكوتيشن الموضح في البطاقة. إذا تغيّرت قيمة الطلب يُعاد احتساب الخصم على القيمة النهائية ولا يتجاوز المبلغ المذكور في البطاقة.'],
+    ['Quotations with a special discount', 'العروض الحاصلة على خصم خاص', 'If the quotation already has a manual (special) discount, the prize is not combined with it. The prize is kept as a voucher of the same value for the customer\'s next order, valid for six months from the date it was won.', 'إذا كان عرض السعر حاصلاً مسبقاً على خصم يدوي (خاص)، فلا تُجمع الجائزة معه، وتُحفظ الجائزة كقسيمة بنفس القيمة على طلب العميل القادم، صالحة لمدة ستة أشهر من تاريخ الفوز بها.', true],
     ['Gifts and products', 'الهدايا والمنتجات', 'Gift and product prizes (for example appliances) are delivered or installed with the order. If a model is not available, the Company may replace it with an equivalent model of the same or higher value. Manufacturer warranty applies.', 'تُسلَّم الهدايا والمنتجات (مثل الأجهزة) أو تُركَّب مع الطلب. في حال عدم توفر الموديل يحق للشركة استبداله بموديل مماثل بنفس القيمة أو أعلى، وتسري عليه ضمانة الشركة المصنّعة.'],
     ['No cash value', 'لا قيمة نقدية', 'Rewards cannot be exchanged for cash, credit or refunds, and no change is given. They cannot be combined with other offers unless the Company approves it in writing.', 'لا يمكن استبدال الجوائز بمبلغ نقدي أو رصيد أو استرداد، ولا يُعاد فرق. ولا يجوز جمعها مع عروض أخرى إلا بموافقة كتابية من الشركة.'],
     ['Several draws', 'السحوبات المتعددة', 'When a quotation qualifies for more than one draw, each prize has its own reference and card, and each follows this policy separately.', 'عندما يستحق الكوتيشن أكثر من سحب، يكون لكل جائزة مرجع وبطاقة خاصة بها، وتخضع كل جائزة لهذه السياسة بشكل مستقل.'],
@@ -191,18 +223,16 @@ export const POLICY = {
   ],
 };
 
-/** the policy page (A4) — one per print, after the certificate page(s) */
+/** the policy page (A4) — one per print, after the certificate page(s). [IKH-TC 2026-12-03] Arabic and English side by side on every print. */
 export function policyPage({ ar = true, brand } = {}) {
-  const L = (en, a) => (ar ? a : en);
   const clogo = assetUrl((brand || {}).logo);
   return `<section class="ikh-page ikh-policy" dir="${ar ? 'rtl' : 'ltr'}" lang="${ar ? 'ar' : 'en'}" style="${esc(brandVars(brand))}">
   <div class="ikh-frame"></div>
-  <div class="ikh-top"><img class="ikh-logo" src="${LOGO}" alt="The Closets International">${clogo ? `<img src="${esc(clogo)}" alt="" style="height:16mm;width:auto">` : `<span class="ikh-tag">${L('Policy', 'السياسة')}</span>`}</div>
-  <h2 style="font-size:20pt;color:var(--ikh-b);margin:8mm 0 2mm;position:relative">${esc(POLICY.title[ar ? 1 : 0])}</h2>
-  <p style="font-size:10pt;color:#6A4FA3;margin:0 0 4mm;position:relative">${esc(POLICY.intro[ar ? 1 : 0])}</p>
-  <ol style="margin:0;padding-inline-start:6mm;font-size:9.6pt;line-height:1.55;position:relative">
-    ${POLICY.items.map((x) => `<li style="margin:0 0 2.4mm"><b style="color:var(--ikh-b)">${esc(ar ? x[1] : x[0])}.</b> ${esc(ar ? x[3] : x[2])}</li>`).join('')}
-  </ol>
+  <div class="ikh-top"><img class="ikh-logo" src="${LOGO}" alt="The Closets International">${clogo ? `<img src="${esc(clogo)}" alt="" style="height:16mm;width:auto">` : `<span class="ikh-tag">${esc(TC_APPLY[0])} · ${esc(TC_APPLY[1])}</span>`}</div>
+  <div class="ikh-pol" dir="ltr">
+    <div class="ikh-pol-h"><div class="en" lang="en"><h2>${esc(POLICY.title[0])}</h2><p>${esc(POLICY.intro[0])}</p></div><div class="ar" lang="ar"><h2>${esc(POLICY.title[1])}</h2><p>${esc(POLICY.intro[1])}</p></div></div>
+    ${POLICY.items.map((x, i) => `<div class="ikh-pol-row${x[4] ? ' is-new' : ''}"><div class="en" lang="en"><b>${i + 1}. ${esc(x[0])}.</b> ${esc(x[2])}</div><div class="ar" lang="ar"><b>${(i + 1).toLocaleString('ar-EG')}. ${esc(x[1])}.</b> ${esc(x[3])}</div></div>`).join('')}
+  </div>
   <div class="ikh-band">THE CLOSETS INTERNATIONAL · الخزائن العالمية</div>
 </section>`;
 }
