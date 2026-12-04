@@ -66,11 +66,43 @@ function HomeHub({ user, setUser, setPage }) {
     setCmpForm({ category: 'Quality Issue', description: '' }); toast('Request submitted ✓', 'success');
   };
   const submitTicket = async () => {
-    if (!tktForm.subject) { toast('Please add a subject', 'error'); return; }
-    const id = 'TKT-' + Date.now().toString(36).toUpperCase();
-    await api('it_tickets', { method: 'POST', body: [{ id, title: tktForm.subject, description: tktForm.description, priority: tktForm.priority, requester: user.name, requester_email: user.email, customer_id: user.id, status: 'Open', created_at: new Date().toISOString() }] });
+    const ar = lang === 'ar';
+    if (!tktForm.subject.trim()) { toast(ar ? 'يرجى إضافة عنوان' : 'Please add a subject', 'error'); return; }
+    let id;
+    try {
+      // [SEC-ANON-SURFACE 2026-12-04] validated + rate-limited RPC; the server issues the (unguessable) ticket id.
+      // Falls back to the old direct insert ONLY while the RPC does not exist yet (PGRST202 / 404, deploy-before-migration window).
+      let rpcMissing = false;
+      try {
+        const r = await api('rpc/it_ticket_submit', { method: 'POST',
+          headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' },   // no return=minimal: we need the JSON
+          body: { p_title: tktForm.subject.trim(), p_description: tktForm.description || '',
+            p_requester: user.name || 'Customer', p_type: 'Service Request', p_priority: tktForm.priority || 'Medium',
+            p_requester_email: user.email || null, p_customer_id: user.id != null ? String(user.id) : null } });
+        if (!r || !r.ok) {
+          const why = (r && r.error) || 'failed';
+          const msg = why === 'rate_limited' ? (ar ? 'طلبات كثيرة من هذا الاتصال. يرجى المحاولة لاحقاً.' : 'Too many tickets from this connection. Please try again later.')
+            : why === 'title' ? (ar ? 'العنوان يجب أن يكون بين 1 و200 حرف.' : 'The subject must be 1 to 200 characters.')
+            : why === 'description' ? (ar ? 'الوصف طويل جداً (الحد 5000 حرف).' : 'The description is too long (5000 characters max).')
+            : why === 'email' ? (ar ? 'يرجى التحقق من البريد الإلكتروني في ملفك الشخصي.' : 'Please check the e-mail address on your profile.')
+            : (ar ? 'تعذّر إرسال التذكرة (' + why + ').' : 'Could not submit the ticket (' + why + ').');
+          toast(msg, 'error'); return;
+        }
+        id = r.id;
+      } catch (e) {
+        rpcMissing = e.status === 404 || /PGRST202|Could not find the function/i.test(e.message || '');
+        if (!rpcMissing) throw e;
+      }
+      if (rpcMissing) {
+        id = 'TKT-' + Date.now().toString(36).toUpperCase();
+        await api('it_tickets', { method: 'POST', body: [{ id, title: tktForm.subject, description: tktForm.description, priority: tktForm.priority, requester: user.name, requester_email: user.email, customer_id: user.id, status: 'Open', created_at: new Date().toISOString() }] });
+      }
+    } catch (e) {
+      handleError(e, { toast, ctx: { action: 'submitTicket' } }); // classified bilingual toast + log
+      return;
+    }
     setTickets(p => [{ id, ...tktForm, status: 'Open', created_at: new Date().toISOString() }, ...p]);
-    setTktForm({ subject: '', description: '', priority: 'Medium' }); toast('Ticket submitted ✓', 'success');
+    setTktForm({ subject: '', description: '', priority: 'Medium' }); toast(ar ? 'تم إرسال التذكرة ✓' : 'Ticket submitted ✓', 'success');
   };
   const saveProfile = async () => {
     try {
