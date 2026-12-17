@@ -3,8 +3,9 @@
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
 import { useState, useEffect } from 'react';
 import { useSubmit } from '../forms/useSubmit';
-import { computeTotal, placeOrder, checkoutMsg, failureMessage } from '../checkout/checkout';
+import { computeTotal, buildOrderItems as buildItems, placeOrder, checkoutMsg, failureMessage } from '../checkout/checkout';
 import * as acct from '../account/api';
+import { quoteCoupon, couponMessage, normCode } from '../checkout/coupon';
 import { isBot, validateForm, msg as vmsg } from '../forms/validate';
 import Field, { Honeypot, FormStatus } from '../forms/Field';
 import FormNotice from '../privacy/FormNotice';
@@ -47,13 +48,29 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
   const maxDiscount = (bal && bal.enabled && bal.points > 0) ? Math.min(Number(bal.value_bd) || 0, total) : 0;
   const discount = useRedeem ? maxDiscount : 0;
   const pointsUsed = discount > 0 ? Math.round(discount * rppb) : 0;
-  const payable = Math.max(0, +(total - discount).toFixed(3));
+  const payableBeforeCoupon = Math.max(0, +(total - discount).toFixed(3));
+  // [CPN-REDEEM 2026-12-17] coupon code: previewed by the server (store_coupon_quote); the order is priced by store_checkout_coupon
+  const [couponIn, setCouponIn] = useState('');
+  const [coupon, setCoupon] = useState(null);          // { code, discount } once the server accepted it for THIS cart
+  const [couponErr, setCouponErr] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const cartSig = cart.map(i => i.id + ':' + i.price).join('|');
+  useEffect(() => { setCoupon(null); }, [cartSig]);   // the cart changed: the accepted preview no longer holds
+  const couponDiscount = coupon ? Math.min(coupon.discount, payableBeforeCoupon) : 0;
+  const payable = Math.max(0, +(payableBeforeCoupon - couponDiscount).toFixed(3));
+  const applyCoupon = async () => {
+    setCouponErr(''); setCouponBusy(true);
+    const q = await quoteCoupon((fn, body) => api('rpc/' + fn, { method:'POST', body }), couponIn, buildItems(cart), { customer_email: form.email || null, customer_phone: form.phone || null, customer_id: (user && user.id) || null });
+    setCouponBusy(false);
+    if (q.ok) { setCoupon({ code: normCode(couponIn), discount: q.discount }); } else { setCoupon(null); setCouponErr(couponMessage(q, lang)); }
+  };
+  const removeCoupon = () => { setCoupon(null); setCouponIn(''); setCouponErr(''); };
   const place = async () => {
     setPlaceErr('');
     if (isBot(hp)) return;                          // honeypot filled: do nothing
     const res = await sub.run((signal) => placeOrder({
       deps: { rpc: (fn, body, o) => api('rpc/' + fn, { method:'POST', body, signal: (o && o.signal) || signal }), redeem: acct.redeemPoints, award: acct.awardPoints },
-      cart, form, user, months, monthly, payable, pointsUsed, loyalty: bal, lang, signal,
+      cart, form, user, months, monthly, payable, pointsUsed, loyalty: bal, lang, signal, couponCode: coupon ? coupon.code : '', payableBeforeCoupon,
     }));
     if (res.skipped) return;                        // a request is already in flight: ignore the repeat click
     if (!res.ok) {                                  // failure is SURFACED; the cart is kept; pressing the button again retries only the failed step
@@ -107,6 +124,20 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
                   <span>{lang==='ar' ? 'خصم النقاط' : 'Points discount'}</span><span>−{fmt(discount)}</span>
                 </div>
               )}
+              <div style={{ margin:'6px 0 10px' }}>
+                {coupon ? (
+                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', fontSize:14, fontWeight:600, color:'var(--clay-deep)' }}>
+                    <span>{lang==='ar' ? 'رمز الخصم' : 'Coupon'} <bdi dir="ltr">{coupon.code}</bdi> <button type="button" onClick={removeCoupon} style={{ background:'none', border:0, color:'var(--shop-muted)', cursor:'pointer', fontSize:12, textDecoration:'underline' }}>{lang==='ar' ? 'إزالة' : 'Remove'}</button></span>
+                    <span>−{fmt(couponDiscount)}</span>
+                  </div>
+                ) : (
+                  <div style={{ display:'flex', gap:8 }}>
+                    <input aria-label={lang==='ar' ? 'رمز الخصم' : 'Coupon code'} dir="ltr" value={couponIn} onChange={e=>{ setCouponIn(e.target.value); setCouponErr(''); }} placeholder={lang==='ar' ? 'رمز الخصم' : 'Coupon code'} style={{ flex:1, minWidth:0, padding:'8px 10px', border:'1px solid var(--shop-line)', borderRadius:'var(--radius-md)', fontSize:14 }} />
+                    <button type="button" className="btn" disabled={couponBusy || !couponIn.trim()} onClick={applyCoupon} style={{ borderRadius:'var(--radius-lg)' }}>{couponBusy ? '…' : (lang==='ar' ? 'تطبيق' : 'Apply')}</button>
+                  </div>
+                )}
+                {couponErr && <div role="alert" style={{ color:'var(--danger)', fontSize:12, marginTop:6 }}>{couponErr}</div>}
+              </div>
               <div style={{ display:'flex', justifyContent:'space-between', paddingTop:4 }}>
                 <span style={{ fontSize:16, fontWeight:700 }}>{checkoutMsg('estimatedTotal', lang)}</span>
                 <span style={{ fontSize:20, fontWeight:700, color:'var(--clay)' }}>{fmt(payable)}</span>
