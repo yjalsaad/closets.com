@@ -91,7 +91,7 @@ function ProductAR({ product, mobile }) {
 }
 
 function ProductInfo({ product, qty, setQty, addToCart, setConfigProduct, setPage, mobile }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div className={mobile ? '' : 'rv-r'}>
       <div className="eyebrow" style={{ marginBottom: 12 }}>{product.category || t('w4PdBespoke')}</div>
@@ -118,7 +118,7 @@ function ProductInfo({ product, qty, setQty, addToCart, setConfigProduct, setPag
           <span style={{ padding: '13px 16px', fontSize: 16, fontWeight: 600, color: 'var(--ink)', borderLeft: '1px solid var(--line)', borderRight: '1px solid var(--line)', minWidth: 48, textAlign: 'center' }}>{qty}</span>
           <button type="button" onClick={() => setQty(q => q + 1)} style={{ background: 'none', border: 'none', padding: '13px 18px', fontSize: 20, cursor: 'pointer', color: 'var(--ink)', minWidth: 50 }}>+</button>
         </div>
-        <button type="button" className="btn-clay" style={{ flex: 1, minWidth: 180 }} onClick={() => { for (let i = 0; i < qty; i++) addToCart(product); toast(`${qty} item${qty>1?'s':''} added ✓`, 'success'); }}>{t('w4PdAddToCart')}</button>
+        <button type="button" className="btn-clay" style={{ flex: 1, minWidth: 180 }} onClick={() => { for (let i = 0; i < qty; i++) addToCart(product); toast(lang === 'ar' ? (qty > 1 ? 'تمت إضافة ' + qty + ' منتجات إلى السلة ✓' : 'تمت الإضافة إلى السلة ✓') : `${qty} item${qty>1?'s':''} added ✓`, 'success'); }}>{t('w4PdAddToCart')}</button>
         <button type="button" className="btn-line" title={t('w4PdCustomise')} aria-label={t('w4PdCustomise')} style={{ padding: '13px 18px' }} onClick={() => setPage('planner')}>✦</button>
       </div>
       <button type="button" onClick={() => setPage('contact')} style={{ marginTop: 16, background: 'none', border: 'none', color: 'var(--clay)', fontWeight: 600, fontSize: 14, cursor: 'pointer', padding: 0 }}>{t('w4PdBookConsult')}</button>

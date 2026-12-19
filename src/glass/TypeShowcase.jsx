@@ -5,6 +5,7 @@
  * The dots belong to OUR picture files: they are looked up by the picture's own path, so a picture replaced from the admin shows no dots
  * rather than dots in the wrong places. Colours are the site's tokens; motion stops for reduced-motion visitors. */
 import React, { useEffect, useState } from 'react';
+import { trOpt } from '../pages/shared_TVUnitPlannerWizard_OfficePlannerWizard_plus5';
 
 /** notes on our own pictures: x, y in percent of the picture */
 export const SPOTS = {
@@ -70,14 +71,16 @@ export default function TypeShowcase({ types = [], ar = false, cta = '', onDesig
   const cur = types[Math.min(sel, types.length - 1)];
   useEffect(() => { if (open < 0) return undefined; const k = (e) => { if (e.key === 'Escape') setOpen(-1); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
   if (!cur) return null;
-  const spots = spotsFor(cur.img); const chips = chipsOf(cur);
+  // [QA 2026-12-19] type names / subs / notes are English literals: translate them for the Arabic page (unmapped text stays as is)
+  const L = (s) => (ar ? trOpt(s, 'ar') : s);
+  const spots = spotsFor(cur.img); const chips = chipsOf(cur).map(L);
   const pick = (i) => { setSel(i); setOpen(-1); };
   return (
     <div className="gts" data-testid={testid}>
       <style>{CSS}</style>
       <div className="gts-main">
         <div className="gts-stage" onClick={() => setOpen(-1)}>
-          {cur.img ? <Pic key={cur.id} src={cur.img} alt={cur.name} className="gts-pic" /> : <div className="gts-noimg" />}
+          {cur.img ? <Pic key={cur.id} src={cur.img} alt={L(cur.name)} className="gts-pic" /> : <div className="gts-noimg" />}
           {badge && badge(cur) ? <b className="gts-badge">{badge(cur)}</b> : null}
           {spots.map((s, i) => { const on = open === i; const label = ar ? s.ar : s.en; return (
             <div key={cur.id + i} className={'gts-spot' + (on ? ' on' : '') + (s.x > 62 ? ' left' : '') + (s.y > 70 ? ' up' : '')} style={{ left: s.x + '%', top: s.y + '%', '--i': i }}>
@@ -87,17 +90,17 @@ export default function TypeShowcase({ types = [], ar = false, cta = '', onDesig
           {spots.length ? <small className="gts-hint">{ar ? 'اضغط على النقاط' : 'Tap the dots'}</small> : null}
         </div>
         <aside className="gts-info" key={cur.id}>
-          <h3>{cur.name}</h3>
-          {cur.sub ? <p className="gts-sub">{cur.sub}</p> : null}
-          {cur.desc ? <p className="gts-desc">{cur.desc}</p> : null}
+          <h3>{L(cur.name)}</h3>
+          {cur.sub ? <p className="gts-sub">{L(cur.sub)}</p> : null}
+          {cur.desc ? <p className="gts-desc">{L(cur.desc)}</p> : null}
           {chips.length ? <ul>{chips.map((c) => <li key={c}>{c}</li>)}</ul> : null}
-          {cur.best ? <p className="gts-best"><b>{ar ? 'يناسب' : 'Best for'}</b> {cur.best}</p> : null}
+          {cur.best ? <p className="gts-best"><b>{ar ? 'يناسب' : 'Best for'}</b> {L(cur.best)}</p> : null}
           {onDesign ? <button type="button" className="btn-clay" onClick={() => onDesign(cur)} data-testid={testid + '-cta'}>{cta}</button> : null}
         </aside>
       </div>
       <div className="gts-film" role="listbox" aria-label={ar ? 'الأنواع' : 'Types'}>{types.map((t, i) => (
         <button key={t.id} type="button" role="option" aria-selected={i === sel} className={i === sel ? 'on' : ''} onClick={() => pick(i)} data-testid={testid + '-pick-' + t.id}>
-          {t.img ? <Pic src={t.img} alt="" className="gts-th" /> : null}<span>{t.name}</span></button>))}</div>
+          {t.img ? <Pic src={t.img} alt="" className="gts-th" /> : null}<span>{L(t.name)}</span></button>))}</div>
     </div>
   );
 }

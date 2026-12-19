@@ -527,7 +527,7 @@ function PlannerPage({ setPage, user, openAuth, siteLogo }) {
       });
       const data = await r.json().catch(() => null);
       if (r.ok && data && data.ok) {
-        toast('Quote requested — our team will contact you soon','success');
+        toast(lang === 'ar' ? 'تم طلب عرض السعر — سيتواصل معك فريقنا قريباً' : 'Quote requested — our team will contact you soon','success');
         setShowQuote(false);
         if (!user) {
           // Guest: invite them to create an account to track the quote
@@ -536,10 +536,10 @@ function PlannerPage({ setPage, user, openAuth, siteLogo }) {
           setPage('home');
         }
       } else {
-        const msg = 'Could not send your quote: ' + ((data && data.error) || 'please check your details and try again') + '.';
+        const msg = lang === 'ar' ? 'تعذّر إرسال طلب عرض السعر. يرجى مراجعة بياناتك والمحاولة مرة أخرى.' : 'Could not send your quote: ' + ((data && data.error) || 'please check your details and try again') + '.';
         setQuoteErr(msg); toast(msg, 'error');
       }
-    } catch (e) { const msg = 'Could not send your quote: ' + (e?.message || 'network error — please try again') + '.'; setQuoteErr(msg); toast(msg, 'error'); }
+    } catch (e) { const msg = lang === 'ar' ? 'تعذّر إرسال طلب عرض السعر بسبب مشكلة في الاتصال. يرجى المحاولة مرة أخرى.' : 'Could not send your quote: ' + (e?.message || 'network error — please try again') + '.'; setQuoteErr(msg); toast(msg, 'error'); }
     finally { setBusy(false); }
   };
   const requestQuote = () => {

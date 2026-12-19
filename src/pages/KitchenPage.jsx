@@ -36,21 +36,29 @@ const K_CAB_STYLES = [
 // WORKTOP — priced per linear metre of base run. Full spec for the detail view.
 const K_WORKTOPS = [
   { id:'laminate',   name:'Laminate',       perM:60,  sub:'Budget-friendly, huge choice',
-    desc:'High-pressure laminate over moisture-resistant board. The most affordable surface with hundreds of décors.',
+    desc:'High-pressure laminate over moisture-resistant board. The most affordable surface with hundreds of décors.', descAr:'لامينيت عالي الضغط على لوح مقاوم للرطوبة. السطح الأقل تكلفة مع مئات التصاميم.',
     thick:'38mm', warranty:'2 years', lead:'2–3 weeks', care:'Wipe clean; avoid standing water at joins', heat:'Low', scratch:'Medium' },
   { id:'solid_wood', name:'Solid wood / butcher block', perM:180, sub:'Warm & natural',
-    desc:'Staved solid oak or beech block. Adds warmth; can be sanded and re-oiled over its lifetime.',
+    desc:'Staved solid oak or beech block. Adds warmth; can be sanded and re-oiled over its lifetime.', descAr:'ألواح من خشب البلوط أو الزان الصلب. يضيف دفئاً، ويمكن صنفرته وإعادة تزييته على مدى عمره.',
     thick:'40mm', warranty:'5 years', lead:'3–4 weeks', care:'Re-oil 2–3× a year; keep away from sinks', heat:'Medium', scratch:'Medium' },
   { id:'granite',    name:'Granite',        perM:280, sub:'Natural stone, unique',
-    desc:'Quarried natural stone slab, each piece unique. Extremely hard-wearing and heat resistant.',
+    desc:'Quarried natural stone slab, each piece unique. Extremely hard-wearing and heat resistant.', descAr:'لوح من الحجر الطبيعي المستخرج، كل قطعة فريدة. شديد التحمّل ومقاوم للحرارة.',
     thick:'20–30mm', warranty:'10 years', lead:'3–4 weeks', care:'Re-seal annually; mild detergent only', heat:'High', scratch:'High' },
   { id:'quartz',     name:'Quartz (engineered stone)', perM:320, sub:'Durable premium',
-    desc:'Engineered quartz — non-porous, stain & scratch resistant, consistent colour. Our most popular worktop.',
+    desc:'Engineered quartz — non-porous, stain & scratch resistant, consistent colour. Our most popular worktop.', descAr:'كوارتز مُصنَّع — غير مسامي، مقاوم للبقع والخدوش، بلون ثابت. سطح العمل الأكثر طلباً لدينا.',
     thick:'20–30mm', warranty:'15 years', lead:'3–4 weeks', care:'Soap & water — no sealing needed', heat:'High', scratch:'Very high' },
   { id:'solid_surf', name:'Solid surface (acrylic)', perM:300, sub:'Seamless, repairable',
-    desc:'Acrylic composite cast to shape — invisible joints, integrated sinks, repairable surface.',
+    desc:'Acrylic composite cast to shape — invisible joints, integrated sinks, repairable surface.', descAr:'مركّب أكريليك مصبوب حسب الشكل — وصلات غير مرئية، أحواض مدمجة، وسطح قابل للإصلاح.',
     thick:'12–25mm', warranty:'10 years', lead:'3–4 weeks', care:'Buff out scuffs with a soft pad', heat:'Medium', scratch:'High' },
 ];
+
+// [QA 2026-12-19] worktop spec chips in the page language (the Arabic page showed "Heat High", "2 years warranty", "2–3 weeks")
+const WT_LEVEL_AR = { 'Low':'منخفضة', 'Medium':'متوسطة', 'High':'عالية', 'Very high':'عالية جداً' };
+const arNum = (s) => /^2 years?$/.test(s) ? 'سنتان' : String(s).replace(/years?/, 'سنوات').replace(/weeks?/, 'أسابيع').replace(/mm/, ' مم');
+export function worktopSpecs(w, lang) {
+  if (lang !== 'ar') return [w.thick, 'Heat '+w.heat, 'Scratch '+w.scratch, w.warranty+' warranty', w.lead];
+  return [arNum(w.thick), 'مقاومة الحرارة: '+(WT_LEVEL_AR[w.heat]||w.heat), 'مقاومة الخدش: '+(WT_LEVEL_AR[w.scratch]||w.scratch), 'ضمان '+arNum(w.warranty), 'التسليم '+arNum(w.lead)];
+}
 
 function KitchenPage({ setPage, products }) {
   const mobile = useMobile();
@@ -113,12 +121,12 @@ function KitchenPage({ setPage, products }) {
           {K_WORKTOPS.map(w=>(
             <div key={w.id} className="lift" style={{ background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-lg)', padding:'18px 20px' }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline' }}>
-                <span style={{ fontSize:17, fontWeight:600, color:'var(--ink)' }}>{w.name}</span>
-                <span style={{ fontSize:14, fontWeight:700, color:'var(--clay)' }}>{fmt(w.perM)}/m</span>
+                <span style={{ fontSize:17, fontWeight:600, color:'var(--ink)' }}>{trOpt(w.name, lang)}</span>
+                <span style={{ fontSize:14, fontWeight:700, color:'var(--clay)' }}>{fmt(w.perM)}{lang==='ar' ? '/م' : '/m'}</span>
               </div>
-              <p style={{ fontSize:13, color:'var(--ink-soft)', margin:'8px 0', lineHeight:1.55 }}>{w.desc}</p>
+              <p style={{ fontSize:13, color:'var(--ink-soft)', margin:'8px 0', lineHeight:1.55 }}>{lang==='ar' && w.descAr ? w.descAr : w.desc}</p>
               <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-                {[w.thick, 'Heat '+w.heat, 'Scratch '+w.scratch, w.warranty+' warranty', w.lead].map(t=>(
+                {worktopSpecs(w, lang).map(t=>(
                   <span key={t} style={{ fontSize:11, background:'var(--sand)', color:'var(--ink-soft)', borderRadius:'var(--radius-pill)', padding:'4px 10px' }}>{t}</span>
                 ))}
               </div>

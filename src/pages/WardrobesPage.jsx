@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { HERO_IMG, HOME_IMG, cms, fmt, useI18n, useMobile } from '../App';
 import { mergeLayout, useLayouts } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus8';
 import TypeShowcase from '../glass/TypeShowcase'; // [GLASS 2026-11-14] stage 2
+import { trOpt } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus5';
 
 // WARDROBE TYPES — drives the editorial gallery. `from` is an indicative entry
 // price (BHD) tied to a real catalogue anchor where one exists.
@@ -30,16 +31,16 @@ const W_TYPES = [
 // WARDROBE INTERIOR FITTINGS — the storage system. Per-unit drivers (BHD).
 // Costs informed by design_materials accessories where present.
 const W_INTERIOR = [
-  { id:'hanging',  name:'Hanging rails',      sub:'Long & double-hang', price:45,  ic:'M4 7h16 M12 3v4 M7 7v12 M17 7v12' },
-  { id:'drawers',  name:'Soft-close drawers', sub:'Blum full-extension', price:120, ic:'M4 8h16v12H4z M4 12h16 M4 16h16' },
-  { id:'shelving', name:'Adjustable shelves', sub:'Stackable open store', price:35,  ic:'M4 6h16 M4 12h16 M4 18h16' },
-  { id:'shoe',     name:'Shoe racks',         sub:'Angled pull-out tiers', price:60, ic:'M4 14h16l-2 4H6z M4 14l3-6h6l2 6' },
-  { id:'led',      name:'LED lighting',       sub:'Warm 3000K, sensor', price:90,  ic:'M5 8h14 M7 12h10 M9 16h6' },
-  { id:'softclose',name:'Soft-close upgrade', sub:'Every door & drawer', price:75,  ic:'M4 7h16v10H4z M8 12h8' },
-  { id:'mirror',   name:'Integrated mirror',  sub:'Full-height / pull-out', price:110, ic:'M7 3h10v18H7z M7 8h10' },
-  { id:'island',   name:'Dressing island',    sub:'Drawers + display top', price:480, ic:'M5 14h14v5H5z M9 9h6v5H9z' },
-  { id:'trouser',  name:'Trouser / tie rack',  sub:'Pull-out organiser', price:55,  ic:'M5 4h14 M8 4v16 M16 4v16' },
-  { id:'valet',    name:'Valet rod & jewellery', sub:'Felt-lined trays', price:70,  ic:'M12 3v8 M8 11h8 M9 15h6v5H9z' },
+  { id:'hanging',  name:'Hanging rails',      sub:'Long & double-hang', nameAr:'مواسير تعليق', subAr:'تعليق طويل ومزدوج', price:45,  ic:'M4 7h16 M12 3v4 M7 7v12 M17 7v12' },
+  { id:'drawers',  name:'Soft-close drawers', sub:'Blum full-extension', nameAr:'أدراج بإغلاق هادئ', subAr:'سحب كامل من Blum', price:120, ic:'M4 8h16v12H4z M4 12h16 M4 16h16' },
+  { id:'shelving', name:'Adjustable shelves', sub:'Stackable open store', nameAr:'أرفف قابلة للتعديل', subAr:'تخزين مفتوح قابل للتكديس', price:35,  ic:'M4 6h16 M4 12h16 M4 18h16' },
+  { id:'shoe',     name:'Shoe racks',         sub:'Angled pull-out tiers', nameAr:'أرفف أحذية', subAr:'طبقات مائلة قابلة للسحب', price:60, ic:'M4 14h16l-2 4H6z M4 14l3-6h6l2 6' },
+  { id:'led',      name:'LED lighting',       sub:'Warm 3000K, sensor', nameAr:'إضاءة LED', subAr:'دافئة 3000K مع حسّاس', price:90,  ic:'M5 8h14 M7 12h10 M9 16h6' },
+  { id:'softclose',name:'Soft-close upgrade', sub:'Every door & drawer', nameAr:'ترقية الإغلاق الهادئ', subAr:'لكل باب ودرج', price:75,  ic:'M4 7h16v10H4z M8 12h8' },
+  { id:'mirror',   name:'Integrated mirror',  sub:'Full-height / pull-out', nameAr:'مرآة مدمجة', subAr:'بكامل الارتفاع / قابلة للسحب', price:110, ic:'M7 3h10v18H7z M7 8h10' },
+  { id:'island',   name:'Dressing island',    sub:'Drawers + display top', nameAr:'جزيرة تبديل الملابس', subAr:'أدراج مع سطح عرض', price:480, ic:'M5 14h14v5H5z M9 9h6v5H9z' },
+  { id:'trouser',  name:'Trouser / tie rack',  sub:'Pull-out organiser', nameAr:'حامل بناطيل / ربطات عنق', subAr:'منظّم قابل للسحب', price:55,  ic:'M5 4h14 M8 4v16 M16 4v16' },
+  { id:'valet',    name:'Valet rod & jewellery', sub:'Felt-lined trays', nameAr:'عمود تعليق ومجوهرات', subAr:'صواني مبطّنة باللباد', price:70,  ic:'M12 3v8 M8 11h8 M9 15h6v5H9z' },
 ];
 
 // WARDROBE FINISH / MATERIAL showcase — full spec for the detail view.
@@ -47,21 +48,30 @@ const W_INTERIOR = [
 // linear metre of run; `hex` recolours the 3D in the studio (canvas literal).
 const W_FINISHES = [
   { id:'melamine', name:'Melamine', perM:55, sub:'Durable, exceptional value', hex:'#e4ddcf', g:'linear-gradient(135deg,#efe9dd,#d6cdbb)',
-    desc:'A tough decorative laminate fused to a moisture-resistant board. Hundreds of décors, wipe-clean and our most popular everyday finish.',
+    desc:'A tough decorative laminate fused to a moisture-resistant board. Hundreds of décors, wipe-clean and our most popular everyday finish.', descAr:'لامينيت ديكوري متين مدموج بلوح مقاوم للرطوبة. مئات التصاميم، سهل التنظيف، وهو التشطيب اليومي الأكثر طلباً لدينا.',
     board:'18mm MDF / HMR core', warranty:'5 years', lead:'2–3 weeks', care:'Wipe clean', durability:'High', scratch:'High' },
   { id:'acrylic',  name:'High-gloss acrylic', perM:120, sub:'Reflective, premium', hex:'#f5f3ee', g:'linear-gradient(135deg,#f7f6f2,#dcd6cb)',
-    desc:'A mirror-flat acrylic face with depth and shine that brightens a room. Anti-fingerprint options available.',
+    desc:'A mirror-flat acrylic face with depth and shine that brightens a room. Anti-fingerprint options available.', descAr:'واجهة أكريليك لامعة كالمرآة تمنح عمقاً وبريقاً يضيء الغرفة. تتوفر خيارات مقاومة لبصمات الأصابع.',
     board:'18mm MDF core', warranty:'10 years', lead:'3 weeks', care:'Soft cloth', durability:'High', scratch:'Medium' },
   { id:'veneer',   name:'Real-wood veneer', perM:165, sub:'Natural grain, luxe', hex:'#5a3a20', g:'linear-gradient(135deg,#6b4423,#3f2a17)',
-    desc:'Sliced natural timber over a stable substrate, lacquered for protection. Each panel grain-matched — the warmest, most luxurious option.',
+    desc:'Sliced natural timber over a stable substrate, lacquered for protection. Each panel grain-matched — the warmest, most luxurious option.', descAr:'قشرة خشب طبيعي على قاعدة ثابتة، مطلية بالورنيش للحماية. كل لوح متناسق التعريق — الخيار الأدفأ والأكثر فخامة.',
     board:'18mm ply / MDF core', warranty:'10 years', lead:'3–4 weeks', care:'Oil yearly', durability:'High', scratch:'Medium' },
   { id:'lacquer',  name:'Matt lacquer', perM:145, sub:'Smooth painted, any RAL', hex:'#3a3a3c', g:'linear-gradient(135deg,#4a4a4c,#23232a)',
-    desc:'A hand-sprayed painted finish in any RAL colour, with a soft contemporary matt surface. Seamless, handleless-ready.',
+    desc:'A hand-sprayed painted finish in any RAL colour, with a soft contemporary matt surface. Seamless, handleless-ready.', descAr:'طلاء مرشوش يدوياً بأي لون RAL، بسطح مطفي ناعم وعصري. سلس وجاهز لتصميم بدون مقابض.',
     board:'18mm MDF core', warranty:'8 years', lead:'4 weeks', care:'Soft cloth', durability:'Medium-high', scratch:'Medium' },
   { id:'glass',    name:'Glass / mirror front', perM:160, sub:'Display & dressing', hex:'#cfd8dd', g:'linear-gradient(135deg,#dfe6ea,#b6c2c8)',
-    desc:'Toughened glass or mirror fronts — perfect for sliding doors and display sections. Bright, light-reflecting and easy to keep clean.',
+    desc:'Toughened glass or mirror fronts — perfect for sliding doors and display sections. Bright, light-reflecting and easy to keep clean.', descAr:'واجهات زجاج مقسّى أو مرآة — مثالية للأبواب المنزلقة وأقسام العرض. مشرقة وتعكس الضوء وسهلة التنظيف.',
     board:'Aluminium-framed', warranty:'5 years', lead:'2–3 weeks', care:'Glass cleaner', durability:'Medium-high', scratch:'High' },
 ];
+
+// [QA 2026-12-19] finish spec chips in the page language (the Arabic page showed "Durability High", "5 years warranty")
+const W_LEVEL_AR = { 'Medium':'متوسطة', 'Medium-high':'فوق المتوسطة', 'High':'عالية' };
+const W_BOARD_AR = { '18mm MDF / HMR core':'قلب MDF / HMR بسماكة 18 مم', '18mm MDF core':'قلب MDF بسماكة 18 مم', '18mm ply / MDF core':'قلب أبلكاش / MDF بسماكة 18 مم', 'Aluminium-framed':'بإطار ألمنيوم' };
+const wAr = (s) => String(s).replace(/years?/, 'سنوات').replace(/weeks?/, 'أسابيع');
+export function finishSpecs(w, lang) {
+  if (lang !== 'ar') return [w.board, 'Durability '+w.durability, 'Scratch '+w.scratch, w.warranty+' warranty', w.lead];
+  return [W_BOARD_AR[w.board] || w.board, 'المتانة: '+(W_LEVEL_AR[w.durability]||w.durability), 'مقاومة الخدش: '+(W_LEVEL_AR[w.scratch]||w.scratch), 'ضمان '+wAr(w.warranty), 'التسليم '+wAr(w.lead)];
+}
 
 // SPEC & PRICING MODEL — surfaced in the on-page spec drawer. Real hardware
 // brands & defaults from design_materials (Blum, Hettich).
@@ -133,7 +143,7 @@ function WardrobesPage({ setPage, products }) {
         <div className="eyebrow" style={{ marginBottom:10 }}>{cms('wardrobe.s1.eyebrow', 'Wardrobe types')}</div>
         <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('wardrobe.s1.title', 'Find your fit.')}</h2>
         <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{t('sw2WardTypesSub')}</p>
-        <TypeShowcase types={wTypes} ar={lang==='ar'} cta={t('sw2DesignThis3d')} onDesign={()=>setPage('wardrobe-planner')} badge={(x)=>x.from?('From '+fmt(x.from)):''} testid="showcase-wardrobe" />{/* [GLASS stage 3] */}
+        <TypeShowcase types={wTypes} ar={lang==='ar'} cta={t('sw2DesignThis3d')} onDesign={()=>setPage('wardrobe-planner')} badge={(x)=>x.from?((lang==='ar'?'ابتداءً من ':'From ')+fmt(x.from)):''} testid="showcase-wardrobe" />{/* [GLASS stage 3] */}
       </section>
 
       {/* INTERIOR fittings strip */}
@@ -145,8 +155,8 @@ function WardrobesPage({ setPage, products }) {
           {W_INTERIOR.map(f=>(
             <div key={f.id} className="lift" style={{ background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-lg)', padding:'16px 14px', textAlign:'center' }}>
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--clay)" strokeWidth="1.4" style={{ margin:'0 auto 8px' }}><path d={f.ic} /></svg>
-              <div style={{ fontSize:13.5, fontWeight:600, color:'var(--ink)' }}>{f.name}</div>
-              <div style={{ fontSize:11, color:'var(--muted)', marginTop:3, lineHeight:1.35 }}>{f.sub}</div>
+              <div style={{ fontSize:13.5, fontWeight:600, color:'var(--ink)' }}>{lang==='ar' ? f.nameAr : f.name}</div>
+              <div style={{ fontSize:11, color:'var(--muted)', marginTop:3, lineHeight:1.35 }}>{lang==='ar' ? f.subAr : f.sub}</div>
               <div style={{ fontSize:12, color:'var(--clay)', fontWeight:700, marginTop:6 }}>+{fmt(f.price)}</div>
             </div>
           ))}
@@ -165,15 +175,15 @@ function WardrobesPage({ setPage, products }) {
                 <span style={{ width:40, height:40, borderRadius:'var(--radius-md)', flexShrink:0, background:w.g, border:'1px solid var(--line)' }} />
                 <div style={{ flex:1, display:'flex', justifyContent:'space-between', alignItems:'baseline', gap:8 }}>
                   <div>
-                    <div style={{ fontSize:17, fontWeight:600, color:'var(--ink)' }}>{w.name}</div>
-                    <div style={{ fontSize:12.5, color:'var(--muted)' }}>{w.sub}</div>
+                    <div style={{ fontSize:17, fontWeight:600, color:'var(--ink)' }}>{trOpt(w.name, lang)}</div>
+                    <div style={{ fontSize:12.5, color:'var(--muted)' }}>{trOpt(w.sub, lang)}</div>
                   </div>
-                  <span style={{ fontSize:14, fontWeight:700, color:'var(--clay)', whiteSpace:'nowrap' }}>+{fmt(w.perM)}/m</span>
+                  <span style={{ fontSize:14, fontWeight:700, color:'var(--clay)', whiteSpace:'nowrap' }}>+{fmt(w.perM)}{lang==='ar' ? '/م' : '/m'}</span>
                 </div>
               </div>
-              <p style={{ fontSize:13, color:'var(--ink-soft)', margin:'8px 0', lineHeight:1.55 }}>{w.desc}</p>
+              <p style={{ fontSize:13, color:'var(--ink-soft)', margin:'8px 0', lineHeight:1.55 }}>{lang==='ar' && w.descAr ? w.descAr : w.desc}</p>
               <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-                {[w.board, 'Durability '+w.durability, 'Scratch '+w.scratch, w.warranty+' warranty', w.lead].map(t=>(
+                {finishSpecs(w, lang).map(t=>(
                   <span key={t} style={{ fontSize:11, background:'var(--sand)', color:'var(--ink-soft)', borderRadius:'var(--radius-pill)', padding:'4px 10px' }}>{t}</span>
                 ))}
               </div>

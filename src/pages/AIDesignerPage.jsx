@@ -95,7 +95,7 @@ function AIDesignerPage({ setPage, user }) {
           {ROOMS.map(([id,label])=>{ const on=f.room===id; return (
             <button key={id} type="button" onClick={()=>set('room',id)} style={{ fontSize:12.5, fontWeight:500, border: on?'2px solid var(--clay)':'1px solid var(--line)', background: on?'#fff':'var(--cream)', color: on?'var(--clay-deep)':'var(--ink-soft)', borderRadius:'var(--radius-pill)', padding:'6px 13px', cursor:'pointer' }}>{label}</button>); })}
         </div>}
-        <select value={f.product} onChange={e=>set('product',e.target.value)} style={{...inpS, marginBottom:18}}>{PRODUCTS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+        <select aria-label={CMS_LANG==='ar' ? 'القطعة' : 'Piece'} value={f.product} onChange={e=>set('product',e.target.value)} style={{...inpS, marginBottom:18}}>{PRODUCTS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
         {/* Step 4 — style */}
         {needsPhoto && (<>
           <div className="eyebrow" style={{ marginBottom:10 }}>4 · Pick a style</div>
