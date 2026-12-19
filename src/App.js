@@ -3897,7 +3897,7 @@ function AppInner() {
   const [siteLogo, setSiteLogo] = useState(null);
   const [banners, setBanners] = useState([]);
   useEffect(() => {
-    api('website_products?active=eq.true&order=sort_order.asc').then(d => { if (Array.isArray(d)) setProducts(sanitizeProducts(d)); }).catch(()=>{});   // [RESILIENCE] coerce at the boundary
+    api('website_products_public?active=eq.true&order=sort_order.asc') /* [WEB-PUBLIC 2026-12-19] public view: price + in-stock flag, visitors can read it */.then(d => { if (Array.isArray(d)) setProducts(sanitizeProducts(d)); }).catch(()=>{});   // [RESILIENCE] coerce at the boundary
     api('website_testimonials?active=eq.true&order=sort_order.asc').then(d => { if (Array.isArray(d)) setTestimonials(sanitizeTestimonials(d)); }).catch(()=>{});
     api('website_configurator_settings?id=eq.main-config&select=config').then(d => {
       const cfg = d?.[0]?.config; if (cfg && typeof cfg.site_logo_url === 'string' && cfg.site_logo_url) setSiteLogo(cfg.site_logo_url);
