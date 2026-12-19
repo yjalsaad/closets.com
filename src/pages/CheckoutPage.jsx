@@ -32,7 +32,6 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
   const mobile = useMobile();
   const plans = Array.isArray(settings.installment_plans) ? settings.installment_plans : [];
   const instEnabled = settings.product_installments_enabled && total >= (Number(settings.installment_min_amount)||0) && plans.length > 0;
-  const monthly = months > 0 ? (total / months) : 0;
   // ── Loyalty redemption ──────────────────────────────────────────────────
   const [bal, setBal] = useState(null);
   const [useRedeem, setUseRedeem] = useState(false);
@@ -58,6 +57,8 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
   useEffect(() => { setCoupon(null); }, [cartSig]);   // the cart changed: the accepted preview no longer holds
   const couponDiscount = coupon ? Math.min(coupon.discount, payableBeforeCoupon) : 0;
   const payable = Math.max(0, +(payableBeforeCoupon - couponDiscount).toFixed(3));
+  // [QA 2026-12-19] instalments split what the customer actually pays (after points and coupon), not the pre-discount subtotal
+  const monthly = months > 0 ? (payable / months) : 0;
   const applyCoupon = async () => {
     setCouponErr(''); setCouponBusy(true);
     const q = await quoteCoupon((fn, body) => api('rpc/' + fn, { method:'POST', body }), couponIn, buildItems(cart), { customer_email: form.email || null, customer_phone: form.phone || null, customer_id: (user && user.id) || null });
@@ -68,6 +69,7 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
   const place = async () => {
     setPlaceErr('');
     if (isBot(hp)) return;                          // honeypot filled: do nothing
+    if (!cart.length) return;                       // [QA 2026-12-19] never submit an order with no items
     const res = await sub.run((signal) => placeOrder({
       deps: { rpc: (fn, body, o) => api('rpc/' + fn, { method:'POST', body, signal: (o && o.signal) || signal }), redeem: acct.redeemPoints, award: acct.awardPoints },
       cart, form, user, months, monthly, payable, pointsUsed, loyalty: bal, lang, signal, couponCode: coupon ? coupon.code : '', payableBeforeCoupon,
@@ -90,10 +92,16 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
     setPlaceErr(''); setForm(f => ({ ...f, ...v.clean })); setStep(2);
   };
   return (
-    <div style={{ minHeight:'100dvh', paddingTop: mobile ? 0 : 56, paddingBottom: mobile ? 80 : 0, background:'var(--shop-fill)' }}>
+    <div style={{ minHeight:'100dvh', paddingTop:'var(--nav-h)' /* [QA 2026-12-19] was 0 on phones: the fixed nav covered the page title */, paddingBottom: mobile ? 80 : 0, background:'var(--shop-fill)' }}>
       <div style={{ maxWidth:960, margin:'0 auto', padding: mobile ? '24px 16px' : '40px 40px 80px' }}>
         <h1 style={{ fontSize: mobile ? 26 : 32, fontWeight:700, letterSpacing:'-.03em', color:'var(--shop-ink)', marginBottom:24 }}>{t('checkout')}</h1>
-        {step===3 ? (
+        {step!==3 && cart.length===0 ? (
+          // [QA 2026-12-19] an empty cart cannot be ordered: without this the form submitted an order with no items
+          <div data-testid="checkout-empty" style={{ textAlign:'center', padding:'var(--space-8) 0' }}>
+            <p style={{ fontSize:15, color:'var(--shop-muted)', marginBottom:'var(--space-5)' }}>{t('sw3CartEmpty')}</p>
+            <button type="button" className="btn-line" onClick={()=>setPage('products')}>{t('browseCollection')}</button>
+          </div>
+        ) : step===3 ? (
           <div style={{ textAlign:'center', padding:'60px 0' }}>
             <div style={{ width:72, height:72, borderRadius:'50%', background:'rgba(26,122,64,.1)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 24px', fontSize:32 }}>✓</div>
             <h2 id="co-done" tabIndex={-1} style={{ fontSize:26, fontWeight:700, color:'var(--shop-ink)', marginBottom:10 }}>{t('orderPlaced')}</h2>
@@ -178,7 +186,7 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
                       {plans.map(m=>(
                         <button type="button" key={m} onClick={()=>setMonths(months===m?0:m)} style={{ padding:'10px 14px', borderRadius:'var(--radius-md)', border:`1.5px solid ${months===m?'var(--clay)':'var(--shop-line)'}`, background:months===m?'rgba(168,75,41,.08)':'#fff', cursor:'pointer', textAlign:'left' }}>
                           <div style={{ fontSize:14, fontWeight:700, color:months===m?'var(--clay)':'var(--shop-ink)' }}>{m} {t('swCoMonths')}</div>
-                          <div style={{ fontSize:12, color:'var(--shop-muted)' }}>{formatBHD(total/m, CMS_LANG)}{CMS_LANG==='ar' ? '/شهر' : '/mo'}</div>
+                          <div style={{ fontSize:12, color:'var(--shop-muted)' }}>{formatBHD(payable/m, CMS_LANG)}{CMS_LANG==='ar' ? '/شهر' : '/mo'}</div>
                         </button>
                       ))}
                     </div>
