@@ -39,8 +39,8 @@ const BLOCKS = {
   buffet:   [[1.5, .8, 7, 1.6, 1.7, 'w']],
   poufs:    [[2, 2, 1.8, 1.8, 1.1, 'a'], [5, 3.5, 1.8, 1.8, 1.1, 'b'], [6.5, 1.2, 1.5, 1.5, 1.1, 'a']],
 };
-/* The roof-off showroom render (public/eshop/showroom.webp, 2720 x 1536). Pins are fractions of the picture. */
-const RENDER = { src: '/eshop/showroom.webp', ratio: 2720 / 1536 };
+/* The roof-off showroom render (public/eshop/showroom.webp, 2400 x 1350). Pins are fractions of the picture. */
+const RENDER = { src: '/eshop/showroom.webp', ratio: 2400 / 1350 };
 const PINS = { coffee: [.30, .145], lounge: [.47, .155], last: [.63, .18], plants: [.81, .19], kids: [.25, .31], adult: [.44, .335],
   dining: [.62, .37], living: [.80, .40], storage: [.21, .49], mattress: [.40, .535], buffet: [.59, .56], poufs: [.79, .60] };
 const COLS = 4, RW = 10, RD = 8, WH = 3.2;
