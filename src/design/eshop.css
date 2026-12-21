@@ -30,7 +30,7 @@
 
 /* scene */
 .es-scene { position: absolute; inset: 0; animation: es-in var(--dur-reveal) var(--ease-out) both; }
-.es-scene img { position: absolute; inset: 0 -8%; width: 116%; height: 100%; object-fit: cover; animation: es-push 18s var(--ease-standard) both; transition: filter var(--dur-slow); }
+.es-scene img { position: absolute; inset: 0 -8%; width: 116%; max-width: none; height: 100%; object-fit: cover; animation: es-push 18s var(--ease-standard) both; transition: filter var(--dur-slow); }
 .is-evening .es-scene img { filter: brightness(.62) saturate(1.2) sepia(.2); }
 .es-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, var(--c-scrim), transparent 38%), linear-gradient(0deg, var(--c-scrim), transparent 45%); pointer-events: none; }
 @keyframes es-in { from { opacity: 0; transform: scale(1.12); filter: blur(8px); } }

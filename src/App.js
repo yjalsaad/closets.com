@@ -2719,6 +2719,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
               </div>
             );
           })}
+          <Link to={withLang('/e-shop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
           <Link to="/showrooms" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='showrooms' ? 'page' : undefined}>{L('Showrooms')}</Link>
           <Link to="/campaign" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
           <div onMouseEnter={()=>openMenu('more')}>
@@ -2797,6 +2798,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
                 </div>
               );
             })}
+            <Link to={withLang('/e-shop', lang)} className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('E-shop')}</Link>
             <Link to="/showrooms" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Showrooms')}</Link>
             <Link to="/offers" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Offers')}</Link>
             <Link to="/campaign" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] */}
