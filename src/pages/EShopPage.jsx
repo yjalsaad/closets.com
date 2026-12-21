@@ -39,6 +39,10 @@ const BLOCKS = {
   buffet:   [[1.5, .8, 7, 1.6, 1.7, 'w']],
   poufs:    [[2, 2, 1.8, 1.8, 1.1, 'a'], [5, 3.5, 1.8, 1.8, 1.1, 'b'], [6.5, 1.2, 1.5, 1.5, 1.1, 'a']],
 };
+/* The roof-off showroom render (public/eshop/showroom.webp, 2720 x 1536). Pins are fractions of the picture. */
+const RENDER = { src: '/eshop/showroom.webp', ratio: 2720 / 1536 };
+const PINS = { coffee: [.30, .145], lounge: [.47, .155], last: [.63, .18], plants: [.81, .19], kids: [.25, .31], adult: [.44, .335],
+  dining: [.62, .37], living: [.80, .40], storage: [.21, .49], mattress: [.40, .535], buffet: [.59, .56], poufs: [.79, .60] };
 const COLS = 4, RW = 10, RD = 8, WH = 3.2;
 const ISO = (x, y, z = 0) => [(x - y) * 0.866, (x + y) * 0.5 - z];
 const P = pts => pts.map(p => ISO(...p).map(v => v.toFixed(2)).join(',')).join(' ');
@@ -63,12 +67,11 @@ function Plan({ lang, onPick, hover, setHover }) {
     <svg className="es-plan" viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="group" aria-label={S.rooms[L]}>
       {draw.map(({ r, gx, gy }) => {
         const on = hover === r.id;
-        const [cx, cy] = ISO(gx + RW / 2, gy + RD / 2);
         return (
           <g key={r.id} className={'es-room' + (on ? ' is-on' : '')} tabIndex={0} role="button" aria-label={r.n[L]}
             onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(r.id)} onBlur={() => setHover(null)}
-            onClick={() => onPick(r.id, [cx, cy], [minX, minY, maxX - minX, maxY - minY])}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(r.id, [cx, cy], [minX, minY, maxX - minX, maxY - minY]); } }}>
+            onClick={e => onPick(r.id, e.currentTarget)}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(r.id, e.currentTarget); } }}>
             <polygon className="es-floor" points={P([[gx, gy, 0], [gx + RW, gy, 0], [gx + RW, gy + RD, 0], [gx, gy + RD, 0]])} />
             <polygon className="es-wall es-wall--l" points={P([[gx, gy, 0], [gx + RW, gy, 0], [gx + RW, gy, WH], [gx, gy, WH]])} />
             <polygon className="es-wall es-wall--r" points={P([[gx, gy, 0], [gx, gy + RD, 0], [gx, gy + RD, WH], [gx, gy, WH]])} />
@@ -88,6 +91,21 @@ function Plan({ lang, onPick, hover, setHover }) {
           <text key={r.id} className={'es-label' + (hover === r.id ? ' is-on' : '')} x={cx} y={cy + 3.1} textAnchor="middle">{r.n[L]}</text>); })}
       </g>
     </svg>
+  );
+}
+
+function Render({ lang, onPick, hover, setHover, onFail }) {
+  const L = lang === 'ar' ? 1 : 0;
+  return (
+    <div className="es-render" style={{ '--ratio': RENDER.ratio }}>
+      <img src={RENDER.src} alt={L ? 'المعرض من الأعلى بدون سقف' : 'The showroom from above, roof off'} onError={onFail} draggable="false" />
+      {ROOMS.map(r => (
+        <button type="button" key={r.id} className={'es-pin' + (hover === r.id ? ' is-on' : '')}
+          style={{ left: PINS[r.id][0] * 100 + '%', top: PINS[r.id][1] * 100 + '%' }}
+          onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(r.id)} onBlur={() => setHover(null)}
+          onClick={e => onPick(r.id, e.currentTarget)}>{r.n[L]}</button>
+      ))}
+    </div>
   );
 }
 
@@ -123,6 +141,8 @@ export function EShopPage({ products, setPage, addToCart }) {
   const [zoom, setZoom] = useState(null);       // {ox, oy} transform-origin in % while flying into a room
   const [evening, setEvening] = useState(false);
   const [pan, setPan] = useState(0);
+  const [noRender, setNoRender] = useState(false);
+  const planRef = useRef(null);
   const drag = useRef(null);
   const stageRef = useRef(null);
 
@@ -137,9 +157,10 @@ export function EShopPage({ products, setPage, addToCart }) {
   useEffect(() => { setSi(0); setPan(0); }, [roomId]);
 
   const go = useCallback((next) => { const q = new URLSearchParams(); Object.entries(next).forEach(([k, v]) => v && q.set(k, v)); setParams(q); }, [setParams]);
-  const pick = (id, [cx, cy], vb) => {
-    if (prefersReducedMotionNow()) { go({ room: id }); return; }
-    setZoom({ ox: ((cx - vb[0]) / vb[2]) * 100, oy: ((cy - vb[1]) / vb[3]) * 100 });
+  const pick = (id, el) => {
+    if (prefersReducedMotionNow() || !el || !planRef.current) { go({ room: id }); return; }
+    const a = el.getBoundingClientRect(), b = planRef.current.getBoundingClientRect();
+    setZoom({ ox: ((a.left + a.width / 2 - b.left) / b.width) * 100, oy: ((a.top + a.height / 2 - b.top) / b.height) * 100 });
     setTimeout(() => { go({ room: id }); setZoom(null); }, 520);
   };
   const add = p => { addToCart(p); toast(S.added[L] + ' ✓', 'success'); };
@@ -170,9 +191,10 @@ export function EShopPage({ products, setPage, addToCart }) {
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
 
         {/* Plan: the roof-off showroom */}
-        <div className={'es-planwrap' + (zoom ? ' is-flying' : '')} aria-hidden={view === 'walk'}
+        <div ref={planRef} className={'es-planwrap' + (zoom ? ' is-flying' : '')} aria-hidden={view === 'walk'}
           style={zoom ? { transformOrigin: `${zoom.ox}% ${zoom.oy}%` } : undefined}>
-          <Plan lang={lang} hover={hover} setHover={setHover} onPick={pick} />
+          {noRender ? <Plan lang={lang} hover={hover} setHover={setHover} onPick={pick} />
+            : <Render lang={lang} hover={hover} setHover={setHover} onPick={pick} onFail={() => setNoRender(true)} />}
         </div>
 
         {/* Walk: the room scene */}

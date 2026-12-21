@@ -104,3 +104,15 @@
 @media (prefers-reduced-motion: reduce) { .es-scene, .es-scene img { animation: none; } .es-planwrap { transition: none; } }
 html[lang="ar"] .es-title { font-family: var(--font-ar-display); font-weight: 600; line-height: 1.2; }
 html[lang="ar"] .es-label { font-family: var(--font-ar); }
+
+/* showroom render (roof off) */
+.es-render { position: relative; aspect-ratio: var(--ratio); width: min(100%, calc((100svh - var(--nav-h) - 250px) * var(--ratio))); max-width: 1180px; }
+.es-render img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-mask-image: radial-gradient(ellipse 66% 64% at 50% 52%, black 55%, transparent 100%); mask-image: radial-gradient(ellipse 66% 64% at 50% 52%, black 55%, transparent 100%); }
+.es-pin { position: absolute; transform: translate(-50%, -50%); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-pill); padding: 0 var(--space-4); min-height: 36px; white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+.es-pin.is-on, .es-pin:hover, .es-pin:focus-visible { background: var(--c-text); color: var(--c-canvas); transform: translate(-50%, -50%) scale(1.06); }
+@media (max-width: 767px) {
+  .es-render { width: 100%; }
+  /* phones: rooms are picked from the chips; the render shows small dots (names stay for screen readers) */
+  .es-pin { font-size: 0; width: 18px; height: 18px; min-height: 0; padding: 0; border: 3px solid var(--c-surface); background: var(--c-text); }
+  .es-pin.is-on, .es-pin:hover { background: var(--c-accent); }
+}
