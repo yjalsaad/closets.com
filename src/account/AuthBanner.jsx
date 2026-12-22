@@ -27,7 +27,7 @@ export default function AuthBanner({ mode, name, lang, cms = (k, d) => d }) {
     <div className="au-ban" data-mode={join ? 'join' : 'back'}>
       <img className="au-ban__pic" src={cms('signup.banner.image', '/home/walkin.webp')} alt="" />
       <div className="au-ban__words"><p className="au-ban__h">{headline(cms(key + '.title', T[join ? 'join' : 'back'][L]))}</p><p className="au-ban__s">{plain(cms(key + '.sub', T[join ? 'joinSub' : 'backSub'][L]))}</p></div>
-      <div className="au-card" aria-hidden="true">
+      <div className="au-card" aria-hidden="true" style={{ '--board': 'url(/yas-bloom/collections/collection-2023-2025/kaiser-walnut-102019-tx04-small.webp)' }}>
         <span className="au-card__brand">{L ? 'ذا كلوزتس' : 'The Closets'}</span>
         {join && <span className="au-card__pts"><b>{pts}</b> {T.pts[L]}</span>}
         <span className="au-card__name" data-empty={(join && !String(name || '').trim()) || undefined}>{join ? String(name || '').trim().slice(0, 26) || T.name[L] : ''}</span><span className="au-card__m">{T.member[L]}</span>
