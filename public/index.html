@@ -4,6 +4,15 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="48x48" />
+    <!-- A code or style file that fails to load (opened while a release was uploading): fetch it again past the browser's memory, then open the page once more. Once per file. -->
+    <script>
+      window.addEventListener('error', function (e) {
+        var t = e.target, u = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '');
+        if (!u || u.indexOf(location.origin + '/static/') !== 0 || !window.fetch) return;
+        try { if (sessionStorage.getItem('tc.again ' + u)) return; sessionStorage.setItem('tc.again ' + u, '1'); } catch (x) { return; }
+        fetch(u, { cache: 'reload' }).then(function (r) { if (r.ok) location.reload(); }).catch(function () {});
+      }, true);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

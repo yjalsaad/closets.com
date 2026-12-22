@@ -43,9 +43,15 @@ jobs:
         run: |
           case "$SERVER_DIR" in *[!A-Za-z0-9/_.-]*) echo "server_dir may only use letters, digits, / _ . -"; exit 1 ;; /?*/) ;; *) echo "server_dir must look like /FOLDER/ (got: $SERVER_DIR)"; exit 1 ;; esac
           sudo apt-get install -y -qq lftp >/dev/null
+          # Order matters: a page must never be online before the code and style files it asks for. 1. static/ (named by content: same
+          # name and size = same file, left alone) 2. pictures and other files 3. the pages, with the files that point at a release.
+          mkdir -p build-pages && (cd build && find . -path ./static -prune -o -type f \( -name '*.html' -o -name asset-manifest.json -o -name web.config -o -name sw.js \) -print0 | xargs -0 cp --parents -p -t ../build-pages)
+          test -f build-pages/index.html && test -f build-pages/web.config && test -f build-pages/sw.js
           lftp --env-password -u "$FTP_USERNAME" "ftp://$FTP_SERVER" -e "
             set cmd:fail-exit true;
             set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true;
             set ftp:passive-mode true; set net:timeout 30; set net:max-retries 5; set net:reconnect-interval-base 5;
-            mirror --reverse --parallel=4 --no-perms --verbose=1 ./build/ $SERVER_DIR;
+            mirror --reverse --parallel=4 --no-perms --verbose=1 --ignore-time ./build/static/ ${SERVER_DIR}static/;
+            mirror --reverse --parallel=4 --no-perms --verbose=1 --exclude ^static/ --exclude-glob *.html --exclude-glob asset-manifest.json --exclude-glob web.config --exclude-glob sw.js ./build/ $SERVER_DIR;
+            mirror --reverse --parallel=4 --no-perms --verbose=1 ./build-pages/ $SERVER_DIR;
             bye"
