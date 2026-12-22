@@ -2,6 +2,7 @@
 // Loaded on demand by: ProductsPage, ProductDetailPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
 import { Barcode128 } from '../barcode128';
+import { whatsappFor } from '../shop/shopData';
 import { HOME_IMG, Photo, fmt, toast, trCat, useI18n } from '../App';
 
 function ProductCard({ product: p, setPage, addToCart, setConfigProduct }) {
@@ -16,7 +17,7 @@ function ProductCard({ product: p, setPage, addToCart, setConfigProduct }) {
         <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 6 }}>{p.category ? trCat(p.category, lang) : t('w4PdBespoke')}</div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: (p.barcode || p.sku) ? 8 : 14 }}>
           <div className="display" style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.2 }}>{p.name}</div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--clay)', whiteSpace: 'nowrap' }}>{fmt(p.price)}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--clay)', whiteSpace: 'nowrap' }}>{Number(p.price) > 0 ? fmt(p.price) : (lang === 'ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
         </div>
         {(p.barcode || p.sku) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
@@ -25,7 +26,8 @@ function ProductCard({ product: p, setPage, addToCart, setConfigProduct }) {
           </div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={e => { e.stopPropagation(); addToCart(p); toast(lang === 'ar' ? 'تمت الإضافة إلى السلة ✓' : 'Added to cart ✓', 'success'); }} style={{ flex: 1, background: 'var(--ink)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '11px 14px', fontSize: 14, fontWeight: 600, cursor: 'pointer', minHeight: 44 }}>{t('w4PdAddToCart')}</button>
+{Number(p.price) > 0 && p.stock !== 0 ? <button type="button" onClick={e => { e.stopPropagation(); addToCart(p); toast(lang === 'ar' ? 'تمت الإضافة إلى السلة ✓' : 'Added to cart ✓', 'success'); }} style={{ flex: 1, background: 'var(--ink)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', padding: '11px 14px', fontSize: 14, fontWeight: 600, cursor: 'pointer', minHeight: 44 }}>{t('w4PdAddToCart')}</button>
+            : <a href={whatsappFor([p], lang === 'ar' ? 1 : 0)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="btn-ink" style={{ flex: 1 }}>{lang === 'ar' ? 'اسأل عن السعر' : 'Ask the price'}</a>}
           <button type="button" title={t('w4PdCustomise')} aria-label={t('w4PdCustomise')} onClick={e => { e.stopPropagation(); setPage('planner'); }} style={{ background: 'var(--sand)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: '11px 14px', fontSize: 15, cursor: 'pointer', minHeight: 44, color: 'var(--ink)' }}>✦</button>
         </div>
       </div>

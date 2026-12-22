@@ -12,7 +12,7 @@ function FaqPage() {
   const { lang } = useI18n();
   const [rows,setRows]=useState([]); const [open,setOpen]=useState(null);
   useEffect(()=>{ api('website_faqs?active=eq.true&order=sort_order.asc').then(d=>{ if(Array.isArray(d)) setRows(sanitizeRows(d)); }).catch(()=>{}); },[]);
-  return (<PageWrap eyebrow={lang==='ar' ? 'مساعدة' : 'Help'} title={cms('faq.hero.title','Frequently asked questions')} sub={cms('faq.hero.subtitle','Everything you need to know about designing with us.')}>
+  return (<PageWrap eyebrow={lang==='ar' ? 'مساعدة' : 'Help'} title={cms('faq.hero.title','Frequently asked questions')} sub={cms('faq.hero.subtitle','Everything you need to know about designing with us')}>
     {rows.length>0 ? (
       <div className="reveal" style={{ maxWidth:820 }}>
         {rows.map(q=>(<div key={q.id} className="faq-item gl-card">

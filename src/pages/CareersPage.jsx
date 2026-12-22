@@ -16,10 +16,10 @@ function CareersPage() {
   useEffect(()=>{ api('website_jobs?active=eq.true').then(d=>{ if(Array.isArray(d)) setRows(sanitizeRows(d)); }).catch(()=>{}); },[]);
   const apply=async(job)=>{
     if(!f.name||!f.phone){ toast(t('swCarNamePhoneReq'),'error'); return; }
-    await api('rpc/public_lead_submit',{method:'POST',body:{ p_name:f.name, p_phone:f.phone, p_email:f.email||null, p_source:'Website - Careers', p_interest:job.job_title, p_message:'Career application — '+job.job_title+(f.note?(' — '+f.note):''), p_meta:{ job_id:job.id, type:'career' } }});
+    await api('rpc/public_lead_submit',{method:'POST',body:{ p_name:f.name, p_phone:f.phone, p_email:f.email||null, p_source:'Website - Careers', p_interest:job.job_title, p_message:'Career application, '+job.job_title+(f.note?(', '+f.note):''), p_meta:{ job_id:job.id, type:'career' } }});
     setSentFor(job.id); toast(t('swCarReceived'),'success');
   };
-  return (<PageWrap title={cms('careers.hero.title','Careers')} sub={cms('careers.hero.subtitle','Join a team that builds beautiful, lasting spaces.')}>
+  return (<PageWrap title={cms('careers.hero.title','Careers')} sub={cms('careers.hero.subtitle','Join a team that builds beautiful, lasting spaces')}>
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
       {rows.map(j=>(<div key={j.id} className="gl-card" style={{ background:'var(--c-surface)', border:'1px solid #ececec', borderRadius:'var(--radius-xl)', padding:24, boxShadow:'0 1px 3px rgba(0,0,0,.05)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:8 }}>

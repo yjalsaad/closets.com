@@ -14,7 +14,7 @@ function ShowroomsPage() {
   const [rows,setRows]=useState([]);
   // Single source of truth: same content the Hub manages & the app shows.
   useEffect(()=>{ api('rpc/content_list',{method:'POST',body:{p_section:'showroom'}}).then(d=>{ if(Array.isArray(d)) setRows(sanitizeRows(d)); }).catch(()=>{}); },[]);
-  return (<PageWrap eyebrow={cms('showrooms.hero.eyebrow',lang==='ar' ? 'زيارتنا' : 'Visit us')} title={cms('showrooms.hero.title',lang==='ar' ? 'صالات العرض' : 'Showrooms')} sub={cms('showrooms.hero.subtitle','Experience our craftsmanship in person — see the finishes, open the drawers, feel the build.')}>
+  return (<PageWrap eyebrow={cms('showrooms.hero.eyebrow',lang==='ar' ? 'زيارتنا' : 'Visit us')} title={cms('showrooms.hero.title',lang==='ar' ? 'صالات العرض' : 'Showrooms')} sub={cms('showrooms.hero.subtitle','Experience our craftsmanship in person, see the finishes, open the drawers, feel the build')}>
     {rows.length>0 ? (
       <div className="reveal card-grid">
         {rows.map(s=>{ const m=s.meta||{}; return (
@@ -30,7 +30,7 @@ function ShowroomsPage() {
       </div>
     ) : (
       <div className="split-visit">
-        <div className="ph ar-43" role="img" aria-label={lang==='ar' ? 'صورة صالة العرض قيد الإعداد' : 'Showroom photograph in preparation'} />
+        <div className="img-frame ar-43"><img src="/home/glass.webp" alt="" loading="lazy" style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover' }} /></div>
         <div style={{ display:'grid', gap:'var(--space-4)', alignContent:'center' }}>
           <h2 className="t-h2" style={{ margin:0 }}>{lang==='ar' ? 'نرحّب بزيارتك' : 'Come and see the work'}</h2>
           <p className="t-lede" style={{ margin:0 }}>{lang==='ar' ? 'احجز موعدًا ليؤكّد لك فريقنا أقرب صالة عرض ويجهّز لك العيّنات والتشطيبات.' : 'Book a time and our team will confirm the nearest showroom and have finishes and samples ready for you.'}</p>

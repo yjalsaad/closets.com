@@ -5,6 +5,7 @@ import './design/tokens.css';
 import './design/base.css';
 import './design/shell.css';
 import './design/home.css';
+import './design/site.css';
 import { applyTheme } from './design/theme';
 import App, { preloadRoute, ensureArabic } from './App';
 import ErrorBoundary from './ErrorBoundary';

@@ -7,30 +7,21 @@ import { sanitizeRows } from '../safety/sanitize';
 import '../design/discover.css';
 
 const ROLES = [
-  { id: 'home', img: 4, n: ['Homeowner', 'صاحب منزل'], h: ['Start with the room you have.', 'ابدأ من الغرفة التي لديك.'],
+  { id: 'home', img: 'tv', n: ['Homeowner', 'صاحب منزل'], h: ['Start with the room you have', 'ابدأ من الغرفة التي لديك'],
     p: ['Upload a photo and see it restyled, then book a free design visit.', 'ارفع صورة لغرفتك وشاهدها بتصميم جديد، ثم احجز زيارة تصميم.'],
     a: [['/ai-designer', 'Redesign my room', 'أعد تصميم غرفتي'], ['/booking', 'Book a visit', 'احجز زيارة']] },
-  { id: 'pro', img: 21, n: ['Designer or architect', 'مصمم أو مهندس'], h: ['Your drawings, built to the millimetre.', 'رسوماتك، منفّذة بدقة المليمتر.'],
+  { id: 'pro', img: 'film-2', n: ['Designer or architect', 'مصمم أو مهندس'], h: ['Your drawings, built to the millimetre.', 'رسوماتك، منفّذة بدقة المليمتر.'],
     p: ['Send plans and finishes; we price, detail and fit made-to-measure joinery.', 'أرسل المخططات والتشطيبات ونقوم بالتسعير والتفصيل والتركيب حسب المقاس.'],
     a: [['/projects', 'See finished projects', 'شاهد المشاريع المنجزة'], ['/contact', 'Talk to the team', 'تحدث مع الفريق']] },
-  { id: 'dev', img: 9, n: ['Developer or villa project', 'مطوّر أو مشروع فلل'], h: ['One maker for every room.', 'صانع واحد لكل الغرف.'],
+  { id: 'dev', img: 'island', n: ['Developer or villa project', 'مطوّر أو مشروع فلل'], h: ['One maker for every room.', 'صانع واحد لكل الغرف.'],
     p: ['Kitchens, wardrobes, doors and media units for many homes, from one workshop.', 'مطابخ وخزائن وأبواب ووحدات تلفاز لعدة منازل من ورشة واحدة.'],
     a: [['/contact', 'Request a project quote', 'اطلب عرضًا لمشروع'], ['/projects', 'See projects', 'المشاريع']] },
-  { id: 'biz', img: 2, n: ['Office or business', 'مكتب أو شركة'], h: ['Workspaces that last.', 'مساحات عمل تدوم.'],
+  { id: 'biz', img: 'office', n: ['Office or business', 'مكتب أو شركة'], h: ['Workspaces that last.', 'مساحات عمل تدوم.'],
     p: ['Desks, storage and reception joinery measured to your floor plan.', 'مكاتب وتخزين واستقبال بحسب مخطط مساحتك.'],
     a: [['/office', 'Office joinery', 'نجارة المكاتب'], ['/booking', 'Book a visit', 'احجز زيارة']] },
 ];
-const CASES = [
-  { id: 'bed', to: '/wardrobes', img: 9, n: ['Bedrooms', 'غرف النوم'], s: ['Wardrobes, walk-ins, beds', 'خزائن وغرف ملابس وأسرّة'] },
-  { id: 'kit', to: '/kitchen', img: 19, n: ['Kitchens', 'المطابخ'], s: ['Six door styles', 'ستة أنماط أبواب'] },
-  { id: 'liv', to: '/tv', img: 2, n: ['Living and TV', 'المعيشة والتلفاز'], s: ['Media units, shelving', 'وحدات تلفاز ورفوف'] },
-  { id: 'door', to: '/doors', img: 22, n: ['Doors', 'الأبواب'], s: ['Interior and entrance', 'داخلية ورئيسية'] },
-  { id: 'off', to: '/office', img: 25, n: ['Offices', 'المكاتب'], s: ['Desks and storage', 'مكاتب وتخزين'] },
-  { id: 'shop', to: '/e-shop', img: 3, n: ['Ready pieces', 'قطع جاهزة'], s: ['Shop the e-shop', 'تسوّق من المتجر'] },
-];
 const T = {
   eyebrow: ['Start where you are', 'ابدأ من حيث أنت'], title: ['Who are you designing for?', 'لمن تصمّم؟'],
-  caseEyebrow: ['Every room', 'كل غرفة'], caseTitle: ['Pick the space.', 'اختر المساحة.'],
   faqEyebrow: ['Questions', 'أسئلة'], faqTitle: ['Asked often.', 'الأكثر سؤالًا.'], faqAll: ['All questions', 'كل الأسئلة'],
 };
 
@@ -51,7 +42,7 @@ export function Discover() {
               </button>))}
           </div>
           <div className="dc-panel" id="dc-panel" role="tabpanel" aria-labelledby={'dc-r-' + role}>
-            <img key={r.img} src={`/eshop/s${r.img}.webp`} alt="" loading="lazy" />
+            <img key={r.img} src={`/home/${r.img}.webp`} alt="" loading="lazy" />
             <div className="dc-panel__scrim" aria-hidden="true" />
             <div className="dc-panel__copy">
               <h3>{r.h[L]}</h3><p>{r.p[L]}</p>
@@ -62,14 +53,6 @@ export function Discover() {
             </div>
           </div>
         </div>
-      </section>
-
-      <section className="section container" aria-labelledby="dc-c">
-        <span className="eyebrow">{T.caseEyebrow[L]}</span><h2 id="dc-c">{T.caseTitle[L]}</h2>
-        <ul className="dc-cases">
-          {CASES.map(c => (
-            <li key={c.id}><Link to={c.to}><img src={`/eshop/s${c.img}.webp`} alt="" loading="lazy" /><span className="dc-cases__t"><b>{c.n[L]}</b><i>{c.s[L]}</i></span></Link></li>))}
-        </ul>
       </section>
 
       {faq.length > 0 && (

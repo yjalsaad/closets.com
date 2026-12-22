@@ -91,7 +91,7 @@
 /* ---------- 3a. Theme WARM (default): cream / ink / clay / walnut / brass ---------- */
 :root, :root[data-theme="warm"] {
   color-scheme: light;
-  --c-canvas: #f5f1ea;        /* page */
+  --c-canvas: #fcfbf9;        /* page */
   --c-surface: #fbf8f3;       /* cards, inputs, header when solid */
   --c-sunken: #ebe4d8;        /* alternate band, chips, image placeholders */
   --c-line: #ddd3c4;          /* hairlines, decoration */

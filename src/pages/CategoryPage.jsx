@@ -21,8 +21,8 @@ function CategoryPage({ category, products, setPage, addToCart }) {
           <div style={{ fontSize:16, fontWeight:600, color:'var(--shop-ink)' }}>{p.name}</div>
           <div style={{ fontSize:13, color:'var(--shop-muted)', marginTop:4 }}>{p.category}</div>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:12 }}>
-            <span style={{ fontSize:16, fontWeight:700, color:'var(--shop-ink)' }}>{formatBHD(p.price||0, CMS_LANG, { whole:true })}</span>
-            <button type="button" onClick={e=>{ e.stopPropagation(); addToCart&&addToCart(p); }} style={{ background:'var(--shop-fill)', border:'none', borderRadius:'var(--radius-md)', padding:'8px 14px', fontSize:13, fontWeight:600, cursor:'pointer', color:'var(--shop-ink)' }}>{t('add')}</button>
+            <span style={{ fontSize:16, fontWeight:700, color:'var(--shop-ink)' }}>{Number(p.price) > 0 ? formatBHD(p.price, CMS_LANG, { whole:true }) : (CMS_LANG === 'ar' ? 'السعر عند الطلب' : 'Price on request')}</span>
+            {Number(p.price) > 0 && <button type="button" onClick={e=>{ e.stopPropagation(); addToCart&&addToCart(p); }} style={{ background:'var(--shop-fill)', border:'none', borderRadius:'var(--radius-md)', padding:'8px 14px', fontSize:13, fontWeight:600, cursor:'pointer', color:'var(--shop-ink)' }}>{t('add')}</button>}
           </div>
         </div>
       </div>))}

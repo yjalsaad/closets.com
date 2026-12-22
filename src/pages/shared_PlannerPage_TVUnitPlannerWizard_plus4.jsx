@@ -996,7 +996,7 @@ function RoomDesigner({ mobile, sceneShapeFallback, onClose, onReflectMaterial, 
                   <button type="button"
                     onClick={()=>openPanelFor(s.surface_key)}
                     onMouseEnter={()=>setHoverKey(s.surface_key)} onMouseLeave={()=>setHoverKey(k=>k===s.surface_key?null:k)}
-                    aria-label={trRd(s.label || s.surface_key, lang) + (chosen ? (' — ' + trRd(chosen.name, lang)) : '')} title={trRd(s.label || s.surface_key, lang)}
+                    aria-label={trRd(s.label || s.surface_key, lang) + (chosen ? (', ' + trRd(chosen.name, lang)) : '')} title={trRd(s.label || s.surface_key, lang)}
                     style={{ position:'relative', width:32, height:32, borderRadius:'50%', border:'none', cursor:'pointer',
                       background:'var(--c-surface)', color: chosen ? '#1D9E75' : 'var(--clay)', fontSize:17, fontWeight:800, lineHeight:'32px', textAlign:'center',
                       boxShadow: isActive ? '0 4px 16px rgba(0,0,0,.30)' : '0 2px 9px rgba(0,0,0,.24)',

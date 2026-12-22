@@ -10,7 +10,7 @@ function OffersPage({ setPage }) {
   const { t, lang } = useI18n();
   const [rows,setRows]=useState([]);
   useEffect(()=>{ api('store_offers?active=eq.true&order=sort_order.asc').then(d=>{ if(Array.isArray(d)) setRows(d); }).catch(()=>{}); },[]);
-  return (<PageWrap eyebrow={lang==='ar' ? 'العروض' : 'Offers'} title={cms('offers.hero.title','Offers & promotions')} sub={cms('offers.hero.subtitle','Current savings on bespoke kitchens, wardrobes and storage.')}>
+  return (<PageWrap eyebrow={lang==='ar' ? 'العروض' : 'Offers'} title={cms('offers.hero.title','Offers & promotions')} sub={cms('offers.hero.subtitle','Current savings on bespoke kitchens, wardrobes and storage')}>
     {rows.length>0 ? (
       <div className="reveal card-grid">
         {rows.map(o=>(<div key={o.id} className="offer-card gl-card gl-plain">

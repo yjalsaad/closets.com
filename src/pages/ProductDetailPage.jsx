@@ -96,7 +96,7 @@ function ProductInfo({ product, qty, setQty, addToCart, setConfigProduct, setPag
     <div className={mobile ? '' : 'rv-r'}>
       <div className="eyebrow" style={{ marginBottom: 12 }}>{product.category || t('w4PdBespoke')}</div>
       <h1 className="display" style={{ fontSize: mobile ? 30 : 46, color: 'var(--ink)', marginBottom: 12, lineHeight: 1.08 }}>{product.name}</h1>
-      <div style={{ fontSize: mobile ? 24 : 30, fontWeight: 700, color: 'var(--clay)', marginBottom: 20 }}>{fmt(product.price)}</div>
+      <div style={{ fontSize: mobile ? 24 : 30, fontWeight: 700, color: 'var(--clay)', marginBottom: 20 }}>{Number(product.price) > 0 ? fmt(product.price) : (lang === 'ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
       {product.description && <p style={{ fontSize: mobile ? 15 : 16.5, color: 'var(--ink-soft)', lineHeight: 1.75, marginBottom: 26 }}>{product.description}</p>}
       <div className="gl-card" style={{ background: 'var(--sand)', borderRadius: 'var(--radius-lg)', marginBottom: 26, border: '1px solid var(--line)' }}>
         {[[t('w4PdMaterials'), product.materials], [t('w4PdLeadTime'), product.lead_time], [t('w4PdSku'), product.sku]].filter(([,v]) => v).map(([k, v], i, arr) => (
@@ -118,7 +118,7 @@ function ProductInfo({ product, qty, setQty, addToCart, setConfigProduct, setPag
           <span style={{ padding: '13px 16px', fontSize: 16, fontWeight: 600, color: 'var(--ink)', borderLeft: '1px solid var(--line)', borderRight: '1px solid var(--line)', minWidth: 48, textAlign: 'center' }}>{qty}</span>
           <button type="button" onClick={() => setQty(q => q + 1)} style={{ background: 'none', border: 'none', padding: '13px 18px', fontSize: 20, cursor: 'pointer', color: 'var(--ink)', minWidth: 50 }}>+</button>
         </div>
-        <button type="button" className="btn-clay" style={{ flex: 1, minWidth: 180 }} onClick={() => { for (let i = 0; i < qty; i++) addToCart(product); toast(lang === 'ar' ? (qty > 1 ? 'تمت إضافة ' + qty + ' منتجات إلى السلة ✓' : 'تمت الإضافة إلى السلة ✓') : `${qty} item${qty>1?'s':''} added ✓`, 'success'); }}>{t('w4PdAddToCart')}</button>
+        <button type="button" className="btn-clay" disabled={!(Number(product.price) > 0)} style={{ flex: 1, minWidth: 180 }} onClick={() => { for (let i = 0; i < qty; i++) addToCart(product); toast(lang === 'ar' ? (qty > 1 ? 'تمت إضافة ' + qty + ' منتجات إلى السلة ✓' : 'تمت الإضافة إلى السلة ✓') : `${qty} item${qty>1?'s':''} added ✓`, 'success'); }}>{t('w4PdAddToCart')}</button>
         <button type="button" className="btn-line" title={t('w4PdCustomise')} aria-label={t('w4PdCustomise')} style={{ padding: '13px 18px' }} onClick={() => setPage('planner')}>✦</button>
       </div>
       <button type="button" onClick={() => setPage('contact')} style={{ marginTop: 16, background: 'none', border: 'none', color: 'var(--clay)', fontWeight: 600, fontSize: 14, cursor: 'pointer', padding: 0 }}>{t('w4PdBookConsult')}</button>

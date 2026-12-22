@@ -23,10 +23,12 @@ import { useSubmit } from './forms/useSubmit';
 import * as acct from './account/api'; // [IDENTITY] every account / loyalty / order RPC lives here
 import CartDrawer from './shop/CartDrawer';
 import { saveCart, loadCart } from './shop/cartStore';
+import { roomOf } from './shop/shopData';
 import GlassLayer from './glass/GlassLayer'; // [GLASS 2026-11-14] the site-wide glass layer (one switch: GLASS_ON)
 import GlassStat from './glass/GlassStat'; // [GLASS 2026-11-14] the figures
 import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-projects strip on the home page
-import ShowroomTour from './home/ShowroomTour'; // [HOME 2026-11-09] scroll-driven showroom walk-through
+import WallFitter from './home/WallFitter';
+import { OpenScene, RoomDoors, FilmSteps, Boards, ShopStrip, RoomCta } from './home/HomeScenes';
 import { useIkhLanding, BusinessBand, CampaignPill } from './campaign/HomeCampaign'; // [IKHTARHA 2026-11-09] home page campaign + business sections
 import lazyPage from './lazyPage';
 import InstallCard, { InstallRow } from './pwa/InstallApp';
@@ -102,7 +104,7 @@ const SiteContentCtx = createContext(0);
 // CMS_AR (see definition immediately after this block).
 let CMS_LANG = (typeof localStorage !== 'undefined' && localStorage.getItem('closets_lang')) || 'en';
 function setCmsLang(l) { CMS_LANG = l; }
-// cms('home.hero.title', 'Made to fit your life.') → managed value if present & non-empty, else fallback (Arabic-aware).
+// cms('home.hero.title', 'Made to fit your life') → managed value if present & non-empty, else fallback (Arabic-aware).
 // [POLISH 2026-11-21] headlines carry no closing period: a '.title' value that is one sentence loses its final full stop
 // (managed values included). Two-sentence titles such as "Precision. Durability." are left as written.
 const noDot = (key, v) => (typeof v === 'string' && /\.title$/.test(key) && /^[^.]+\.\s*$/.test(v) ? v.replace(/\.\s*$/, '') : v);
@@ -1634,7 +1636,7 @@ const I18N = {
   /* ── sw2: landing-page + studio sweep ── */
   // KitchenStudio
   sw2KsEyebrow:{ en:'Kitchen Design Studio' },
-  sw2KsTitle:{ en:'Design your kitchen, step by step.' },
+  sw2KsTitle:{ en:'Design your kitchen, step by step' },
   sw2KsSub:{ en:'Pick a layout, choose your cabinets, worktop and finishes, see it in 3D and watch your quote build live.' },
   sw2Ks3dView:{ en:'3D view' },
   sw2Ks2dPlan:{ en:'2D plan' },
@@ -1657,13 +1659,13 @@ const I18N = {
   sw2KsStep2:{ en:'2 · Cabinet style' },
   sw2KsStep2Sub:{ en:'The door design sets the tone, and the cabinetry rate.' },
   sw2KsStep3:{ en:'3 · Worktop / countertop' },
-  sw2KsStep3Sub:{ en:'Priced per linear metre of base run.' },
+  sw2KsStep3Sub:{ en:'Priced per linear metre of base run' },
   sw2KsStep4:{ en:'4 · Cabinet finish & colour' },
-  sw2KsStep4Sub:{ en:'Recolours your 3D preview instantly.' },
+  sw2KsStep4Sub:{ en:'Recolours your 3D preview instantly' },
   sw2KsStep5:{ en:'5 · Appliance package' },
-  sw2KsStep5Sub:{ en:'Tap to add, each appliance is priced per unit.' },
+  sw2KsStep5Sub:{ en:'Tap to add, each appliance is priced per unit' },
   sw2KsStep6:{ en:'6 · Hardware / handles' },
-  sw2KsStep6Sub:{ en:'The finishing detail on every door and drawer.' },
+  sw2KsStep6Sub:{ en:'The finishing detail on every door and drawer' },
   sw2KsStep7:{ en:'7 · Storage & interiors' },
   sw2KsStep7Sub:{ en:'Clever add-ons that make the kitchen work harder.' },
   sw2KsYourKitchen:{ en:'Your kitchen' },
@@ -1690,7 +1692,7 @@ const I18N = {
   sw2StartingPoints:{ en:'Starting points' },
   sw2DesignThis3d:{ en:'Design this in 3D →' },
   sw2DesignYours:{ en:'Design yours →' },
-  sw2SurfacesLast:{ en:'Surfaces that last.' },
+  sw2SurfacesLast:{ en:'Surfaces that last' },
   sw2GoodToKnow:{ en:'Good to know' },
   sw2OneTeam:{ en:'One team, end to end' },
   sw2OneTeamDesc:{ en:'Design, manufacture, deliver and install, handled by our own team, never sub-let.' },
@@ -1699,13 +1701,13 @@ const I18N = {
 
   // WardrobesPage
   sw2WardTypesEyebrow:{ en:'Interior & storage' },
-  sw2WardOrganised:{ en:'Organised to the centimetre.' },
+  sw2WardOrganised:{ en:'Organised to the centimetre' },
   sw2WardTypesSub:{ en:'From a full walk-in dressing room to a flush reach-in run, four ways to bring order to your bedroom.' },
   sw2WardInteriorSub:{ en:'Mix hanging, drawers, shelving and accessories, every fitting priced transparently per unit.' },
   sw2WardFinishesEyebrow:{ en:'Finishes & materials' },
   sw2WardFinishesSub:{ en:'Transparent per-metre pricing on every finish, with full specs so you can compare like for like.' },
   sw2WardSpecEyebrow:{ en:'Specification & pricing' },
-  sw2WardSpecTitle:{ en:'How it is built & priced.' },
+  sw2WardSpecTitle:{ en:'How it is built & priced' },
   sw2WardPriceDrivers:{ en:'Price drivers' },
   sw2WardTypicalSizes:{ en:'Typical sizes' },
   sw2WardInteriorConstr:{ en:'Interior construction' },
@@ -1715,31 +1717,31 @@ const I18N = {
   sw2WardF1Desc:{ en:'Surveyed, scribed and fitted to your exact walls, no gaps, no filler panels.' },
   sw2WardF2:{ en:'Blum soft-close' },
   sw2WardF2Desc:{ en:'Blum soft-close hinges and full-extension runners on every door and drawer, backed for 10 years.' },
-  sw2WardPopular:{ en:'Popular wardrobes.' },
-  sw2WardCluttered:{ en:'From cluttered to curated.' },
+  sw2WardPopular:{ en:'Popular wardrobes' },
+  sw2WardCluttered:{ en:'From cluttered to curated' },
   sw2WardTransDesc:{ en:'We have transformed bedrooms and dressing rooms across Bahrain, from compact apartments to villa master suites. Start with a free design visit and we will show you what is possible in your space.' },
   sw2After:{ en:'After' },
   sw2Detail:{ en:'Detail' },
-  sw2WardFaqTitle:{ en:'Wardrobe questions, answered.' },
-  sw2WardDreamCta:{ en:'Your dream wardrobe starts here.' },
+  sw2WardFaqTitle:{ en:'Wardrobe questions, answered' },
+  sw2WardDreamCta:{ en:'Your dream wardrobe starts here' },
   sw2WardDreamSub:{ en:'Design it in 3D with a live quote, or book a free home visit, no obligation.' },
   sw2OpenDesignStudioArrow:{ en:'Open Design Studio →' },
   sw2WardFaq:{ en:[
-    ['How much does a fitted wardrobe cost?', 'Reach-in and kids wardrobes start from around BD 540, fitted hinged wardrobes from BD 720, sliding wardrobes from BD 1,000, and a full walk-in dressing room from BD 5,200. Price is driven transparently by the metres of run, your finish and the interior fittings you choose — build a live estimate in the Design Studio.'],
+    ['How much does a fitted wardrobe cost?', 'Reach-in and kids wardrobes start from around BD 540, fitted hinged wardrobes from BD 720, sliding wardrobes from BD 1,000, and a full walk-in dressing room from BD 5,200. Price is driven transparently by the metres of run, your finish and the interior fittings you choose, build a live estimate in the Design Studio.'],
     ['How long does it take?', 'Most wardrobes are designed, manufactured and installed within 4–7 weeks of sign-off. Real-wood veneer and hand-sprayed lacquer finishes sit at the longer end.'],
-    ['Do you measure and fit everything?', 'Yes — survey, design, manufacture, delivery and installation are all handled by our own team across Bahrain. Every wardrobe is scribed and fitted to your exact walls.'],
-    ['Can you fit around sloped ceilings or awkward walls?', 'Absolutely. Our fitted and walk-in wardrobes are made to measure — we build into eaves, alcoves and sloped ceilings so every centimetre is used.'],
-    ['What hardware do you use?', 'Blum soft-close hinges and full-extension drawer runners as standard, Hettich lift systems, and anodised aluminium rails — all backed by our 10-year cabinetry warranty.'],
+    ['Do you measure and fit everything?', 'Yes, survey, design, manufacture, delivery and installation are all handled by our own team across Bahrain. Every wardrobe is scribed and fitted to your exact walls.'],
+    ['Can you fit around sloped ceilings or awkward walls?', 'Absolutely. Our fitted and walk-in wardrobes are made to measure, we build into eaves, alcoves and sloped ceilings so every centimetre is used.'],
+    ['What hardware do you use?', 'Blum soft-close hinges and full-extension drawer runners as standard, Hettich lift systems, and anodised aluminium rails, all backed by our 10-year cabinetry warranty.'],
     ['What warranty do I get?', '10 years on cabinetry and soft-close hardware, plus 5–10 years on finishes depending on the material you choose.'],
   ] },
 
   // KitchenPage
-  sw2KpFindLook:{ en:'Find your look.' },
+  sw2KpFindLook:{ en:'Find your look' },
   sw2KpStylesEyebrow:{ en:'Kitchen styles' },
   sw2KpStylesSub:{ en:'From classic shaker to handleless, six door styles, dozens of finishes.' },
   sw2KpDesignStyle:{ en:'Design this style →' },
   sw2KpEveryLayout:{ en:'Every layout' },
-  sw2KpFitRoom:{ en:'Made to fit your room.' },
+  sw2KpFitRoom:{ en:'Made to fit your room' },
   sw2KpWorktopsEyebrow:{ en:'Worktops & materials' },
   sw2KpWorktopsSub:{ en:'Transparent per-metre pricing on every worktop, with full specs so you can compare like for like.' },
   sw2KpF1:{ en:'Made in Bahrain' },
@@ -1747,62 +1749,62 @@ const I18N = {
   sw2KpF2:{ en:'Soft-close as standard' },
   sw2KpF2Desc:{ en:'Blum soft-close hinges and runners on every door and drawer, backed for 10 years.' },
   sw2KpF3Desc:{ en:'Design, build, deliver, fit and template, handled by us, never sub-let.' },
-  sw2KpPopular:{ en:'Popular kitchens.' },
-  sw2KpTiredTimeless:{ en:'From tired to timeless.' },
+  sw2KpPopular:{ en:'Popular kitchens' },
+  sw2KpTiredTimeless:{ en:'From tired to timeless' },
   sw2KpTransDesc:{ en:'We have transformed kitchens across Bahrain, from compact apartments to villa open-plan spaces. Start with a free design visit and we will show you what is possible in your room.' },
-  sw2KpFaqTitle:{ en:'Kitchen questions, answered.' },
-  sw2KpDreamCta:{ en:'Your dream kitchen starts here.' },
+  sw2KpFaqTitle:{ en:'Kitchen questions, answered' },
+  sw2KpDreamCta:{ en:'Your dream kitchen starts here' },
   sw2KpDreamSub:{ en:'Design it in 3D with a live quote, or book a free home visit, no obligation.' },
   sw2KpFaq:{ en:[
-    ['How much does a bespoke kitchen cost?', 'Our kitchens start from around BD 2,200 for a compact modular L-shape and BD 4,200+ for a fully bespoke design. Price is driven transparently by the metres of cabinetry, your door style, worktop choice and appliances — build a live estimate in the Design Studio.'],
+    ['How much does a bespoke kitchen cost?', 'Our kitchens start from around BD 2,200 for a compact modular L-shape and BD 4,200+ for a fully bespoke design. Price is driven transparently by the metres of cabinetry, your door style, worktop choice and appliances, build a live estimate in the Design Studio.'],
     ['How long does it take?', 'Most kitchens are designed, manufactured and installed within 6–9 weeks of sign-off, depending on door style and worktop. In-frame and veneer doors sit at the longer end.'],
-    ['Do you handle the full project?', 'Yes — design, manufacture, delivery, fitting, worktop templating and appliance installation are all handled by our own team across Bahrain.'],
+    ['Do you handle the full project?', 'Yes, design, manufacture, delivery, fitting, worktop templating and appliance installation are all handled by our own team across Bahrain.'],
     ['Can I keep my existing appliances?', 'Absolutely. Choose only the appliance housings you need in the Design Studio and we will build around your existing units.'],
     ['What warranty do I get?', '10 years on cabinetry and soft-close hardware, plus 2–15 years on worktops depending on the material you choose.'],
   ] },
 
   // OfficePage
   sw2OfLayoutsEyebrow:{ en:'Office layouts' },
-  sw2OfFindSetup:{ en:'Find your setup.' },
+  sw2OfFindSetup:{ en:'Find your setup' },
   sw2OfLayoutsSub:{ en:'Six ways to bring a proper, productive workspace into your home, from minimal to a full storage wall.' },
   sw2OfDeskEyebrow:{ en:'Desk & storage' },
   sw2OfDeskSub:{ en:'Mix open shelving, closed cabinets, drawers, tall units and file storage, every element priced transparently per unit.' },
   sw2OfPer:{ en:'per' },
   sw2OfWorktopsEyebrow:{ en:'Worktops & materials' },
-  sw2OfWorkHard:{ en:'Surfaces that work hard.' },
+  sw2OfWorkHard:{ en:'Surfaces that work hard' },
   sw2OfWorktopsSub:{ en:'From durable laminate to engineered quartz, pick the worktop and finish that suit your work and your room.' },
   sw2OfF2:{ en:'Cable management built in' },
   sw2OfF2Desc:{ en:'Trays, grommets and a dedicated power route keep the desk tidy and the wiring hidden.' },
   sw2OfF1Desc:{ en:'Surveyed, scribed and fitted to your exact walls and alcoves, no gaps, no filler panels.' },
-  sw2OfPopular:{ en:'Popular home offices.' },
-  sw2OfFaqTitle:{ en:'Home office questions, answered.' },
-  sw2OfDreamCta:{ en:'Your dream home office starts here.' },
+  sw2OfPopular:{ en:'Popular home offices' },
+  sw2OfFaqTitle:{ en:'Home office questions, answered' },
+  sw2OfDreamCta:{ en:'Your dream home office starts here' },
   sw2OfDreamSub:{ en:'Plan it with a live quote, or book a free home visit, no obligation.' },
   sw2OfOpenPlanner:{ en:'Open the office planner →' },
   sw2OfFaq:{ en:[
-    ['How much does a fitted home office cost?', 'A minimal floating desk setup starts from around BD 540, a corner or built-in office from BD 1,100, and a full floor-to-ceiling storage wall with integrated desk from BD 2,400+. Price is driven transparently by the metres of cabinetry, your worktop and storage — build a live estimate in the office planner.'],
+    ['How much does a fitted home office cost?', 'A minimal floating desk setup starts from around BD 540, a corner or built-in office from BD 1,100, and a full floor-to-ceiling storage wall with integrated desk from BD 2,400+. Price is driven transparently by the metres of cabinetry, your worktop and storage, build a live estimate in the office planner.'],
     ['How long does it take?', 'Most home offices are designed, manufactured and installed within 4–7 weeks of sign-off. Real-wood veneer and quartz worktops sit at the longer end.'],
-    ['Can you build into an alcove or awkward corner?', 'Absolutely. Every office is made to measure — we scribe desks and storage into alcoves, corners and sloped ceilings so every centimetre works.'],
-    ['Do you handle cable management?', 'Yes — we build in cable trays, grommets and a dedicated power route behind the desk so the setup stays tidy and the wiring stays hidden.'],
-    ['What hardware do you use?', 'Blum soft-close hinges and full-extension drawer runners as standard, plus warm 3000K LED for shelves and under-cabinet task light — all backed by our 10-year cabinetry warranty.'],
+    ['Can you build into an alcove or awkward corner?', 'Absolutely. Every office is made to measure, we scribe desks and storage into alcoves, corners and sloped ceilings so every centimetre works.'],
+    ['Do you handle cable management?', 'Yes, we build in cable trays, grommets and a dedicated power route behind the desk so the setup stays tidy and the wiring stays hidden.'],
+    ['What hardware do you use?', 'Blum soft-close hinges and full-extension drawer runners as standard, plus warm 3000K LED for shelves and under-cabinet task light, all backed by our 10-year cabinetry warranty.'],
     ['What warranty do I get?', '10 years on cabinetry and soft-close hardware, plus 5–10 years on finishes depending on the material you choose.'],
   ] },
 
   // TVUnitPage
-  sw2TvPopular:{ en:'Popular media walls.' },
+  sw2TvPopular:{ en:'Popular media walls' },
   sw2TvF2:{ en:'Cable & AV management built in' },
   sw2TvF2Desc:{ en:'Trays, conduits and ventilated bays for your console, receiver and router keep the wall tidy and the wiring hidden.' },
   sw2TvF1Desc:{ en:'Surveyed, scribed and fitted to your exact wall, around fireplaces, columns and AC units, with no gaps or filler panels.' },
 
   // DoorsPage
-  sw2DrPopular:{ en:'Popular doors.' },
+  sw2DrPopular:{ en:'Popular doors' },
   sw2DrF1Desc:{ en:'Surveyed and built to your exact opening, the leaf, frame and hardware all scribed so the door sits flush and swings true.' },
   sw2DrF2:{ en:'Solid cores & quiet hardware' },
   sw2DrF2Desc:{ en:'Hollow, semi-solid, solid or fire-rated cores with soft-close hinges and European locks for a reassuring, silent close.' },
 
   // WrenPlannerPage
   sw2WrEyebrow:{ en:'Kitchen design · online planner' },
-  sw2WrTitle:{ en:'Plan your dream kitchen.' },
+  sw2WrTitle:{ en:'Plan your dream kitchen' },
   sw2WrSub:{ en:'Five quick steps to a layout, a look and a free design appointment.' },
   sw2WrIndicStd:{ en:'Indicative estimate · Standard' },
   sw2WrWorktop:{ en:'worktop' },
@@ -1816,9 +1818,9 @@ const I18N = {
   sw2WrRunC:{ en:'Run C' },
   sw2WrIsland:{ en:'Island' },
   sw2WrStep3:{ en:'3 · Pick a door style' },
-  sw2WrStep3Sub:{ en:'The look that sets the tone for the whole room.' },
+  sw2WrStep3Sub:{ en:'The look that sets the tone for the whole room' },
   sw2WrStep4:{ en:'4 · Worktop & handles' },
-  sw2WrStep4Sub:{ en:'The finishing touches that make it yours.' },
+  sw2WrStep4Sub:{ en:'The finishing touches that make it yours' },
   sw2WrWorktopHead:{ en:'WORKTOP' },
   sw2WrHandlesHead:{ en:'HANDLES' },
   sw2WrStep5:{ en:'5 · Your kitchen & appointment' },
@@ -1831,7 +1833,7 @@ const I18N = {
   sw2WrBookBtn:{ en:'Book my free design appointment' },
 
   // KitchenStudioPage (room planner)
-  sw2StTitle:{ en:'Design your kitchen, unit by unit.' },
+  sw2StTitle:{ en:'Design your kitchen, unit by unit' },
   sw2StSub:{ en:'Set your room, drop in cabinets along each wall, choose your look, watch the plan and price update live.' },
   sw2StIndic:{ en:'Indicative estimate' },
   sw2StUnits:{ en:'units' },
@@ -1841,16 +1843,16 @@ const I18N = {
   sw2StTabRoom:{ en:'Room' },
   sw2StTabStyle:{ en:'Style' },
   sw2StTabFinish:{ en:'Finishes' },
-  sw2StChooseWall:{ en:'1 · Choose a wall, then add units to it.' },
+  sw2StChooseWall:{ en:'1 · Choose a wall, then add units to it' },
   sw2StTop:{ en:'Top' },
   sw2StBottom:{ en:'Bottom' },
   sw2StLeft:{ en:'Left' },
   sw2StRight:{ en:'Right' },
   sw2StUnitsLower:{ en:'units' },
   sw2StClearWall:{ en:'Clear wall' },
-  sw2StNoUnits:{ en:'No units yet, tap one above to add it here.' },
+  sw2StNoUnits:{ en:'No units yet, tap one above to add it here' },
   sw2StRemove:{ en:'Remove' },
-  sw2StRoomSize:{ en:'Set the approximate size of your room.' },
+  sw2StRoomSize:{ en:'Set the approximate size of your room' },
   sw2StWidth:{ en:'Width' },
   sw2StLength:{ en:'Length' },
   sw2StWorktopHead:{ en:'WORKTOP' },
@@ -1870,7 +1872,7 @@ const I18N = {
   sw2DbStepCost:{ en:'Cost' },
   sw2DbStepAi:{ en:'AI Assistant' },
   sw2DbEyebrow:{ en:'Design Builder · guided end-to-end' },
-  sw2DbTitle:{ en:'Design your space, step by step.' },
+  sw2DbTitle:{ en:'Design your space, step by step' },
   sw2DbSub:{ en:'Tell us what you need, lay out the parts, choose your look, and watch the price update live.' },
   sw2DbCatErr:{ en:'Our design catalogue is taking a moment to load. You can still build a layout, pricing and styles will appear shortly.' },
   sw2DbSelected:{ en:'Selected' },
@@ -1888,7 +1890,7 @@ const I18N = {
   sw2DbInstall:{ en:'Install' },
   sw2DbIndicConf:{ en:'Indicative, confirmed at your free design visit.' },
   sw2DbWhatDesign:{ en:'What are you designing?' },
-  sw2DbPickType:{ en:'Pick a project type, then fill in your needs.' },
+  sw2DbPickType:{ en:'Pick a project type, then fill in your needs' },
   sw2DbHangStorage:{ en:'Hanging & storage' },
   sw2DbLongHang:{ en:'Long hanging sections' },
   sw2DbShortHang:{ en:'Short hanging sections' },
@@ -1992,7 +1994,7 @@ const I18N = {
   sw2DbThWater:{ en:'Water' },
   sw2DbThLead:{ en:'Lead' },
   sw2DbThSupplier:{ en:'Supplier' },
-  sw2DbThMaint:{ en:'Maint.' },
+  sw2DbThMaint:{ en:'Maint' },
   sw2DbMoodboard:{ en:'Moodboard' },
   sw2DbMoodSub:{ en:'Add inspiration links, colour swatches and notes for our designers.' },
   sw2DbInspoUrl:{ en:'Inspiration image URL' },
@@ -2002,7 +2004,7 @@ const I18N = {
   sw2DbSampleNote:{ en:'Sample note' },
   sw2DbMoodNotePh:{ en:'e.g. matte brass handles like the showroom' },
   sw2DbInspoNoteAria:{ en:'Inspiration note' },
-  sw2DbNothingPinned:{ en:'Nothing pinned yet.' },
+  sw2DbNothingPinned:{ en:'Nothing pinned yet' },
   sw2DbRealtimeCost:{ en:'Real-time cost' },
   sw2DbCostSub:{ en:'Your live estimate, broken down. It updates automatically as you change the design.' },
   sw2DbAddPartsHint:{ en:'Add parts or pick a board in the previous steps to generate a price.' },
@@ -2012,7 +2014,7 @@ const I18N = {
   sw2DbTotalMargin:{ en:'Total ({m}% margin)' },
   sw2DbAiAssistant:{ en:'AI assistant' },
   sw2DbAiSub:{ en:'Smart suggestions based on your current design. Apply any with one tap.' },
-  sw2DbAiNone:{ en:'Looking good, no changes recommended right now.' },
+  sw2DbAiNone:{ en:'Looking good, no changes recommended right now' },
   sw2DbApply:{ en:'Apply' },
   sw2DbYourDetails:{ en:'Your details (so we can reach you)' },
   sw2DbBack:{ en:'← Back' },
@@ -2510,7 +2512,7 @@ const MORE_GROUP = {
       ['Flexible payment options', 'booking'], ['What it costs', 'faq'],
     ] },
     { title: 'Explore', items: [
-      ['Showrooms', 'showrooms'], ['Gallery', 'products'],
+      ['Campaign', 'campaign'], ['Showrooms', 'showrooms'], ['Gallery', 'products'],
       ['How it works', 'how-it-works'], ['Contact', 'contact'],
     ], accent: true },
   ],
@@ -2702,7 +2704,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
   return (<>
     <header className="site-header" data-scrolled={scrolled ? 'true' : 'false'}>
       <nav aria-label={lang==='ar' ? 'التنقل الرئيسي' : 'Main'} onMouseLeave={scheduleClose} className="site-header__bar">
-        <Link to="/" className="brand hit44" onClick={()=>{ setMenuOpen(false); }} aria-label="The Closets — home">
+        <Link to="/" className="brand hit44" onClick={()=>{ setMenuOpen(false); }} aria-label="The Closets, home">
           {(cms('header.logo', '') || siteLogo)
             ? <img src={cms('header.logo', '') || siteLogo} alt="The Closets" />
             : <span className="brand__word">{cms('header.brand', lang==='ar' ? 'ذا كلوزتس' : 'The Closets')}</span>}
@@ -2724,7 +2726,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
           })}
           <Link to={withLang('/e-shop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
           <Link to="/showrooms" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='showrooms' ? 'page' : undefined}>{L('Showrooms')}</Link>
-          <Link to="/campaign" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
+          <Link to="/campaign" className="nav-link nav-link--wide" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
           <div onMouseEnter={()=>openMenu('more')}>
             <button type="button" className="nav-link" onClick={()=>setOpenMega(openMega==='more'?null:'more')} aria-expanded={openMega==='more'} aria-haspopup="true" aria-controls={openMega==='more' ? 'mega-panel' : undefined} data-mega-trigger="more" onKeyDown={(e)=>onTriggerKey(e, 'more')}>
               {tr('navMore')}<Icon name="chevron-down" />
@@ -2787,7 +2789,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
                   </button>
                   {open && (
                     <div className="drawer__sub">
-                      {g.feature && <Link to={navToPath(g.feature)} onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }} style={{ fontWeight: 600, color: 'var(--c-accent)' }}>{L(g.label)} — {L('Explore the range →')}</Link>}
+                      {g.feature && <Link to={navToPath(g.feature)} onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }} style={{ fontWeight: 600, color: 'var(--c-accent)' }}>{L(g.label)}, {L('Explore the range →')}</Link>}
                       {g.columns.map((col, ci) => (
                         <div key={ci}>
                           <h3>{colTitle(col.title)}</h3>
@@ -2837,29 +2839,21 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
 // ── Home redesign helpers (editorial-luxury) ──────────────────────────
 const HOME_IMG = {
   // Brand story imagery — generated for The Closets (warm walnut, brass, soft daylight).
-  hero:    'https://d8j0ntlcm91z4.cloudfront.net/user_3FiawGElGuExhG0HJqw6pNPgWpT/hf_20260627_154323_ed082b3f-44ad-4a97-9ca4-278b83a6e9f6.png',
-  walkin:  'https://d8j0ntlcm91z4.cloudfront.net/user_3FiawGElGuExhG0HJqw6pNPgWpT/hf_20260627_160149_897b07fc-8a2a-4e1d-8a77-e77cacffa5b0.png',
-  kitchen: 'https://d8j0ntlcm91z4.cloudfront.net/user_3FiawGElGuExhG0HJqw6pNPgWpT/hf_20260627_154428_5823e707-b25e-41bc-b372-6acd7166bddf.png',
-  wardrobe:'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1400&q=80',
-  living:  'https://d8j0ntlcm91z4.cloudfront.net/user_3FiawGElGuExhG0HJqw6pNPgWpT/hf_20260627_155945_016fe59a-81d0-465d-9f96-1a674fd99b99.png',
-  detail:  'https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=1200&q=80',
+  hero:    '/home/walkin.webp',
+  walkin:  '/home/glass.webp',
+  kitchen: '/home/kitchen.webp',
+  wardrobe:'/home/dress.webp',
+  living:  '/home/tv.webp',
+  detail:  '/home/film-4.webp',
 };
-// [HOME 2026-11-09] Showroom tour rooms — recent (2025–26) free-license Unsplash photography; override per room from the CMS (home.tour.*).
-const TOUR_IMG = {
-  walkin:   'https://images.unsplash.com/photo-1778731660196-1b57aa0f7ef5?auto=format&fit=crop&w=1920&q=78',   // luxurious closet with chandelier, seen through open doors
-  kitchen:  'https://images.unsplash.com/photo-1785535573585-8f962fa3cda5?auto=format&fit=crop&w=1920&q=78',   // modern kitchen, large marble island, bar stools
-  living:   'https://images.unsplash.com/photo-1738168259543-d0c58e2b91ed?auto=format&fit=crop&w=1920&q=78',   // living room with a large TV wall
-  wardrobe: 'https://images.unsplash.com/photo-1785395407788-71b829c98bb4?auto=format&fit=crop&w=1920&q=78',   // minimalist walk-in wardrobe, wooden shelves
-  door:     'https://images.unsplash.com/photo-1764592119348-0aaeab50e2d0?auto=format&fit=crop&w=1920&q=78',   // modern wooden door with a spotlight
-};
-// Modern category hero photography (curated free-license stock — Pexels).
+// Room pictures (our own renders and film frames, public/home).
 const HERO_IMG = {
-  kitchen: 'https://images.pexels.com/photos/35189706/pexels-photo-35189706.jpeg?auto=compress&cs=tinysrgb&w=1920',
-  tv:      'https://images.pexels.com/photos/34153693/pexels-photo-34153693.jpeg?auto=compress&cs=tinysrgb&w=1920',
-  door:    'https://images.pexels.com/photos/19227221/pexels-photo-19227221.jpeg?auto=compress&cs=tinysrgb&w=1920',
-  door2:   'https://images.pexels.com/photos/6035346/pexels-photo-6035346.jpeg?auto=compress&cs=tinysrgb&w=1600',
-  wardrobe:'https://images.pexels.com/photos/6670657/pexels-photo-6670657.jpeg?auto=compress&cs=tinysrgb&w=1920',
-  office:  'https://images.pexels.com/photos/7014764/pexels-photo-7014764.jpeg?auto=compress&cs=tinysrgb&w=1920',
+  kitchen: '/home/kitchen.webp',
+  tv:      '/home/tv.webp',
+  door:    '/home/doors.webp',
+  door2:   '/home/doors.webp',
+  wardrobe:'/home/glass.webp',
+  office:  '/home/office.webp',
 };
 // Image with graceful warm-gradient fallback (so a missing/blocked photo never looks broken).
 // `priority` = the LCP image: eager + fetchpriority=high (everything else stays lazy). The <img> fills an absolutely-sized
@@ -2910,26 +2904,11 @@ function Hero({ setPage, banners }) {
       {/* One quiet announcement slot (CMS banners), never a poster */}
       {banners.length > 0 && banner && (
         <div className="quiet-banner" role="region" aria-label={t('homeBanner')}>
-          <span>{banner.title}{banner.subtitle ? ' — ' + banner.subtitle : ''}</span>
+          <span>{banner.title}{banner.subtitle ? ', ' + banner.subtitle : ''}</span>
           {banner.cta_text && <Link to="/gallery" className="btn-text">{banner.cta_text}</Link>}
         </div>
       )}
-      {/* Editorial hero: one image, one headline, one primary action */}
-      <section className="hero-ed" style={banners.length > 0 ? { marginTop: 0 } : undefined}>
-        <div className="hero-ed__media">
-          <Photo src={cms('home.hero.image', HOME_IMG.hero)} alt={t('swHeroAlt')} priority pos="50% 45%" w={1600} h={1000} imgClass="hero-img" style={{ position: 'absolute', inset: 0 }} />
-        </div>
-        <div className="hero-ed__scrim" aria-hidden="true" />
-        <div className="container hero-ed__content">
-          <span className="eyebrow">{cms('home.hero.eyebrow', lang === 'ar' ? 'أثاث مصنوع حسب الطلب · مملكة البحرين' : 'Bespoke furniture · Kingdom of Bahrain')}</span>
-          <h1>{cms('home.hero.title', lang === 'ar' ? 'مصمَّم ليناسب حياتك' : 'Made to fit your life')}</h1>
-          <p className="lede">{cms('home.hero.subtitle', t('homeHeroSub'))}</p>
-          <div className="hero-ed__cta">
-            <Link to="/booking" className="btn-clay">{cms('home.hero.cta', t('bookConsult'))}</Link>
-            <a href="#collections" className="btn-text">{t('homeExploreColl')}</a>
-          </div>
-        </div>
-      </section>
+      <WallFitter lang={lang} title={cms('home.hero.title', lang === 'ar' ? 'مصمَّم ليناسب حياتك' : 'Made to fit your life')} lede={cms('home.hero.subtitle', t('homeHeroSub'))} cta={cms('home.hero.cta', t('bookConsult'))} />
     </>
   );
 }
@@ -3161,66 +3140,16 @@ function HomePage({ user, products, testimonials, banners, siteLogo, setPage, ad
 
       {/* [CAMPAIGN-MENU 2026-11-14] the «اختارها» sections moved to their own page: Campaign in the menu (src/pages/CampaignPage.jsx) */}
 
-      {/* Positioning + credentials (only claims that exist, consistently, in the source: see src/content/facts.js) */}
-      <section className="statement container">
-        <p className="rv">{t('homeStatement')}</p>
-        <ul className={'creds rv' + (FACTS.yearsOfCraft ? ' creds--4' : '')}>
-          {FACTS.yearsOfCraft ? <li><strong>{ar ? FACTS.yearsOfCraft + ' عامًا' : FACTS.yearsOfCraft + ' years'}</strong>{ar ? 'من صناعة الأثاث المفصّل في البحرين' : 'of made-to-measure joinery in Bahrain'}</li> : null}
-          <li><strong>{ar ? FACTS.warrantyYears + ' سنوات' : FACTS.warrantyYears + ' years'}</strong>{t('homeCred1')}</li>
-          <li><strong>{ar ? 'مجانًا' : 'Free'}</strong>{t('homeCred2')}</li>
-          <li><strong>{ar ? 'البحرين' : 'Bahrain'}</strong>{t('homeCred3')}</li>
-        </ul>
-      </section>
-
+      {/* [HOME 2026-12-22] the scenes: src/home/HomeScenes.jsx (claims only from src/content/facts.js) */}
+      <OpenScene text={t('homeStatement')} creds={[
+        FACTS.yearsOfCraft && [ar ? FACTS.yearsOfCraft + ' عامًا' : FACTS.yearsOfCraft + ' years', ar ? 'من صناعة الأثاث المفصّل في البحرين' : 'of made-to-measure joinery in Bahrain'],
+        [ar ? FACTS.warrantyYears + ' سنوات' : FACTS.warrantyYears + ' years', t('homeCred1')], [ar ? 'مجانًا' : 'Free', t('homeCred2')], [ar ? 'البحرين' : 'Bahrain', t('homeCred3')]].filter(Boolean)} />
+      <RoomDoors title={cms('home.rooms.title', t('homeCollTitle'))} rooms={rooms} toPath={navToPath} explore={t('homeExplore')} />
+      <FilmSteps title={cms('home.process.title', t('homeProcTitle'))} steps={steps.map(([, a1, b1]) => [a1, b1])} note={ar ? 'صُوِّر في مصنعنا.' : 'Filmed in our own factory.'} />
+      <Boards title={t('homeFinTitle')} body={ar ? 'اثنا عشر لوحًا من مجموعتنا الحالية التي تضم 36 تشطيبًا.' : 'Twelve boards from our current collection of 36 finishes.'} cta={ar ? 'شاهدها في المعرض' : 'See them in a showroom'} />
+      <ShopStrip products={products} L={ar ? 1 : 0} title={ar ? 'قطع جاهزة من المتجر' : 'Ready pieces from the e-shop'} cta={ar ? 'إلى المتجر' : 'Go to the e-shop'} />
       <SectionBoundary name="home:discover" silent><Discover /></SectionBoundary>
 
-      {/* Collections — real links */}
-      <section id="collections" className="section container" style={{ paddingTop: 'var(--space-8)' }} aria-labelledby="coll-title">
-        <div className="sec-head rv">
-          <div><span className="eyebrow">{t('homeCollEyebrow')}</span><h2 id="coll-title">{cms('home.rooms.title', t('homeCollTitle'))}</h2></div>
-        </div>
-        <div className="collections">
-          {rooms.map(([name, sub, img, route], i) => (
-            <Link to={navToPath(route)} key={name + i} className="coll rv" style={{ '--d': (i * 0.06) + 's' }}>
-              <div className="img-frame tile-zoom"><Photo src={img} alt="" imgClass="tz" w={1200} h={900} pos="50% 50%" style={{ position: 'absolute', inset: 0 }} /></div>
-              <div className="coll__meta"><span className="coll__no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{name}</h3></div>
-              <p>{sub}</p>
-              <span className="go">{t('homeExplore')}<Icon name="arrow" flip={ar} size={16} /></span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Craft / process */}
-      <section className="band-sunken section" aria-labelledby="proc-title">
-        <div className="container">
-          <div className="sec-head rv"><div><span className="eyebrow">{t('homeProcEyebrow')}</span><h2 id="proc-title">{cms('home.process.title', t('homeProcTitle'))}</h2></div></div>
-          <ol className="process">
-            {steps.map(([n, title, desc]) => (<li key={n} className="rv"><span className="n" aria-hidden="true">{n}</span><h3>{title}</h3><p>{desc}</p></li>))}
-          </ol>
-        </div>
-      </section>
-
-      {/* The ONE dark showroom band — static layout, scroll effect is progressive enhancement */}
-      <SectionBoundary name="home:showroom" silent>
-        <ShowroomTour lang={lang} LinkC={Link} pathOf={pageToPath} eyebrow={t('homeShowEyebrow')} title={t('homeShowTitle')} lede={t('homeShowLede')} fallback={HOME_IMG}
-          img={{ walkin: cms('home.tour.walkin', TOUR_IMG.walkin), kitchen: cms('home.tour.kitchen', TOUR_IMG.kitchen), living: cms('home.tour.living', TOUR_IMG.living), wardrobe: cms('home.tour.wardrobe', TOUR_IMG.wardrobe), door: cms('home.tour.door', TOUR_IMG.door) }} />
-      </SectionBoundary>
-
-      {/* Materials & finishes — the six real door styles from the kitchen collection */}
-      <section className="section container" aria-labelledby="fin-title">
-        <div className="sec-head rv">
-          <div><span className="eyebrow">{t('homeFinEyebrow')}</span><h2 id="fin-title">{t('homeFinTitle')}</h2><p className="t-lede" style={{ marginTop: 'var(--space-3)' }}>{t('homeFinBody')}</p></div>
-          <Link to="/kitchen" className="btn-line">{t('homeFinCta')}</Link>
-        </div>
-        <ul className="swatches rv">
-          {KITCHEN_STYLES.map(s => (
-            <li key={s.id} className="swatch"><i style={{ background: s.g }} aria-hidden="true" /><b>{ar ? FINISH_AR[s.id] || s.name : s.name}</b><span>{ar ? FINISH_SUB_AR[s.id] || s.sub : s.sub}</span></li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Finished projects: main's strip of film takes the place of the old project tiles (same data, sanitised, renders nothing when there are none) */}
       <SectionBoundary name="home:projects" silent>
         <ProjectStrip ar={ar} t={t} load={() => api('website_projects?active=eq.true&order=sort_order.asc').then(d => (Array.isArray(d) ? sanitizeProjects(d) : d))} onAll={() => setPage('projects')} />{/* [GLASS 2026-11-14] */}
       </SectionBoundary>
@@ -3240,32 +3169,18 @@ function HomePage({ user, products, testimonials, banners, siteLogo, setPage, ad
       )}
 
       {/* Visit / booking CTA */}
-      <section className="visit-band" aria-labelledby="visit-title">
-        <div className="container inner">
-          <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-            <span className="eyebrow">{cms('home.cta.eyebrow', t('homeCtaEyebrow'))}</span>
-            <h2 id="visit-title">{cms('home.cta.title', t('homeCtaTitle'))}</h2>
-            <p>{cms('home.cta.subtitle', t('homeCtaBody'))}</p>
-          </div>
-          <div className="visit-band__side">
-            <div className="visit-band__actions">
-              <Link to="/booking" className="btn-clay">{t('bookConsult')}</Link>
-              <a href={FACTS.whatsappHref} className="btn-line">{t('whatsappShort')}</a>
-            </div>
-            <div className="visit-band__meta">
-              <span><Icon name="phone" size={18} /><a href={FACTS.phoneHref} style={{ color: 'inherit' }}><bdi dir="ltr">{FACTS.phone}</bdi></a></span>
-              <span><Icon name="clock" size={18} />{FACTS.hours[ar ? 'ar' : 'en']}</span>
-            </div>
-          </div>
-        </div>
-      </section>
+      <RoomCta title={cms('home.cta.title', t('homeCtaTitle'))} body={cms('home.cta.subtitle', t('homeCtaBody'))} piece="dining-armchair" wall="sage">
+        <Link to="/booking" className="btn-clay">{t('bookConsult')}</Link>
+        <a href={FACTS.whatsappHref} className="btn-line">{t('whatsappShort')}</a>
+        <span className="rc__meta"><a href={FACTS.phoneHref}><bdi dir="ltr">{FACTS.phone}</bdi></a><span>{FACTS.hours[ar ? 'ar' : 'en']}</span></span>
+      </RoomCta>
 
       <CampaignPill cfg={ikh} lang={lang} />
     </div>
   );
 }
 
-const YAS_DISCLAIMER = 'AI impression — confirmed at your free design consultation.';
+const YAS_DISCLAIMER = 'AI impression, confirmed at your free design consultation.';
 // Newsletter: quiet one-line form in the footer (moved off the home page). Success is shown ONLY once the server confirmed it.
 function FooterNewsletter({ lang }) {
   const { t } = useI18n();
@@ -3326,6 +3241,7 @@ function SiteFooter({ setPage, siteLogo }) {
         <span className="footer__credit">{t('footCredit')} <a href="https://www.365neo.com" target="_blank" rel="noopener noreferrer" lang="en" dir="ltr">365Neo Digital Services</a></span>
       </div>
     </div>
+    <p className="footer__word" aria-hidden="true">{lang==='ar' ? 'ذا كلوزتس' : 'The Closets'}</p>
   </footer>);
 }
 function ChatWidget({ setPage }) {
@@ -3424,9 +3340,9 @@ const KITCHEN_WORKTOPS = [['laminate','Laminate','Budget-friendly',0],['solid_wo
 const KITCHEN_HANDLES = [['bar','Brushed bar','Modern',0],['knob','Classic knob','Traditional',0],['handleless','Handleless / J-pull','Seamless',180],['brass','Antique brass','Statement',120]];
 
 /* ════════════════════════════════════════════════════════════════════════
-   WARDROBES SECTION — the flagship product. Rich editorial catalogue/landing
+   WARDROBES SECTION, the flagship product. Rich editorial catalogue/landing
    page that mirrors the Kitchen build. The DESIGN STUDIO + live 3D already
-   exists as PlannerPage (route 'planner') with Wardrobe3D — this page is the
+   exists as PlannerPage (route 'planner') with Wardrobe3D, this page is the
    catalogue, spec & pricing surface; its CTAs route to the existing studio.
    All prices in BHD. Drivers are transparent: cabinetry is priced per linear
    metre of run; interior fittings & accessories per unit; finish carries a
@@ -3434,7 +3350,7 @@ const KITCHEN_HANDLES = [['bar','Brushed bar','Modern',0],['knob','Classic knob'
 
    Catalogue anchors pulled from website_products (Wardrobes / Walk-In / Storage):
      wp-walk-01 Lumina Walk-In Dressing Room   BD 5200
-     wp-101     Walk-In Wardrobe — Premium     BD 1450
+     wp-101     Walk-In Wardrobe, Premium     BD 1450
      wp-wd-01   Executive Hinged Wardrobe      BD 2800
      wp-102     Sliding-Door Wardrobe          BD 1000
      wp-wd-02   Manhattan Sliding Wardrobe     BD 1650
@@ -3446,7 +3362,7 @@ const KITCHEN_HANDLES = [['bar','Brushed bar','Modern',0],['knob','Classic knob'
 
 const WARDROBE_CATALOG_ANCHORS = {
   walkin:  { id:'wp-walk-01', name:'Lumina Walk-In Dressing Room', from:5200 },
-  premium: { id:'wp-101',     name:'Walk-In Wardrobe — Premium',   from:1450 },
+  premium: { id:'wp-101',     name:'Walk-In Wardrobe, Premium',   from:1450 },
   hinged:  { id:'wp-wd-01',   name:'Executive Hinged Wardrobe',    from:2800 },
   sliding: { id:'wp-wd-02',   name:'Manhattan Sliding Wardrobe',   from:1650 },
 };
@@ -3861,13 +3777,17 @@ function AppInner() {
       if (Array.isArray(d) && d.length) setBanners(sanitizeBanners(d));
     }).catch(()=>{});
   }, []);
-  const addToCart = item => setCart(c => [...c, item]);
+  // a piece without a price can never be ordered online (it would cost BD 0.000): say so instead
+  const addToCart = item => { if (!(Number(item && item.price) > 0)) { toast(lang === 'ar' ? 'السعر عند الطلب: راسلنا على واتساب' : 'Price on request: message us on WhatsApp'); return; } setCart(c => [...c, item]); };
   // the cart survives a refresh: ids only, re-read against the live products
   const cartReady = useRef(false);
   useEffect(() => { if (cartReady.current || !products.length) return; cartReady.current = true; const kept = loadCart(products); if (kept.length) setCart(c => [...kept, ...c]); }, [products]);
   useEffect(() => { if (cartReady.current) saveCart(cart, products); }, [cart, products]);
   const openAuth = (mode = 'login', prefill) => { setAuthMode(mode); setAuthPrefill(prefill && typeof prefill==='object' ? prefill : null); setAuthOpen(true); };
   const productId = page.startsWith('product-') ? page.replace('product-','') : null;
+  // e-shop pieces have one page: the e-shop's
+  const shopPiece = productId && products.find(x => String(x.id) === productId && roomOf(x));
+  useEffect(() => { if (shopPiece) navigate(withLang('/e-shop', lang) + '?p=' + encodeURIComponent(shopPiece.id), { replace: true }); }, [shopPiece, lang, navigate]);
 
   // ── 🧩 DESIGN YOUR OWN — logged-in customers only ───────────────────────────
   // Gated centrally at the router rather than at all 34 setPage() call sites, so

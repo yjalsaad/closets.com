@@ -39,7 +39,7 @@ function ServicesPage({ user, setPage, openAuth }) {
   const price = (c) => c.pricing_model === 'fixed' ? ((CMS_LANG==='ar' ? 'ابتداءً من ' : 'From ') + formatBHD(c.base_price, CMS_LANG, { whole:true })) : c.pricing_model === 'hourly' ? (formatBHD(c.base_price, CMS_LANG, { whole:true }) + (CMS_LANG==='ar' ? '/ساعة' : '/hr')) : (CMS_LANG==='ar' ? 'عرض سعر مجاني' : 'Free quote');
   return (
     <div className="page">
-      <PageHeader lang={lang} eyebrow={cms('services.hero.eyebrow', lang==='ar' ? 'خدمات المنزل' : 'Home services')} title={cms('services.hero.title', 'Help around the home, on demand.')} sub={<>{cms('services.hero.subtitle', 'Carpentry, repairs, cleaning, AC and more — scheduled or ASAP, by vetted providers.')}{user ? '' : t('swSvcSignInToBook')}</>} />
+      <PageHeader lang={lang} eyebrow={cms('services.hero.eyebrow', lang==='ar' ? 'خدمات المنزل' : 'Home services')} title={cms('services.hero.title', 'Help around the home, on demand')} sub={<>{cms('services.hero.subtitle', 'Carpentry, repairs, cleaning, AC and more, scheduled or ASAP, by vetted providers')}{user ? '' : t('swSvcSignInToBook')}</>} />
       <div className="container page-body">
         {cats.length === 0 ? <EmptyState lang={lang} icon="tools" title={lang==='ar' ? 'لا توجد خدمات متاحة للحجز حاليًا' : 'No services are open for booking right now'} body={lang==='ar' ? 'تتجدد قائمة الخدمات باستمرار. تواصل معنا وسنرشدك إلى الخدمة المناسبة.' : 'The service list updates regularly. Get in touch and we will point you to the right one.'} /> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 18 }}>
           {cats.map(c => (
