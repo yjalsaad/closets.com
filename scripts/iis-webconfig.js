@@ -47,6 +47,13 @@ const outbound = [];
 if (frame) outbound.push(outRule('frame', 'X-Frame-Options', frame, { re: '^/visualizer/embed', negate: true }));
 noindex.forEach((s) => outbound.push(outRule('noindex', 'X-Robots-Tag', 'noindex', { re: srcRe(s) })));
 cache.forEach(([s, v]) => outbound.push(outRule('cache', 'Cache-Control', v, { re: srcRe(s) })));
+// The host adds max-age=31536000 to every static file, pages included, so returning visitors kept an old page for up to a year.
+// Pages must always be checked with the server (a 304 when unchanged). Last rule wins.
+outbound.push(`        <rule name="pages are always checked ${++n}">
+          <match serverVariable="RESPONSE_Cache_Control" pattern=".*" />
+          <conditions><add input="{RESPONSE_CONTENT_TYPE}" pattern="^text/html" /></conditions>
+          <action type="Rewrite" value="no-cache" />
+        </rule>`);
 
 const mime = { webp: 'image/webp', woff2: 'font/woff2', hdr: 'application/octet-stream', vtt: 'text/vtt', json: 'application/json', mp4: 'video/mp4', glb: 'model/gltf-binary', wasm: 'application/wasm', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', txt: 'text/plain; charset=utf-8' };
 
