@@ -16,6 +16,7 @@ export const PV = {
   aiInline: { en: 'Photos and chat messages you send to AI features are processed by a third-party AI service provider.', ar: 'تُعالَج الصور والرسائل التي ترسلها إلى ميزات الذكاء الاصطناعي لدى مزوّد خدمة ذكاء اصطناعي خارجي.' },
   formNote: { en: 'We use these details only to answer your request. See our', ar: 'نستخدم هذه البيانات فقط للرد على طلبك. اطّلع على' },
   formNoteLink: { en: 'Privacy policy', ar: 'سياسة الخصوصية' },
+  formNoteAccount: { en: 'We use these details for your account, orders and points. See our', ar: 'نستخدم هذه البيانات لحسابك وطلباتك ونقاطك. اطّلع على' },
   formNoteOrder: { en: 'We use these details to process and deliver your order and to contact you about it. See our', ar: 'نستخدم هذه البيانات لمعالجة طلبك وتوصيله والتواصل معك بشأنه. اطّلع على' },
   formNoteNews: { en: 'We will use your e-mail only to send our newsletter; you can unsubscribe at any time. See our', ar: 'سنستخدم بريدك الإلكتروني لإرسال نشرتنا فقط، ويمكنك إلغاء الاشتراك في أي وقت. اطّلع على' },
 };

@@ -20,6 +20,7 @@ import { PrivacyPage, TermsPage } from './privacy/LegalPages';
 import Field, { Honeypot } from './forms/Field';
 import { validateForm, msg as vmsg, isBot } from './forms/validate';
 import { useSubmit } from './forms/useSubmit';
+import AuthBanner from './account/AuthBanner';
 import * as acct from './account/api'; // [IDENTITY] every account / loyalty / order RPC lives here
 import CartDrawer from './shop/CartDrawer';
 import { saveCart, loadCart } from './shop/cartStore';
@@ -1083,7 +1084,7 @@ const I18N = {
   w4AuthWelcome:{ en:'Welcome back' },
   w4AuthCreate:{ en:'Create account' },
   w4AuthResetSub:{ en:'We’ll help you back in' },
-  w4AuthLoginSub:{ en:'Sign in to your Hub' },
+  w4AuthLoginSub:{ en:'Sign in to your account' },
   w4AuthRegisterSub:{ en:'Join and earn 100 welcome points' },
   w4AuthFullName:{ en:'Full name' },
   w4AuthPassword:{ en:'Password' },
@@ -2921,7 +2922,6 @@ function AuthModal({ mode, setMode, setUser, onClose, prefill }) {
   const [formErr, setFormErr] = useState('');
   const [hp, setHp] = useState('');              // honeypot
   const { t, lang } = useI18n();
-  const mobile = useMobile();
   const focusFirstErr = (first) => { setTimeout(() => { const el = document.getElementById('auth-' + first); if (el) el.focus(); }, 0); };
   const submit = async () => {
     setFormErr('');
@@ -2977,21 +2977,21 @@ function AuthModal({ mode, setMode, setUser, onClose, prefill }) {
   return (
     <>
       <div aria-hidden="true" onClick={onClose} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.4)', zIndex:2000, backdropFilter:'blur(8px)', animation:'fadeIn .2s ease' }} />
-      <ModalPanel labelledBy="auth-title" onClose={onClose} style={mobile ? { position:'fixed', left:0, right:0, bottom:0, background:'var(--c-surface)', zIndex:2001, borderRadius:'24px 24px 0 0', padding:'28px 20px 36px', animation:'slideUp .3s ease', paddingBottom:'calc(36px + env(safe-area-inset-bottom))', maxHeight:'92svh', overflowY:'auto', WebkitOverflowScrolling:'touch' }
-        : { position:'fixed', top:'50%', left:'50%', transform:'translate(-50%,-50%)', width:'min(390px,95vw)', maxHeight:'90svh', overflowY:'auto', background:'var(--c-surface)', borderRadius:'var(--radius-xl)', padding:'44px 40px', zIndex:2001, animation:'fadeUp .3s ease', boxShadow:'0 24px 64px rgba(0,0,0,.15)' }}>
-        {mobile && <div style={{ width:36, height:4, background:'var(--shop-line)', borderRadius:'var(--radius-xs)', margin:'-12px auto 20px' }} />}
-        <div style={{ textAlign:'center', marginBottom:28 }}>
-          <div style={{ width:48, height:48, borderRadius:'var(--radius-lg)', background:'var(--c-accent-soft)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 14px', color:'var(--c-accent)' }}><Icon name="user" size={24} /></div>
-          <h2 id="auth-title" style={{ fontSize:22, fontWeight:700, color:'var(--shop-ink)', letterSpacing:'-.02em', marginBottom:5 }}>{mode==='reset'?t('w4AuthReset'):mode==='login'?t('w4AuthWelcome'):t('w4AuthCreate')}</h2>
-          <div style={{ fontSize:14, color:'var(--shop-muted)' }}>{mode==='reset'?t('w4AuthResetSub'):mode==='login'?t('w4AuthLoginSub'):t('w4AuthRegisterSub')}</div>
-        </div>
+      <ModalPanel labelledBy="auth-title" onClose={onClose} className="au" data-mode={mode}>
+        {mode!=='reset' && <AuthBanner mode={mode} name={form.name} lang={lang} cms={cms} />}
+        <div className="au__form">
+        <header>
+          <h2 id="auth-title">{mode==='reset'?t('w4AuthReset'):mode==='login'?t('w4AuthWelcome'):t('w4AuthCreate')}</h2>
+          <p>{mode==='reset'?t('w4AuthResetSub'):mode==='login'?t('w4AuthLoginSub'):t('w4AuthRegisterSub')}</p>
+        </header>
         {mode!=='reset' && (<form noValidate onSubmit={e=>{ e.preventDefault(); submit(); }} style={{ display:'flex', flexDirection:'column', gap:12 }}>
           {mode==='register'&&<Field id="auth-name" className="inp" label={t('w4AuthFullName')} required error={errs.name} placeholder={t('w4AuthFullName')} autoComplete="name" maxLength={120} value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} />}
           <Field id="auth-email" className="inp" label={t('email')} required error={errs.email} placeholder={t("email")} type="email" inputMode="email" autoComplete="email" maxLength={254} value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} autoCapitalize="none" />
           {mode==='register'&&<Field id="auth-phone" className="inp" label={t('phone')} error={errs.phone} placeholder={t('phone')+' ('+t('w4Optional')+')'} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} />}
+          {mode==='register' && <p className="au__hint">{lang==='ar' ? 'أضف رقمك لتُحسب نقاط طلباتك في رصيدك' : 'Add your number so points from your orders reach your card'}</p>}
           <Field id="auth-password" className="inp" label={t('w4AuthPassword')} required error={errs.password} placeholder={t('w4AuthPassword')} type="password" autoComplete={mode==='login' ? 'current-password' : 'new-password'} maxLength={200} value={form.password} onChange={e=>setForm(p=>({...p,password:e.target.value}))} />
           {mode==='register' && <Honeypot value={hp} onChange={setHp} />}
-          {mode==='register' && <FormNotice kind="request" lang={lang} />}
+          {mode==='register' && <FormNotice kind="account" lang={lang} />}
           <div aria-live="polite" role="status">{formErr && <div className="form-banner form-banner--err" role="alert">{formErr}</div>}</div>
           <button type="submit" className="btn" disabled={loading} aria-busy={loading} style={{ borderRadius:'var(--radius-lg)', opacity:loading?.7:1 }}>{loading?t('w4AuthPleaseWait'):mode==='login'?t('w4AuthSignIn'):t('w4AuthCreateBtn')}</button>
         </form>)}
@@ -3025,7 +3025,8 @@ function AuthModal({ mode, setMode, setUser, onClose, prefill }) {
           {mode==='login' && <button type="button" onClick={()=>{ setRstep('request'); setMode('reset'); }} style={{ background:'none', border:'none', cursor:'pointer', fontSize:13, color:'var(--shop-muted)', fontWeight:500 }}>{t('w4AuthForgot')}</button>}
           {mode==='reset' && <button type="button" onClick={()=>{ setMode('login'); setRstep('request'); }} style={{ background:'none', border:'none', cursor:'pointer', fontSize:13, color:'var(--shop-muted)', fontWeight:500 }}>{t('w4AuthBackToSignIn')}</button>}
         </div>
-        {!mobile && <button type="button" aria-label={lang==='ar' ? 'إغلاق' : 'Close'} className="hit44" onClick={onClose} style={{ position:'absolute', top:14, right:16, background:'var(--shop-fill)', border:'none', borderRadius:'50%', width:30, height:30, cursor:'pointer', color:'var(--shop-muted)', fontSize:14, display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>}
+        </div>
+        <button type="button" aria-label={lang==='ar' ? 'إغلاق' : 'Close'} className="au__x" onClick={onClose}><Icon name="close" size={18} /></button>
       </ModalPanel>
     </>
   );
