@@ -12,7 +12,7 @@ describe('checkout with an empty cart', () => {
     expect(screen.getByTestId('checkout-empty')).toBeInTheDocument();
     expect(document.getElementById('co-name')).toBeNull();
     fireEvent.click(screen.getByTestId('checkout-empty').querySelector('button'));
-    expect(setPage).toHaveBeenCalledWith('products');
+    expect(setPage).toHaveBeenCalledWith('e-shop');
   });
   test('a cart with items still shows the form', () => {
     render(<CheckoutPage cart={[{ id: 'p1', name: 'Oak', price: 10 }]} setCart={() => {}} user={null} setPage={() => {}} />);

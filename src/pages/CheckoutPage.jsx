@@ -10,6 +10,8 @@ import { isBot, validateForm, msg as vmsg } from '../forms/validate';
 import Field, { Honeypot, FormStatus } from '../forms/Field';
 import FormNotice from '../privacy/FormNotice';
 import { formatBHD } from '../i18n/format';
+import { groupCart } from '../shop/CartDrawer';
+import { cutOf, nameOf, roomOf } from '../shop/shopData';
 import { CMS_LANG, api, fmt, useI18n, useMobile, useReveal } from '../App';
 
 /* ── CHECKOUT ── */
@@ -92,18 +94,18 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
     setPlaceErr(''); setForm(f => ({ ...f, ...v.clean })); setStep(2);
   };
   return (
-    <div style={{ minHeight:'100dvh', paddingTop:'var(--nav-h)' /* [QA 2026-12-19] was 0 on phones: the fixed nav covered the page title */, paddingBottom: mobile ? 80 : 0, background:'var(--shop-fill)' }}>
-      <div style={{ maxWidth:960, margin:'0 auto', padding: mobile ? '24px 16px' : '40px 40px 80px' }}>
+    <div style={{ minHeight:'100dvh', paddingTop:'var(--nav-h)' /* [QA 2026-12-19] was 0 on phones: the fixed nav covered the page title */, paddingBottom: mobile ? 80 : 0, background:'var(--c-shop)' }}>
+      <div className="co" style={{ maxWidth:1080, margin:'0 auto', padding: mobile ? '24px 16px' : '40px 40px 80px' }}>
         <h1 style={{ fontSize: mobile ? 26 : 32, fontWeight:700, letterSpacing:'-.03em', color:'var(--shop-ink)', marginBottom:24 }}>{t('checkout')}</h1>
         {step!==3 && cart.length===0 ? (
           // [QA 2026-12-19] an empty cart cannot be ordered: without this the form submitted an order with no items
           <div data-testid="checkout-empty" style={{ textAlign:'center', padding:'var(--space-8) 0' }}>
             <p style={{ fontSize:15, color:'var(--shop-muted)', marginBottom:'var(--space-5)' }}>{t('sw3CartEmpty')}</p>
-            <button type="button" className="btn-line" onClick={()=>setPage('products')}>{t('browseCollection')}</button>
+            <button type="button" className="btn-line" onClick={()=>setPage('e-shop')}>{t('browseCollection')}</button>
           </div>
         ) : step===3 ? (
           <div style={{ textAlign:'center', padding:'60px 0' }}>
-            <div style={{ width:72, height:72, borderRadius:'50%', background:'rgba(26,122,64,.1)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 24px', fontSize:32 }}>✓</div>
+            <div style={{ width:72, height:72, borderRadius:'50%', background:'var(--c-wall-sage)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 24px', fontSize:32 }}>✓</div>
             <h2 id="co-done" tabIndex={-1} style={{ fontSize:26, fontWeight:700, color:'var(--shop-ink)', marginBottom:10 }}>{t('orderPlaced')}</h2>
             {result && result.orderId && <p style={{ fontSize:14, marginBottom:8 }}>{checkoutMsg('orderRef', lang)}: <bdi dir="ltr">{String(result.orderId).slice(0, 40)}</bdi></p>}
             {result && result.total != null && <p style={{ fontSize:14, fontWeight:600, marginBottom:8 }}>{checkoutMsg('confirmedTotal', lang)}: {fmt(result.total)}</p>}
@@ -111,16 +113,16 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
             <button type="button" className="btn" onClick={()=>setPage('home')} style={{ borderRadius:'var(--radius-lg)' }}>{t('backHome')}</button>
           </div>
         ) : (
-          <div style={{ display: mobile ? 'flex' : 'grid', flexDirection: mobile ? 'column' : undefined, gridTemplateColumns: mobile ? undefined : '1fr 320px', gap:16 }}>
+          <div style={{ display: mobile ? 'flex' : 'grid', flexDirection: mobile ? 'column' : undefined, gridTemplateColumns: mobile ? undefined : 'minmax(0,1fr) 400px', gap:mobile?16:48, alignItems:'start' }}>
             {/* Order summary — show first on mobile */}
-            <div style={{ background:'var(--c-surface)', borderRadius:'var(--radius-xl)', padding:20, border:'1px solid var(--shop-line)', order: mobile ? -1 : 1 }}>
-              <div style={{ fontSize:13, fontWeight:600, color:'var(--shop-muted)', textTransform:'uppercase', letterSpacing:'.04em', marginBottom:14 }}>{t('summary')}</div>
-              {cart.map((item,i)=>(
-                <div key={i} style={{ display:'flex', justifyContent:'space-between', marginBottom:10, paddingBottom:10, borderBottom:'1px solid var(--shop-fill)' }}>
-                  <span style={{ fontSize:14, color:'var(--shop-ink)' }}>{item.name}</span>
-                  <span style={{ fontSize:14, fontWeight:600, color:'var(--shop-ink)' }}>{fmt(item.price)}</span>
-                </div>
-              ))}
+            <div style={{ background:'var(--c-wall-plain)', borderRadius:'var(--radius-xl)', padding:mobile?20:28, order: mobile ? -1 : 1 }}>
+              <div style={{ fontSize:'var(--fs-md)', fontWeight:600, color:'var(--shop-ink)', marginBottom:14 }}>{t('summary')}</div>
+              <ul className="cart__lines co-lines">{groupCart(cart).map(({ key, item, qty }) => { const cut = cutOf(item); const room = roomOf(item); return (
+                <li key={key}>
+                  <span className="cart__img" style={{ '--wall': `var(--c-wall-${(room && room.wall) || 'plain'})` }}>{(cut || item.image_url) && <img src={cut || item.image_url} alt="" data-cut={cut ? '' : undefined} />}</span>
+                  <div className="cart__what"><b>{nameOf(item, lang === 'ar' ? 1 : 0)}</b><span>× {qty}</span></div>
+                  <span className="cart__price">{fmt((Number(item.price) || 0) * qty)}</span>
+                </li>); })}</ul>
               {bal && bal.enabled && bal.points > 0 && maxDiscount > 0 && (
                 <label style={{ display:'flex', alignItems:'center', gap:8, margin:'6px 0 10px', cursor:'pointer', fontSize:13, color:'var(--shop-ink)' }}>
                   <input type="checkbox" checked={useRedeem} onChange={e=>setUseRedeem(e.target.checked)} />
@@ -153,9 +155,9 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
               <div className="form-note" style={{ marginTop:6 }}>{checkoutMsg('estimateNote', lang)}</div>
               {user && <div style={{ fontSize:12, color:'var(--shop-muted)', marginTop:8 }}>+{Math.floor(payable*10)} {t('swCoLoyaltyPts')}</div>}
             </div>
-            <div style={{ background:'var(--c-surface)', borderRadius:'var(--radius-xl)', padding: mobile ? 20 : 28, border:'1px solid var(--shop-line)' }}>
+            <div>
               {step===1&&<>
-                <div style={{ fontSize:13, fontWeight:600, color:'var(--shop-muted)', textTransform:'uppercase', letterSpacing:'.04em', marginBottom:20 }}>{t('swCoStep1')}</div>
+                <div style={{ fontSize:'var(--fs-md)', fontWeight:600, color:'var(--shop-ink)', marginBottom:20 }}>{t('swCoStep1')}</div>
                 <div style={{ display:'grid', gridTemplateColumns: mobile ? '1fr' : '1fr 1fr', gap:12, marginBottom:12 }}>
                   {[[t('swCoFullName'),'name','text','name'],[t('swCoEmail'),'email','email','email'],[t('swCoPhone'),'phone','tel','tel'],[t('swCoCity'),'city','text','address-level2']].map(([label,key,type,ac])=>(
                     <Field key={key} id={'co-'+key} hideLabel={false} labelStyle={{ fontSize:13, fontWeight:500, color:'var(--shop-muted)', display:'block', marginBottom:6 }} label={label} required={key==='name'||key==='email'} error={errs[key]} className="inp" type={type} inputMode={type==='tel'?'tel':type==='email'?'email':undefined} autoComplete={ac} maxLength={key==='email'?254:key==='phone'?20:key==='city'?80:120} value={form[key]} onChange={e=>setForm(p=>({...p,[key]:e.target.value}))} />
@@ -168,10 +170,10 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
                 <button type="button" className="btn" onClick={goStep2} style={{ borderRadius:'var(--radius-md)' }}>{t('swCoContinue')}</button>
               </>}
               {step===2&&<>
-                <div style={{ fontSize:13, fontWeight:600, color:'var(--shop-muted)', textTransform:'uppercase', letterSpacing:'.04em', marginBottom:20 }}>{t('swCoStep2')}</div>
+                <div style={{ fontSize:'var(--fs-md)', fontWeight:600, color:'var(--shop-ink)', marginBottom:20 }}>{t('swCoStep2')}</div>
                 <div style={{ display:'flex', gap:8, marginBottom:16 }}>
                   {[['Card',t('swCoCard')],['Bank Transfer',t('swCoBankTransfer')],['Cash',t('swCoCash')],['Cheque',t('swCoCheque')]].map(([p,plabel])=>(
-                    <button type="button" key={p} onClick={()=>{ setForm(f=>({...f,payment:p})); setMonths(0); }} style={{ flex:1, padding:'12px 8px', borderRadius:'var(--radius-md)', border:`1.5px solid ${form.payment===p&&months===0?'var(--clay)':'var(--shop-line)'}`, background:form.payment===p&&months===0?'rgba(168,75,41,.08)':'#fff', color:form.payment===p&&months===0?'var(--clay)':'var(--shop-ink-2)', fontSize:13, cursor:'pointer', fontWeight:form.payment===p&&months===0?500:400, transition:'all .15s' }}>{plabel}</button>
+                    <button type="button" key={p} onClick={()=>{ setForm(f=>({...f,payment:p})); setMonths(0); }} style={{ flex:1, padding:'12px 8px', borderRadius:'var(--radius-md)', border:`1.5px solid ${form.payment===p&&months===0?'var(--clay)':'var(--shop-line)'}`, background:form.payment===p&&months===0?'rgba(168,75,41,.08)':'var(--c-shop)', color:form.payment===p&&months===0?'var(--clay)':'var(--shop-ink-2)', fontSize:13, cursor:'pointer', fontWeight:form.payment===p&&months===0?500:400, transition:'all .15s' }}>{plabel}</button>
                   ))}
                 </div>
                 {form.payment==='Card' && months===0 && (
@@ -184,7 +186,7 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
                     <div style={{ fontSize:13, fontWeight:600, color:'var(--shop-ink)', marginBottom:8 }}>{t('swCheckoutSplit')}</div>
                     <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
                       {plans.map(m=>(
-                        <button type="button" key={m} onClick={()=>setMonths(months===m?0:m)} style={{ padding:'10px 14px', borderRadius:'var(--radius-md)', border:`1.5px solid ${months===m?'var(--clay)':'var(--shop-line)'}`, background:months===m?'rgba(168,75,41,.08)':'#fff', cursor:'pointer', textAlign:'left' }}>
+                        <button type="button" key={m} onClick={()=>setMonths(months===m?0:m)} style={{ padding:'10px 14px', borderRadius:'var(--radius-md)', border:`1.5px solid ${months===m?'var(--clay)':'var(--shop-line)'}`, background:months===m?'rgba(168,75,41,.08)':'var(--c-shop)', cursor:'pointer', textAlign:'left' }}>
                           <div style={{ fontSize:14, fontWeight:700, color:months===m?'var(--clay)':'var(--shop-ink)' }}>{m} {t('swCoMonths')}</div>
                           <div style={{ fontSize:12, color:'var(--shop-muted)' }}>{formatBHD(payable/m, CMS_LANG)}{CMS_LANG==='ar' ? '/شهر' : '/mo'}</div>
                         </button>
