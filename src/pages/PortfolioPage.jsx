@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { sanitizeProjects } from '../safety/sanitize';
 import { api, cms, useI18n } from '../App';
+import { withProjectPictures, sampleLabel } from '../content/pictures';
 import { Icon } from '../design/Icon';
 import { PageWrap } from './shared_DirectoryPage_ShowroomsPage_plus10';
 import { EmptyState } from '../design/PageHeader';
@@ -21,7 +22,7 @@ function BeforeAfter({ before, after }) {
 function PortfolioPage({ setPage }) {
   const { t, lang } = useI18n();
   const [rows,setRows]=useState([]);
-  useEffect(()=>{ api('website_projects?active=eq.true&order=sort_order.asc').then(d=>{ if(Array.isArray(d)) setRows(sanitizeProjects(d)); }).catch(()=>{}); },[]);
+  useEffect(()=>{ api('website_projects?active=eq.true&order=sort_order.asc').then(d=>{ if(Array.isArray(d)) setRows(withProjectPictures(sanitizeProjects(d))); }).catch(()=>{}); },[]);
   // Category VALUE stays English (used in route 'cat:'+value); label is translated for display.
   const cats=[['Kitchens',t('swPortCatKitchens')],['Wardrobes',t('swPortCatWardrobes')],['Walk-In Closets',t('swPortCatWalkin')],['TV Units',t('swPortCatTv')],['Doors',t('swPortCatDoors')],['Storage Solutions',t('swPortCatStorage')],['Office Furniture',t('swPortCatOffice')]];
   const [filter,setFilter]=useState('all');
@@ -49,6 +50,7 @@ function PortfolioPage({ setPage }) {
           </div>); })();
     return (<div className="pf-cover" style={{ position:'relative', aspectRatio:'4 / 3', background:'#f2f2f4' }}>
       {p.before_url && p.after_url ? <BeforeAfter before={p.before_url} after={p.after_url} /> : inner}
+      {p.sample && <span className="sample-tag">{sampleLabel(lang==='ar')}</span>}
       {p.category && <div style={{ position:'absolute', bottom:12, left:12, background:'rgba(255,255,255,.9)', backdropFilter:'blur(6px)', borderRadius:'var(--radius-pill)', padding:'5px 12px', fontSize:11.5, fontWeight:700, color:'var(--shop-ink)' }}>{p.category}</div>}
     </div>);
   };

@@ -50,7 +50,7 @@ export default function ProjectStrip({ load, ar = false, t = null, onAll, testid
   const name = txt(cur, 'name', ar); const place = txt(cur, 'location', ar); const many = list.length > 1;
   const L = ar
     ? { eyebrow: 'مشاريع منجزة', title: 'أعمالنا، لقطة بلقطة.', all: '← شاهد كل المشاريع', strip: 'المشاريع المنجزة', prev: 'المشروع السابق', next: 'المشروع التالي' }
-    : { eyebrow: 'Finished projects', title: 'Our work, frame by frame.', all: 'See all projects →', strip: 'Finished projects', prev: 'Previous project', next: 'Next project' };
+    : { eyebrow: 'Finished projects', title: 'Our work, frame by frame', all: 'See all projects →', strip: 'Finished projects', prev: 'Previous project', next: 'Next project' };
   return (
     <section className="gps" dir={ar ? 'rtl' : 'ltr'} data-testid={testid} aria-label={L.strip}>
       <style>{CSS}</style>

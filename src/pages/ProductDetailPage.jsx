@@ -1,6 +1,7 @@
 // Route chunk "ProductDetailPage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: ProductDetailPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { sampleLabel } from '../content/pictures';
 import { useState, useEffect, createElement } from 'react';
 import { hasConsent } from '../privacy/consent';
 import { Barcode128 } from '../barcode128';
@@ -97,6 +98,7 @@ function ProductInfo({ product, qty, setQty, addToCart, setConfigProduct, setPag
       <div className="eyebrow" style={{ marginBottom: 12 }}>{product.category || t('w4PdBespoke')}</div>
       <h1 className="display" style={{ fontSize: mobile ? 30 : 46, color: 'var(--ink)', marginBottom: 12, lineHeight: 1.08 }}>{product.name}</h1>
       <div style={{ fontSize: mobile ? 24 : 30, fontWeight: 700, color: 'var(--clay)', marginBottom: 20 }}>{Number(product.price) > 0 ? fmt(product.price) : (lang === 'ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
+      {product.sample && <p style={{ margin: '-8px 0 16px', fontSize: 'var(--fs-sm)', color: 'var(--c-text-3)' }}>{sampleLabel(lang === 'ar')}</p>}
       {product.description && <p style={{ fontSize: mobile ? 15 : 16.5, color: 'var(--ink-soft)', lineHeight: 1.75, marginBottom: 26 }}>{product.description}</p>}
       <div className="gl-card" style={{ background: 'var(--sand)', borderRadius: 'var(--radius-lg)', marginBottom: 26, border: '1px solid var(--line)' }}>
         {[[t('w4PdMaterials'), product.materials], [t('w4PdLeadTime'), product.lead_time], [t('w4PdSku'), product.sku]].filter(([,v]) => v).map(([k, v], i, arr) => (
