@@ -1,0 +1,111 @@
+{
+  "id": "/",
+  "name": "ذا كلوزتس",
+  "short_name": "ذا كلوزتس",
+  "description": "أثاث ومطابخ وخزائن في البحرين: تسوّق وصمّم واحجز.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/ar/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#f5f1ea",
+  "background_color": "#fbf8f3",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/logo192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "المتجر",
+      "url": "/ar/e-shop?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "صمّم بنفسك",
+      "url": "/ar/design-studio?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "احجز استشارة",
+      "url": "/ar/booking?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "المعارض",
+      "url": "/ar/showrooms?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/app/shop-ar-1.jpg",
+      "type": "image/jpeg",
+      "sizes": "780x1688",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/app/shop-ar-2.jpg",
+      "type": "image/jpeg",
+      "sizes": "780x1688",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/app/shop-ar-3.jpg",
+      "type": "image/jpeg",
+      "sizes": "780x1688",
+      "form_factor": "narrow"
+    }
+  ]
+}

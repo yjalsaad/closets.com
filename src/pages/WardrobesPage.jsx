@@ -1,6 +1,8 @@
 // Route chunk "WardrobesPage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: WardrobesPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { RoomHero, RoomCta } from '../home/HomeScenes';
+import { kindOf } from '../shop/shopData';
 import { useState } from 'react';
 import { HERO_IMG, HOME_IMG, cms, fmt, useI18n, useMobile } from '../App';
 import { mergeLayout, useLayouts } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus8';
@@ -11,19 +13,19 @@ import { trOpt } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus5';
 // price (BHD) tied to a real catalogue anchor where one exists.
 const W_TYPES = [
   { id:'walkin',  name:'Walk-in closet',  sub:'A private dressing room of your own', from:5200,
-    desc:'Open-plan hanging, drawer banks, an island and full-height storage — the flagship. Organised to the centimetre, lit like a boutique.',
+    desc:'Open-plan hanging, drawer banks, an island and full-height storage, the flagship. Organised to the centimetre, lit like a boutique.',
     img:'/layouts/wardrobe/wardrobe-walkin.jpg', best:'Master suites & dressing rooms', ic:'M4 4h16v16H4z M4 10h16 M12 4v16',
     chips:['Island optional','Boutique LED','Open-plan'] },
   { id:'sliding', name:'Sliding-door wardrobe', sub:'Space-saving, seamless fronts', from:1000,
-    desc:'Floor-to-ceiling sliding doors in glass, mirror or panelled finish. No swing clearance — ideal where space is tight.',
+    desc:'Floor-to-ceiling sliding doors in glass, mirror or panelled finish. No swing clearance, ideal where space is tight.',
     img:'/layouts/wardrobe/wardrobe-sliding.jpg', best:'Compact bedrooms & alcoves', ic:'M4 4h16v16H4z M12 4v16',
     chips:['Soft-close runners','Mirror option','Zero swing'] },
   { id:'hinged',  name:'Hinged / fitted wardrobe', sub:'Classic doors, fully fitted', from:720,
-    desc:'Made-to-measure hinged doors fitted wall-to-wall and floor-to-ceiling — every centimetre used, scribed to your walls.',
-    img:'/layouts/wardrobe/wardrobe-hinged.jpg', best:'Most bedrooms — the all-rounder', ic:'M4 4h16v16H4z M9 4v16 M15 4v16',
+    desc:'Made-to-measure hinged doors fitted wall-to-wall and floor-to-ceiling, every centimetre used, scribed to your walls.',
+    img:'/layouts/wardrobe/wardrobe-hinged.jpg', best:'Most bedrooms, the all-rounder', ic:'M4 4h16v16H4z M9 4v16 M15 4v16',
     chips:['Blum hinges','Wall-to-wall','Made to measure'] },
   { id:'reachin', name:'Fitted / reach-in', sub:'Built-in storage that disappears', from:540,
-    desc:'A reach-in run built into the architecture — handleless fronts that read as a wall, with a fully fitted interior behind.',
+    desc:'A reach-in run built into the architecture, handleless fronts that read as a wall, with a fully fitted interior behind.',
     img:'/layouts/wardrobe/wardrobe-straight.jpg', best:'Hallways, kids rooms & studies', ic:'M4 4h16v16H4z M4 12h16',
     chips:['Handleless','Flush-fit','Bespoke interior'] },
 ];
@@ -54,13 +56,13 @@ const W_FINISHES = [
     desc:'A mirror-flat acrylic face with depth and shine that brightens a room. Anti-fingerprint options available.', descAr:'واجهة أكريليك لامعة كالمرآة تمنح عمقاً وبريقاً يضيء الغرفة. تتوفر خيارات مقاومة لبصمات الأصابع.',
     board:'18mm MDF core', warranty:'10 years', lead:'3 weeks', care:'Soft cloth', durability:'High', scratch:'Medium' },
   { id:'veneer',   name:'Real-wood veneer', perM:165, sub:'Natural grain, luxe', hex:'#5a3a20', g:'linear-gradient(135deg,#6b4423,#3f2a17)',
-    desc:'Sliced natural timber over a stable substrate, lacquered for protection. Each panel grain-matched — the warmest, most luxurious option.', descAr:'قشرة خشب طبيعي على قاعدة ثابتة، مطلية بالورنيش للحماية. كل لوح متناسق التعريق — الخيار الأدفأ والأكثر فخامة.',
+    desc:'Sliced natural timber over a stable substrate, lacquered for protection. Each panel grain-matched, the warmest, most luxurious option.', descAr:'قشرة خشب طبيعي على قاعدة ثابتة، مطلية بالورنيش للحماية. كل لوح متناسق التعريق، الخيار الأدفأ والأكثر فخامة.',
     board:'18mm ply / MDF core', warranty:'10 years', lead:'3–4 weeks', care:'Oil yearly', durability:'High', scratch:'Medium' },
   { id:'lacquer',  name:'Matt lacquer', perM:145, sub:'Smooth painted, any RAL', hex:'#3a3a3c', g:'linear-gradient(135deg,#4a4a4c,#23232a)',
     desc:'A hand-sprayed painted finish in any RAL colour, with a soft contemporary matt surface. Seamless, handleless-ready.', descAr:'طلاء مرشوش يدوياً بأي لون RAL، بسطح مطفي ناعم وعصري. سلس وجاهز لتصميم بدون مقابض.',
     board:'18mm MDF core', warranty:'8 years', lead:'4 weeks', care:'Soft cloth', durability:'Medium-high', scratch:'Medium' },
   { id:'glass',    name:'Glass / mirror front', perM:160, sub:'Display & dressing', hex:'#cfd8dd', g:'linear-gradient(135deg,#dfe6ea,#b6c2c8)',
-    desc:'Toughened glass or mirror fronts — perfect for sliding doors and display sections. Bright, light-reflecting and easy to keep clean.', descAr:'واجهات زجاج مقسّى أو مرآة — مثالية للأبواب المنزلقة وأقسام العرض. مشرقة وتعكس الضوء وسهلة التنظيف.',
+    desc:'Toughened glass or mirror fronts, perfect for sliding doors and display sections. Bright, light-reflecting and easy to keep clean.', descAr:'واجهات زجاج مقسّى أو مرآة، مثالية للأبواب المنزلقة وأقسام العرض. مشرقة وتعكس الضوء وسهلة التنظيف.',
     board:'Aluminium-framed', warranty:'5 years', lead:'2–3 weeks', care:'Glass cleaner', durability:'Medium-high', scratch:'High' },
 ];
 
@@ -84,7 +86,7 @@ const WARDROBE_SPEC = {
     ['Walk-in closet',   '6–12 m of run · U or L shaped · island optional'],
   ],
   hardware: [
-    ['Hinges',  'Blum soft-close, 110° — backed for 10 years'],
+    ['Hinges',  'Blum soft-close, 110°, backed for 10 years'],
     ['Runners', 'Blum full-extension soft-close drawer systems'],
     ['Lifts',   'Hettich top-cabinet lift systems'],
     ['Rails',   'Anodised aluminium hanging rails & LED profiles'],
@@ -98,7 +100,7 @@ const WARDROBE_SPEC = {
   leadTime: '4–7 weeks from sign-off',
   warranty: '10 years on cabinetry & soft-close hardware',
   priceDrivers: [
-    ['Run length', 'Priced per linear metre — the biggest single driver'],
+    ['Run length', 'Priced per linear metre, the biggest single driver'],
     ['Finish',     'Melamine to real-wood veneer carries a per-metre premium'],
     ['Interior',   'Drawers, islands, LED & racks added per unit'],
     ['Doors',      'Hinged, sliding, glass or mirror change the front cost'],
@@ -108,7 +110,7 @@ const WARDROBE_SPEC = {
 /* ── PART 2 · KITCHEN editorial landing / catalog page ── */
 /* ── WARDROBES · editorial catalogue / landing page (mirrors KitchenPage) ──
    The flagship product. Reuses the existing PlannerPage ('planner') as the
-   Design Studio + live 3D — every primary CTA routes there. ──────────────── */
+   Design Studio + live 3D, every primary CTA routes there. ──────────────── */
 function WardrobesPage({ setPage, products }) {
   const mobile = useMobile();
   const { t, lang } = useI18n();
@@ -116,32 +118,23 @@ function WardrobesPage({ setPage, products }) {
   const [specOpen, setSpecOpen] = useState(false);
   const { map: dbLayouts } = useLayouts('wardrobe');
   const wTypes = W_TYPES.map(t => mergeLayout(t, dbLayouts));
-  const wardrobeProducts = (products||[]).filter(p =>
-    /wardrobe|closet|walk\-?in|dress|storage/i.test(p.category||'') ||
-    /wardrobe|closet|walk\-?in|dress/i.test(p.name||''));
+  const wardrobeProducts = (products||[]).filter(p => kindOf(p).id === 'wardrobe');
   const heroImg = (dbLayouts.walkin && dbLayouts.walkin.hero_url) || HERO_IMG.wardrobe;
   const wrap = { maxWidth:'calc(var(--container) + var(--gutter) * 2)', margin:'0 auto', padding:'0 var(--gutter)' };
   const FAQS = t('sw2WardFaq');
 
   return (
-    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingTop:'var(--nav-h)', paddingBottom:90 }}>
+    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingBottom:0 }} data-room>
       {/* HERO */}
-      <section style={{ position:'relative', minHeight: mobile?440:560, display:'flex', alignItems:'flex-end', backgroundImage:`linear-gradient(to top, rgba(20,16,12,.72), rgba(20,16,12,.15)), url('${cms('wardrobe.hero.image', heroImg)}')`, backgroundSize:'cover', backgroundPosition:'center' }}>
-        <div style={{ ...wrap, paddingBottom: mobile?32:54, color:'#fff' }}>
-          <div style={{ fontSize:12, letterSpacing:'.18em', textTransform:'uppercase', opacity:.85, marginBottom:12 }}>{cms('wardrobe.hero.eyebrow', 'Bespoke wardrobes & walk-in closets · Bahrain')}</div>
-          <h1 className="display" style={{ fontSize: mobile?34:60, lineHeight:1.05, maxWidth:780, margin:0 }}>{cms('wardrobe.hero.title', t('wardrobeHeroTitle'))}</h1>
-          <p style={{ fontSize: mobile?15:19, maxWidth:560, marginTop:14, opacity:.92, lineHeight:1.55 }}>{cms('wardrobe.hero.subtitle', t('wardrobeHeroSub'))}</p>
-          <div style={{ display:'flex', gap:12, marginTop:24, flexWrap:'wrap' }}>
-            <button type="button" className="btn-clay" onClick={()=>setPage('wardrobe-planner')} style={{ borderRadius:'var(--radius-lg)' }}>{cms('wardrobe.hero.cta', t('openDesignStudio'))}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.12)', color:'#fff', border:'1px solid rgba(255,255,255,.45)', borderRadius:'var(--radius-lg)', padding:'15px 28px', fontSize:16, fontWeight:600, cursor:'pointer', backdropFilter:'blur(6px)' }}>{t('bookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomHero room="wardrobe" img={cms('wardrobe.hero.image', heroImg)} title={cms('wardrobe.hero.title', t('wardrobeHeroTitle'))} sub={cms('wardrobe.hero.subtitle', t('wardrobeHeroSub'))}>
+        <button type="button" className="btn-clay" onClick={()=>setPage('wardrobe-planner')}>{cms('wardrobe.hero.cta', t('openDesignStudio'))}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('bookFreeVisit')}</button>
+      </RoomHero>
 
       {/* TYPES gallery */}
       <section className="reveal" style={{ ...wrap, marginTop: mobile?40:64 }}>
         <div className="eyebrow" style={{ marginBottom:10 }}>{cms('wardrobe.s1.eyebrow', 'Wardrobe types')}</div>
-        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('wardrobe.s1.title', 'Find your fit.')}</h2>
+        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('wardrobe.s1.title', 'Find your fit')}</h2>
         <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{t('sw2WardTypesSub')}</p>
         <TypeShowcase types={wTypes} ar={lang==='ar'} cta={t('sw2DesignThis3d')} onDesign={()=>setPage('wardrobe-planner')} badge={(x)=>x.from?((lang==='ar'?'ابتداءً من ':'From ')+fmt(x.from)):''} testid="showcase-wardrobe" />{/* [GLASS stage 3] */}
       </section>
@@ -263,7 +256,7 @@ function WardrobesPage({ setPage, products }) {
                 <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
                 <div style={{ padding:'14px 16px' }}>
                   <div style={{ fontSize:16, fontWeight:600, color:'var(--ink)' }}>{p.name}</div>
-                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>From {fmt(p.price)}</div>
+                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>{Number(p.price) > 0 ? (lang==='ar' ? 'ابتداءً من ' : 'From ') + fmt(p.price) : (lang==='ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
                 </div>
               </button>
             ))}
@@ -281,8 +274,8 @@ function WardrobesPage({ setPage, products }) {
             <button type="button" className="btn-clay" onClick={()=>setPage('projects')} style={{ borderRadius:'var(--radius-lg)' }}>{t('sw2SeeProjects')}</button>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.walkin}') center/cover`, position:'relative' }}><span style={{ position:'absolute', top:8, left:8, background:'rgba(0,0,0,.6)', color:'#fff', fontSize:11, fontWeight:700, borderRadius:'var(--radius-pill)', padding:'3px 10px' }}>{t('sw2After')}</span></div>
-            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.detail}') center/cover`, position:'relative' }}><span style={{ position:'absolute', top:8, left:8, background:'rgba(0,0,0,.6)', color:'#fff', fontSize:11, fontWeight:700, borderRadius:'var(--radius-pill)', padding:'3px 10px' }}>{t('sw2Detail')}</span></div>
+            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.walkin}') center/cover`, position:'relative' }} />
+            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.detail}') center/cover`, position:'relative' }} />
           </div>
         </div>
       </section>
@@ -304,16 +297,10 @@ function WardrobesPage({ setPage, products }) {
       </section>
 
       {/* CTA */}
-      <section style={{ ...wrap, marginTop: mobile?40:64 }}>
-        <div style={{ background:'linear-gradient(135deg,var(--clay),var(--clay-deep))', borderRadius:'var(--radius-xl)', padding: mobile?'32px 24px':'52px 48px', textAlign:'center', color:'#fff' }}>
-          <h2 className="display" style={{ fontSize: mobile?28:42, margin:'0 0 10px' }}>{t('sw2WardDreamCta')}</h2>
-          <p style={{ fontSize: mobile?15:18, opacity:.92, maxWidth:520, margin:'0 auto 22px' }}>{t('sw2WardDreamSub')}</p>
-          <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap' }}>
-            <button type="button" onClick={()=>setPage('wardrobe-planner')} style={{ background:'var(--c-surface)', color:'var(--clay-deep)', border:'none', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:700, cursor:'pointer' }}>{t('sw2OpenDesignStudioArrow')}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.15)', color:'#fff', border:'1px solid rgba(255,255,255,.5)', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:600, cursor:'pointer' }}>{t('sw2BookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomCta wall="sage" piece="glass-door-wardrobe" title={t('sw2WardDreamCta')} body={t('sw2WardDreamSub')}>
+        <button type="button" className="btn-ink" onClick={()=>setPage('wardrobe-planner')}>{t('sw2OpenDesignStudioArrow')}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('sw2BookFreeVisit')}</button>
+      </RoomCta>
     </div>
   );
 }

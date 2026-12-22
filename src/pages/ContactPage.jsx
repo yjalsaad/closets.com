@@ -47,8 +47,8 @@ function ContactPage() {
       <div style={{ maxWidth:'calc(var(--container) + var(--gutter) * 2)', margin:'0 auto', padding: mobile ? '0 var(--gutter)' : '0 var(--gutter)', display: mobile ? 'block' : 'grid', gridTemplateColumns:'1fr 1fr', gap:72, alignItems:'start' }}>
         <div className="rv-l" style={{ marginBottom: mobile ? 36 : 0 }}>
           <div className="eyebrow" style={{ marginBottom:14 }}>{cms('contact.hero.eyebrow', 'Get in touch')}</div>
-          <h1 className="display" style={{ fontSize: mobile ? 36 : 56, color:'var(--ink)', marginBottom:16, lineHeight:1.05 }}>{cms('contact.hero.title', 'Let’s start your project.')}</h1>
-          <p style={{ fontSize:17, color:'var(--ink-soft)', lineHeight:1.7, marginBottom:30 }}>{cms('contact.hero.subtitle', 'Tell us about your space and we’ll arrange a free home or showroom visit — no obligation.')}</p>
+          <h1 className="display" style={{ fontSize: mobile ? 36 : 56, color:'var(--ink)', marginBottom:16, lineHeight:1.05 }}>{cms('contact.hero.title', 'Let’s start your project')}</h1>
+          <p style={{ fontSize:17, color:'var(--ink-soft)', lineHeight:1.7, marginBottom:30 }}>{cms('contact.hero.subtitle', 'Tell us about your space and we’ll arrange a free home or showroom visit, no obligation')}</p>
           {[['pin',lang==='ar' ? 'صالات العرض' : 'Showrooms', lang==='ar' ? 'سنؤكد لك أقرب صالة عرض عند الحجز' : 'We confirm the nearest showroom when you book', null],['phone',lang==='ar' ? 'الهاتف' : 'Phone',FACTS.phone,FACTS.phoneHref],['mail',lang==='ar' ? 'البريد الإلكتروني' : 'Email',FACTS.email,'mailto:'+FACTS.email],['clock',lang==='ar' ? 'ساعات العمل' : 'Hours',FACTS.hours[lang==='ar'?'ar':'en'], null]].map(([icon,label,val,href])=>(
             <div key={label} style={{ display:'flex', gap:14, padding:'15px 0', borderBottom:'1px solid var(--line)' }}>
               <Icon name={icon} size={20} style={{ color:'var(--c-metal-text)', marginTop:2 }} />

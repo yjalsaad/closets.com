@@ -103,7 +103,7 @@ const OPT_KEY = {
   'Rectangle':'optRectangle', 'Standard four-wall room':'optRectangleSub',
   'Square':'optSquare', 'Equal length & width':'optSquareSub',
   'L-shaped room':'optLRoom', 'Room with a return wall':'optLRoomSub',
-  'Custom':'optCustom', 'Irregular — set dimensions':'optCustomSub',
+  'Custom':'optCustom', 'Irregular, set dimensions':'optCustomSub',
   // Materials / finishes
   'Melamine':'optMelamine', 'Durable, exceptional value':'optMelamineSub',
   'Melamine-faced chipboard':'optMfcSub',
@@ -120,7 +120,7 @@ const OPT_KEY = {
   'Shaker':'optShaker', 'Framed door, timeless':'optShakerSub',
   'Flat / slab':'optFlatSlab', 'Clean, handleless-ready':'optFlatSlabSub',
   'Compact kitchens & open-plan walls':'optBestStraight', 'Narrow rooms, serious cooks':'optBestGalley',
-  'The all-rounder — most popular':'optBestLShape', 'Maximum storage & worktop':'optBestUShape', 'Sociable, open-plan entertaining':'optBestIsland',
+  'The all-rounder, most popular':'optBestLShape', 'Maximum storage & worktop':'optBestUShape', 'Sociable, open-plan entertaining':'optBestIsland',
   '5–6 weeks':'optLead56', '6–7 weeks':'optLead67', '7–8 weeks':'optLead78', '7–9 weeks':'optLead79',
   'Handleless J-pull':'optHandleless', 'Seamless, contemporary':'optHandlelessSub',
   'In-frame':'optInframe', 'Heritage craftsmanship':'optInframeSub',

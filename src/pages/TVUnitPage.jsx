@@ -1,6 +1,7 @@
 // Route chunk "TVUnitPage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: TVUnitPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { RoomHero, RoomCta } from '../home/HomeScenes';
 import { useState } from 'react';
 import { HERO_IMG, cms, fmt, useI18n, useMobile } from '../App';
 import { mergeLayout, useLayouts } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus8';
@@ -22,44 +23,37 @@ function TVUnitPage({ setPage, products }) {
   const heroImg = (dbLayouts['fullwall'] && dbLayouts['fullwall'].hero_url) || HERO_IMG.tv;
   const wrap = { maxWidth:'calc(var(--container) + var(--gutter) * 2)', margin:'0 auto', padding:'0 var(--gutter)' };
   const FAQS = [
-    [cms('tv.faq.q1','How much does a bespoke TV / media wall cost?'), cms('tv.faq.a1','A minimal panel-and-shelf setup starts from around BD 480, a floating media unit from BD 900, and a full floor-to-ceiling media wall with display, storage and lighting from BD 2,200+. Price is driven transparently by the metres of cabinetry, your finish and the extras — build a live estimate in the TV unit planner.')],
+    [cms('tv.faq.q1','How much does a bespoke TV / media wall cost?'), cms('tv.faq.a1','A minimal panel-and-shelf setup starts from around BD 480, a floating media unit from BD 900, and a full floor-to-ceiling media wall with display, storage and lighting from BD 2,200+. Price is driven transparently by the metres of cabinetry, your finish and the extras, build a live estimate in the TV unit planner.')],
     [cms('tv.faq.q2','How long does it take?'), cms('tv.faq.a2','Most media walls are designed, manufactured and installed within 4–7 weeks of sign-off. Real-wood veneer, stone cladding and integrated fireplaces sit at the longer end.')],
-    [cms('tv.faq.q3','Can you hide the cables and the AV gear?'), cms('tv.faq.a3','Yes — we build in cable trays, conduits and ventilated bays for the receiver, console and router, with a dedicated power route so nothing is on show.')],
-    [cms('tv.faq.q4','Can you build around a fireplace or an awkward wall?'), cms('tv.faq.a4','Absolutely. Every unit is made to measure — we scribe around fireplaces, columns, windows and AC units so the wall reads as one seamless piece.')],
-    [cms('tv.faq.q5','What hardware and lighting do you use?'), cms('tv.faq.a5','Blum soft-close hinges and full-extension runners as standard, plus warm 3000K LED for shelves, niches and back panels — all backed by our 10-year cabinetry warranty.')],
+    [cms('tv.faq.q3','Can you hide the cables and the AV gear?'), cms('tv.faq.a3','Yes, we build in cable trays, conduits and ventilated bays for the receiver, console and router, with a dedicated power route so nothing is on show.')],
+    [cms('tv.faq.q4','Can you build around a fireplace or an awkward wall?'), cms('tv.faq.a4','Absolutely. Every unit is made to measure, we scribe around fireplaces, columns, windows and AC units so the wall reads as one seamless piece.')],
+    [cms('tv.faq.q5','What hardware and lighting do you use?'), cms('tv.faq.a5','Blum soft-close hinges and full-extension runners as standard, plus warm 3000K LED for shelves, niches and back panels, all backed by our 10-year cabinetry warranty.')],
     [cms('tv.faq.q6','What warranty do I get?'), cms('tv.faq.a6','10 years on cabinetry and soft-close hardware, plus 5–10 years on finishes depending on the material you choose.')],
   ];
   const designYoursLbl = t('sw2DesignYours');
   const perLbl = t('sw2OfPer');
 
   return (
-    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingTop:'var(--nav-h)', paddingBottom:90 }}>
+    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingBottom:0 }} data-room>
       {/* HERO */}
-      <section style={{ position:'relative', minHeight: mobile?440:560, display:'flex', alignItems:'flex-end', backgroundImage:`linear-gradient(to top, rgba(20,16,12,.72), rgba(20,16,12,.15)), url('${cms('tv.hero.image', heroImg)}')`, backgroundSize:'cover', backgroundPosition:'center' }}>
-        <div style={{ ...wrap, paddingBottom: mobile?32:54, color:'#fff' }}>
-          <div style={{ fontSize:12, letterSpacing:'.18em', textTransform:'uppercase', opacity:.85, marginBottom:12 }}>{cms('tv.hero.eyebrow', 'Bespoke TV & media walls · Bahrain')}</div>
-          <h1 className="display" style={{ fontSize: mobile?34:60, lineHeight:1.05, maxWidth:780, margin:0 }}>{cms('tv.hero.title', t('tvHeroTitle'))}</h1>
-          <p style={{ fontSize: mobile?15:19, maxWidth:560, marginTop:14, opacity:.92, lineHeight:1.55 }}>{cms('tv.hero.subtitle', t('tvHeroSub'))}</p>
-          <div style={{ display:'flex', gap:12, marginTop:24, flexWrap:'wrap' }}>
-            <button type="button" className="btn-clay" onClick={()=>setPage('tv-planner')} style={{ borderRadius:'var(--radius-lg)' }}>{cms('tv.hero.cta', t('openTvPlanner'))}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.12)', color:'#fff', border:'1px solid rgba(255,255,255,.45)', borderRadius:'var(--radius-lg)', padding:'15px 28px', fontSize:16, fontWeight:600, cursor:'pointer', backdropFilter:'blur(6px)' }}>{t('bookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomHero room="tv" img={cms('tv.hero.image', heroImg)} title={cms('tv.hero.title', t('tvHeroTitle'))} sub={cms('tv.hero.subtitle', t('tvHeroSub'))}>
+        <button type="button" className="btn-clay" onClick={()=>setPage('tv-planner')}>{cms('tv.hero.cta', t('openTvPlanner'))}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('bookFreeVisit')}</button>
+      </RoomHero>
 
       {/* LAYOUT TYPES gallery — each uses its /layouts/TV/<id>.jpg photo */}
       <section className="reveal" style={{ ...wrap, marginTop: mobile?40:64 }}>
         <div className="eyebrow" style={{ marginBottom:10 }}>{cms('tv.layouts.eyebrow','TV & media layouts')}</div>
-        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('tv.layouts.title','Find your media wall.')}</h2>
-        <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{cms('tv.layouts.subtitle','Six ways to bring the living room together around the screen — from a minimal floating panel to a full storage wall.')}</p>
+        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('tv.layouts.title','Find your media wall')}</h2>
+        <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{cms('tv.layouts.subtitle','Six ways to bring the living room together around the screen, from a minimal floating panel to a full storage wall')}</p>
         <TypeShowcase types={tvLayouts} ar={lang==='ar'} cta={designYoursLbl} onDesign={()=>setPage('tv-planner')} testid="showcase-tv" />{/* [GLASS] */}
       </section>
 
       {/* STORAGE & DISPLAY strip */}
       <section className="reveal" style={{ ...wrap, marginTop: mobile?40:64 }}>
         <div className="eyebrow" style={{ marginBottom:10 }}>{cms('tv.storage.eyebrow','Display & storage')}</div>
-        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('tv.storage.title','Every box, book and console in its place.')}</h2>
-        <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{cms('tv.storage.subtitle','Mix open shelving, display niches, closed cabinets and ventilated AV bays — every element priced transparently per unit.')}</p>
+        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('tv.storage.title','Every box, book and console in its place')}</h2>
+        <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{cms('tv.storage.subtitle','Mix open shelving, display niches, closed cabinets and ventilated AV bays, every element priced transparently per unit')}</p>
         <div className="reveal reveal-stagger" style={{ display:'grid', gridTemplateColumns: mobile?'1fr 1fr':'repeat(6,1fr)', gap:12 }}>
           {TV_STORAGE.map(f=>(
             <div key={f.id} className="lift" style={{ background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-lg)', padding:'16px 14px', textAlign:'center' }}>
@@ -75,8 +69,8 @@ function TVUnitPage({ setPage, products }) {
       {/* MATERIALS note (finishes) */}
       <section className="reveal" style={{ ...wrap, marginTop: mobile?40:64 }}>
         <div className="eyebrow" style={{ marginBottom:10 }}>{cms('tv.materials.eyebrow','Finishes & materials')}</div>
-        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('tv.materials.title','Surfaces that set the mood.')}</h2>
-        <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{cms('tv.materials.subtitle','From durable melamine to real-wood veneer and high-gloss lacquer — pick the finish and decorative panel that suit your room.')}</p>
+        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('tv.materials.title','Surfaces that set the mood')}</h2>
+        <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:600, marginBottom:22 }}>{cms('tv.materials.subtitle','From durable melamine to real-wood veneer and high-gloss lacquer, pick the finish and decorative panel that suit your room')}</p>
         <div className="reveal reveal-stagger" style={{ display:'grid', gridTemplateColumns: mobile?'1fr 1fr':'repeat(5,1fr)', gap:14 }}>
           {TV_FINISH.map(w=>(
             <div key={w.id} className="lift" style={{ background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-lg)', padding:'16px 16px' }}>
@@ -115,7 +109,7 @@ function TVUnitPage({ setPage, products }) {
                 <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
                 <div style={{ padding:'14px 16px' }}>
                   <div style={{ fontSize:16, fontWeight:600, color:'var(--ink)' }}>{p.name}</div>
-                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>From {fmt(p.price)}</div>
+                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>{Number(p.price) > 0 ? (lang==='ar' ? 'ابتداءً من ' : 'From ') + fmt(p.price) : (lang==='ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
                 </div>
               </button>
             ))}
@@ -126,7 +120,7 @@ function TVUnitPage({ setPage, products }) {
       {/* FAQ */}
       <section style={{ ...wrap, marginTop: mobile?40:64, maxWidth:820 }}>
         <div className="eyebrow" style={{ marginBottom:10, textAlign:'center' }}>{t('sw2GoodToKnow')}</div>
-        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 22px', textAlign:'center' }}>{cms('tv.faq.title','Media wall questions, answered.')}</h2>
+        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 22px', textAlign:'center' }}>{cms('tv.faq.title','Media wall questions, answered')}</h2>
         <div style={{ display:'grid', gap:10 }}>
           {FAQS.map(([q,a],i)=>{ const on=faq===i; return (
             <div key={i} style={{ background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-lg)', overflow:'hidden' }}>
@@ -140,16 +134,10 @@ function TVUnitPage({ setPage, products }) {
       </section>
 
       {/* CTA */}
-      <section style={{ ...wrap, marginTop: mobile?40:64 }}>
-        <div style={{ background:'linear-gradient(135deg,var(--clay),var(--clay-deep))', borderRadius:'var(--radius-xl)', padding: mobile?'32px 24px':'52px 48px', textAlign:'center', color:'#fff' }}>
-          <h2 className="display" style={{ fontSize: mobile?28:42, margin:'0 0 10px' }}>{cms('tv.cta.title','Your dream media wall starts here.')}</h2>
-          <p style={{ fontSize: mobile?15:18, opacity:.92, maxWidth:520, margin:'0 auto 22px' }}>{cms('tv.cta.subtitle','Plan it with a live quote, or book a free home visit — no obligation.')}</p>
-          <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap' }}>
-            <button type="button" onClick={()=>setPage('tv-planner')} style={{ background:'var(--c-surface)', color:'var(--clay-deep)', border:'none', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:700, cursor:'pointer' }}>{cms('tv.cta.button','Open the TV unit planner →')}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.15)', color:'#fff', border:'1px solid rgba(255,255,255,.5)', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:600, cursor:'pointer' }}>{t('sw2BookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomCta wall="straw" piece="round-dining-table" title={cms('tv.cta.title','Your dream media wall starts here')} body={cms('tv.cta.subtitle','Plan it with a live quote, or book a free home visit, no obligation')}>
+        <button type="button" className="btn-ink" onClick={()=>setPage('tv-planner')}>{cms('tv.cta.button','Open the TV unit planner →')}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('sw2BookFreeVisit')}</button>
+      </RoomCta>
     </div>
   );
 }

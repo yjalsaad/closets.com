@@ -11,7 +11,7 @@ function BlogPage() {
   const { lang } = useI18n();
   const [rows,setRows]=useState([]);
   useEffect(()=>{ api('rpc/content_list',{method:'POST',body:{p_section:'inspiration'}}).then(d=>{ if(Array.isArray(d)) setRows(sanitizeRows(d)); }).catch(()=>{}); },[]);
-  return (<PageWrap eyebrow={cms('blog.hero.eyebrow',lang==='ar' ? 'إلهام' : 'Journal')} title={cms('blog.hero.title',lang==='ar' ? 'أفكار وأدلّة' : 'Ideas & guides')} sub={cms('blog.hero.subtitle','Trends, tips and real projects for kitchens, wardrobes and storage.')}>
+  return (<PageWrap eyebrow={cms('blog.hero.eyebrow',lang==='ar' ? 'إلهام' : 'Journal')} title={cms('blog.hero.title',lang==='ar' ? 'أفكار وأدلّة' : 'Ideas & guides')} sub={cms('blog.hero.subtitle','Trends, tips and real projects for kitchens, wardrobes and storage')}>
     {rows.length>0 ? (
       <div className="reveal card-grid">
         {rows.map(b=>(

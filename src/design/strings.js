@@ -24,7 +24,7 @@ export const DESIGN_STRINGS = {
   consentManage: { en: 'Privacy choices', ar: 'خيارات الخصوصية' },
   crumbHome: { en: 'Home', ar: 'الرئيسية' },
   // ---- home ----
-  homeStatement: { en: 'Joinery made to measure, designed, built and fitted by one team in Bahrain.', ar: 'نجارة مصنوعة على المقاس، تُصمَّم وتُصنَّع وتُركَّب بيد فريق واحد في البحرين.' },
+  homeStatement: { en: 'Joinery made to measure, designed, built and fitted by one team in Bahrain', ar: 'نجارة مصنوعة على المقاس، تُصمَّم وتُصنَّع وتُركَّب بيد فريق واحد في البحرين' },
   homeCred1: { en: 'warranty on cabinetry and soft-close hardware', ar: 'ضمان على الخزائن ومفصلات الإغلاق الهادئ' },
   homeCred2: { en: 'Free, no-obligation design consultation', ar: 'استشارة تصميم مجانية دون أي التزام' },
   homeCred3: { en: 'Designed, made and fitted in Bahrain', ar: 'تصميم وتصنيع وتركيب في البحرين' },

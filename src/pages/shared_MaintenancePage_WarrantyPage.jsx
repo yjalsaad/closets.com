@@ -25,7 +25,7 @@ function RequestPage({ kind, title, sub, refLabel, kindLabel }) {
     setErrs(v.errors);
     if (!v.ok) { setFormErr(vmsg('fix', lang)); setTimeout(() => { const el = document.getElementById('rq-' + v.first); if (el) el.focus(); }, 0); return; }
     const c = v.clean;
-    const res = await sb.run((signal) => api('rpc/public_lead_submit',{method:'POST',signal,body:{ p_name:c.name, p_phone:c.phone, p_email:c.email||null, p_source:'Website - '+kind, p_interest:kind, p_message:(c.ref?(refLabel+': '+c.ref+' — '):'')+(c.message||''), p_meta:{ type:kind.toLowerCase() } }}));
+    const res = await sb.run((signal) => api('rpc/public_lead_submit',{method:'POST',signal,body:{ p_name:c.name, p_phone:c.phone, p_email:c.email||null, p_source:'Website - '+kind, p_interest:kind, p_message:(c.ref?(refLabel+': '+c.ref+', '):'')+(c.message||''), p_meta:{ type:kind.toLowerCase() } }}));
     if (res.ok) { setSent(true); toast(t('swReqReceived'),'success'); }
     else if (res.offline) setFormErr(vmsg('offline', lang));
     else if (!res.skipped) { setFormErr(vmsg('failed', lang)); toast(t('swReqFailed'),'error'); }

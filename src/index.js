@@ -5,16 +5,19 @@ import './design/tokens.css';
 import './design/base.css';
 import './design/shell.css';
 import './design/home.css';
+import './design/site.css';
 import { applyTheme } from './design/theme';
 import App, { preloadRoute, ensureArabic } from './App';
 import ErrorBoundary from './ErrorBoundary';
 import reportWebVitals from './reportWebVitals';
+import { startApp } from './pwa/pwa';
 import { scheduleBrandFonts } from './fonts';
 import { hydration } from './hydration';
 import { ENABLE_AR_URLS } from './seo/siteConfig';
 import { splitLangPath } from './seo/routes';
 import { isShowroomPath, isLegacyShowroomPath, canonicalShowroomPath } from './showroom3d/route';
 
+startApp();   // installable phone app: service worker, install prompt, updates (src/pwa/pwa.js)
 scheduleBrandFonts();   // non-blocking brand fonts (see src/fonts.js)
 applyTheme();   // data-theme on <html>: REACT_APP_THEME default, ?theme= preview override (src/design/theme.js)
 const container = document.getElementById('root');

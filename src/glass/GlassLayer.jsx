@@ -7,7 +7,7 @@
  * Colours come from the site's own tokens (--cream, --clay, --ink, --line). All motion stops for visitors who ask for reduced motion. */
 import React, { useEffect, useRef, useState } from 'react';
 
-export const GLASS_ON = true;
+export const GLASS_ON = false;   // [2026-12-22] off: the painted-wall look (src/design/site.css) replaced it
 
 /** the picture a page leads with: the first inline background image, else the first large image near the top. '' when there is none. */
 export function heroOf(doc) {

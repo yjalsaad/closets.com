@@ -1,6 +1,7 @@
 // Route chunk "OfficePage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: OfficePage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { RoomHero, RoomCta } from '../home/HomeScenes';
 import { useState } from 'react';
 import { HERO_IMG, cms, fmt, useI18n, useMobile } from '../App';
 import { mergeLayout, useLayouts } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus8';
@@ -22,19 +23,12 @@ function OfficePage({ setPage, products }) {
   const designYoursLbl = t('sw2DesignYours');
 
   return (
-    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingTop:'var(--nav-h)', paddingBottom:90 }}>
+    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingBottom:0 }} data-room>
       {/* HERO */}
-      <section style={{ position:'relative', minHeight: mobile?440:560, display:'flex', alignItems:'flex-end', backgroundImage:`linear-gradient(to top, rgba(20,16,12,.72), rgba(20,16,12,.15)), url('${cms('office.hero.image', heroImg)}')`, backgroundSize:'cover', backgroundPosition:'center' }}>
-        <div style={{ ...wrap, paddingBottom: mobile?32:54, color:'#fff' }}>
-          <div style={{ fontSize:12, letterSpacing:'.18em', textTransform:'uppercase', opacity:.85, marginBottom:12 }}>{cms('office.hero.eyebrow', 'Bespoke home offices & study spaces · Bahrain')}</div>
-          <h1 className="display" style={{ fontSize: mobile?34:60, lineHeight:1.05, maxWidth:780, margin:0 }}>{cms('office.hero.title', t('officeHeroTitle'))}</h1>
-          <p style={{ fontSize: mobile?15:19, maxWidth:560, marginTop:14, opacity:.92, lineHeight:1.55 }}>{cms('office.hero.subtitle', t('officeHeroSub'))}</p>
-          <div style={{ display:'flex', gap:12, marginTop:24, flexWrap:'wrap' }}>
-            <button type="button" className="btn-clay" onClick={()=>setPage('office-planner')} style={{ borderRadius:'var(--radius-lg)' }}>{cms('office.hero.cta', t('openOfficePlanner'))}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.12)', color:'#fff', border:'1px solid rgba(255,255,255,.45)', borderRadius:'var(--radius-lg)', padding:'15px 28px', fontSize:16, fontWeight:600, cursor:'pointer', backdropFilter:'blur(6px)' }}>{t('bookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomHero room="office" img={cms('office.hero.image', heroImg)} title={cms('office.hero.title', t('officeHeroTitle'))} sub={cms('office.hero.subtitle', t('officeHeroSub'))}>
+        <button type="button" className="btn-clay" onClick={()=>setPage('office-planner')}>{cms('office.hero.cta', t('openOfficePlanner'))}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('bookFreeVisit')}</button>
+      </RoomHero>
 
       {/* LAYOUT TYPES gallery — each uses its /layouts/office/<id>.jpg photo */}
       <section className="reveal" style={{ ...wrap, marginTop: mobile?40:64 }}>
@@ -105,7 +99,7 @@ function OfficePage({ setPage, products }) {
                 <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
                 <div style={{ padding:'14px 16px' }}>
                   <div style={{ fontSize:16, fontWeight:600, color:'var(--ink)' }}>{p.name}</div>
-                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>From {fmt(p.price)}</div>
+                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>{Number(p.price) > 0 ? (lang==='ar' ? 'ابتداءً من ' : 'From ') + fmt(p.price) : (lang==='ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
                 </div>
               </button>
             ))}
@@ -130,16 +124,10 @@ function OfficePage({ setPage, products }) {
       </section>
 
       {/* CTA */}
-      <section style={{ ...wrap, marginTop: mobile?40:64 }}>
-        <div style={{ background:'linear-gradient(135deg,var(--clay),var(--clay-deep))', borderRadius:'var(--radius-xl)', padding: mobile?'32px 24px':'52px 48px', textAlign:'center', color:'#fff' }}>
-          <h2 className="display" style={{ fontSize: mobile?28:42, margin:'0 0 10px' }}>{t('sw2OfDreamCta')}</h2>
-          <p style={{ fontSize: mobile?15:18, opacity:.92, maxWidth:520, margin:'0 auto 22px' }}>{t('sw2OfDreamSub')}</p>
-          <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap' }}>
-            <button type="button" onClick={()=>setPage('office-planner')} style={{ background:'var(--c-surface)', color:'var(--clay-deep)', border:'none', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:700, cursor:'pointer' }}>{t('sw2OfOpenPlanner')}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.15)', color:'#fff', border:'1px solid rgba(255,255,255,.5)', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:600, cursor:'pointer' }}>{t('sw2BookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomCta wall="plain" piece="desk-with-shelf" title={t('sw2OfDreamCta')} body={t('sw2OfDreamSub')}>
+        <button type="button" className="btn-ink" onClick={()=>setPage('office-planner')}>{t('sw2OfOpenPlanner')}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('sw2BookFreeVisit')}</button>
+      </RoomCta>
     </div>
   );
 }

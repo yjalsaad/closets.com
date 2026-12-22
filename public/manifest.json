@@ -1,31 +1,111 @@
 {
+  "id": "/",
+  "name": "The Closets",
   "short_name": "The Closets",
-  "name": "The Closets — Bespoke Kitchens, Wardrobes & Storage",
+  "description": "Furniture, kitchens and wardrobes in Bahrain: shop, design and book.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#f5f1ea",
+  "background_color": "#fbf8f3",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
   "icons": [
     {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "favicon.ico",
-      "sizes": "48x48 32x32 16x16",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "logo192.png",
+      "src": "/logo192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
-      "src": "logo512.png",
+      "src": "/logo512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
     }
   ],
-  "start_url": "/",
-  "display": "standalone",
-  "theme_color": "#f5f1ea",
-  "background_color": "#f5f1ea"
+  "shortcuts": [
+    {
+      "name": "E-shop",
+      "url": "/e-shop?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Design your own",
+      "url": "/design-studio?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Book a consultation",
+      "url": "/booking?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Showrooms",
+      "url": "/showrooms?source=app",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/app/shop-en-1.jpg",
+      "type": "image/jpeg",
+      "sizes": "780x1688",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/app/shop-en-2.jpg",
+      "type": "image/jpeg",
+      "sizes": "780x1688",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/app/shop-en-3.jpg",
+      "type": "image/jpeg",
+      "sizes": "780x1688",
+      "form_factor": "narrow"
+    }
+  ]
 }

@@ -64,7 +64,7 @@ function BookingPage({ setPage }) {
   const expect = lang==='ar'
     ? ['يقيس المصمّم مساحتك', 'نعدّ لك تصوّرًا ثنائي وثلاثي الأبعاد', 'مجانًا ودون أي التزام']
     : ['A designer measures your space', 'We draw a 2D and 3D concept', 'Free, with no obligation'];
-  return (<PageWrap eyebrow={cms('booking.hero.eyebrow','Free design visit')} title={cms('booking.hero.title','Book your free visit.')} sub={cms('booking.hero.subtitle','A designer measures your space and creates a bespoke 2D & 3D concept — free, with no obligation.')}>
+  return (<PageWrap eyebrow={cms('booking.hero.eyebrow','Free design visit')} title={cms('booking.hero.title','Book your free visit')} sub={cms('booking.hero.subtitle','A designer measures your space and creates a bespoke 2D & 3D concept, free, with no obligation')}>
     <div className="booking-grid">
       <form noValidate onSubmit={e=>{ e.preventDefault(); submit(); }} className="booking-form">
         <fieldset className="booking-kind">
@@ -89,7 +89,7 @@ function BookingPage({ setPage }) {
         <button type="submit" className="btn-clay" disabled={busy} aria-busy={busy} style={{ marginTop:'var(--space-5)', width:'100%' }}>{busy?t('bkSubmitting'):t('bkSubmit')}</button>
       </form>
       <aside className="booking-aside" aria-label={lang==='ar' ? 'ما الذي ينتظرك' : 'What to expect'}>
-        <div className="ph ar-43" role="img" aria-label={lang==='ar' ? 'صورة صالة العرض قيد الإعداد' : 'Showroom photograph in preparation'} />
+        <div className="img-frame ar-43"><img src="/home/film-1.webp" alt={lang==='ar' ? 'فريقنا يستقبل عميلًا' : 'Our team welcoming a client'} loading="lazy" style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover' }} /></div>
         <h2 className="t-h3" style={{ margin:'var(--space-5) 0 var(--space-3)' }}>{lang==='ar' ? 'ما الذي ينتظرك' : 'What to expect'}</h2>
         <ul className="tick-list">{expect.map(x=><li key={x}><Icon name="check" size={18} />{x}</li>)}</ul>
         <dl className="visit-list" style={{ marginTop:'var(--space-5)' }}>

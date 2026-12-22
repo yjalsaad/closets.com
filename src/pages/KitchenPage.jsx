@@ -1,6 +1,7 @@
 // Route chunk "KitchenPage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: KitchenPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { RoomHero, RoomCta } from '../home/HomeScenes';
 import { useState } from 'react';
 import { HERO_IMG, HOME_IMG, cms, fmt, useI18n, useMobile } from '../App';
 import { mergeLayout, useLayouts } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus8';
@@ -15,7 +16,7 @@ const K_LAYOUTS = [
   { id:'galley',   name:'Galley',   sub:'Two runs facing each other', runM:5.6, model:'parallel',
     plan:'M24,40 h212 v22 h-212 z M24,154 h212 v22 h-212 z', best:'Narrow rooms, serious cooks', ic:'M4 5h16v3H4z M4 16h16v3H4z', img:'/layouts/kitchen/galley.jpg' },
   { id:'l-shape',  name:'L-shaped', sub:'Two runs that meet in a corner', runM:5.6, model:'l-shape',
-    plan:'M24,40 h26 v136 h186 v-26 h-160 v-110 z', best:'The all-rounder — most popular', ic:'M4 4h4v16h12v-4H8V4z', img:'/layouts/kitchen/l-shape.jpg' },
+    plan:'M24,40 h26 v136 h186 v-26 h-160 v-110 z', best:'The all-rounder, most popular', ic:'M4 4h4v16h12v-4H8V4z', img:'/layouts/kitchen/l-shape.jpg' },
   { id:'u-shape',  name:'U-shaped', sub:'Three runs around three walls', runM:7.8, model:'u-shape',
     plan:'M24,40 h26 v110 h160 v-110 h26 v136 h-212 z', best:'Maximum storage & worktop', ic:'M4 4h4v12h8V4h4v16H4z', img:'/layouts/kitchen/u-shape.jpg' },
   { id:'island',   name:'Island',   sub:'A run plus a central island', runM:6.5, model:'island',
@@ -27,7 +28,7 @@ const K_LAYOUTS = [
 const K_CAB_STYLES = [
   { id:'shaker',     name:'Shaker',           sub:'Framed door, timeless', mult:1.00, lead:'5–6 weeks', constr:'5-piece solid-frame door with recessed centre panel', hex:'#c89b5e', g:'linear-gradient(135deg,#c89b5e,#9c6b34)' },
   { id:'flat_slab',  name:'Flat / slab',      sub:'Clean, handleless-ready', mult:1.08, lead:'5–6 weeks', constr:'Single flat MDF/ply slab, edge-banded, sprayed', hex:'#e9e5dd', g:'linear-gradient(135deg,#f3f3f1,#d6cfc4)' },
-  { id:'handleless', name:'Handleless J-pull', sub:'Seamless, contemporary', mult:1.18, lead:'6–7 weeks', constr:'Integrated J-profile grip rail — no surface handles', hex:'#3a3a3c', g:'linear-gradient(135deg,#3a3a3c,#171717)' },
+  { id:'handleless', name:'Handleless J-pull', sub:'Seamless, contemporary', mult:1.18, lead:'6–7 weeks', constr:'Integrated J-profile grip rail, no surface handles', hex:'#3a3a3c', g:'linear-gradient(135deg,#3a3a3c,#171717)' },
   { id:'inframe',    name:'In-frame',         sub:'Heritage craftsmanship', mult:1.35, lead:'7–9 weeks', constr:'Doors set within a solid timber face frame', hex:'#8f9d7e', g:'linear-gradient(135deg,#9aa88a,#6f7d60)' },
   { id:'gloss',      name:'High-gloss',       sub:'Reflective, premium', mult:1.22, lead:'6–7 weeks', constr:'Acrylic high-gloss faced slab, mirror finish', hex:'#27384f', g:'linear-gradient(135deg,#2c3e57,#16243a)' },
   { id:'veneer',     name:'Real-wood veneer', sub:'Natural grain, luxe', mult:1.30, lead:'7–8 weeks', constr:'Sliced timber veneer on stable substrate, lacquered', hex:'#5a3a20', g:'linear-gradient(135deg,#6b4423,#3f2a17)' },
@@ -45,10 +46,10 @@ const K_WORKTOPS = [
     desc:'Quarried natural stone slab, each piece unique. Extremely hard-wearing and heat resistant.', descAr:'لوح من الحجر الطبيعي المستخرج، كل قطعة فريدة. شديد التحمّل ومقاوم للحرارة.',
     thick:'20–30mm', warranty:'10 years', lead:'3–4 weeks', care:'Re-seal annually; mild detergent only', heat:'High', scratch:'High' },
   { id:'quartz',     name:'Quartz (engineered stone)', perM:320, sub:'Durable premium',
-    desc:'Engineered quartz — non-porous, stain & scratch resistant, consistent colour. Our most popular worktop.', descAr:'كوارتز مُصنَّع — غير مسامي، مقاوم للبقع والخدوش، بلون ثابت. سطح العمل الأكثر طلباً لدينا.',
-    thick:'20–30mm', warranty:'15 years', lead:'3–4 weeks', care:'Soap & water — no sealing needed', heat:'High', scratch:'Very high' },
+    desc:'Engineered quartz, non-porous, stain & scratch resistant, consistent colour. Our most popular worktop.', descAr:'كوارتز مُصنَّع، غير مسامي، مقاوم للبقع والخدوش، بلون ثابت. سطح العمل الأكثر طلباً لدينا.',
+    thick:'20–30mm', warranty:'15 years', lead:'3–4 weeks', care:'Soap & water, no sealing needed', heat:'High', scratch:'Very high' },
   { id:'solid_surf', name:'Solid surface (acrylic)', perM:300, sub:'Seamless, repairable',
-    desc:'Acrylic composite cast to shape — invisible joints, integrated sinks, repairable surface.', descAr:'مركّب أكريليك مصبوب حسب الشكل — وصلات غير مرئية، أحواض مدمجة، وسطح قابل للإصلاح.',
+    desc:'Acrylic composite cast to shape, invisible joints, integrated sinks, repairable surface.', descAr:'مركّب أكريليك مصبوب حسب الشكل، وصلات غير مرئية، أحواض مدمجة، وسطح قابل للإصلاح.',
     thick:'12–25mm', warranty:'10 years', lead:'3–4 weeks', care:'Buff out scuffs with a soft pad', heat:'Medium', scratch:'High' },
 ];
 
@@ -72,24 +73,17 @@ function KitchenPage({ setPage, products }) {
   const FAQS = t('sw2KpFaq');
 
   return (
-    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingTop:'var(--nav-h)', paddingBottom:90 }}>
+    <div style={{ minHeight:'100dvh', background:'var(--cream)', paddingBottom:0 }} data-room>
       {/* HERO */}
-      <section style={{ position:'relative', minHeight: mobile?440:560, display:'flex', alignItems:'flex-end', backgroundImage:`linear-gradient(to top, rgba(20,16,12,.72), rgba(20,16,12,.15)), url('${cms('kitchen.hero.image', heroImg)}')`, backgroundSize:'cover', backgroundPosition:'center' }}>
-        <div style={{ ...wrap, paddingBottom: mobile?32:54, color:'#fff' }}>
-          <div style={{ fontSize:12, letterSpacing:'.18em', textTransform:'uppercase', opacity:.85, marginBottom:12 }}>{cms('kitchen.hero.eyebrow', 'Bespoke kitchens · Bahrain')}</div>
-          <h1 className="display" style={{ fontSize: mobile?34:60, lineHeight:1.05, maxWidth:760, margin:0 }}>{cms('kitchen.hero.title', t('kitchenHeroTitle'))}</h1>
-          <p style={{ fontSize: mobile?15:19, maxWidth:540, marginTop:14, opacity:.92, lineHeight:1.55 }}>{cms('kitchen.hero.subtitle', t('kitchenHeroSub'))}</p>
-          <div style={{ display:'flex', gap:12, marginTop:24, flexWrap:'wrap' }}>
-            <button type="button" className="btn-clay" onClick={()=>setPage('kitchen-planner')} style={{ borderRadius:'var(--radius-lg)' }}>{cms('kitchen.hero.cta', t('openDesignStudio'))}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.12)', color:'#fff', border:'1px solid rgba(255,255,255,.45)', borderRadius:'var(--radius-lg)', padding:'15px 28px', fontSize:16, fontWeight:600, cursor:'pointer', backdropFilter:'blur(6px)' }}>{t('bookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomHero room="kitchen" img={cms('kitchen.hero.image', heroImg)} title={cms('kitchen.hero.title', t('kitchenHeroTitle'))} sub={cms('kitchen.hero.subtitle', t('kitchenHeroSub'))}>
+        <button type="button" className="btn-clay" onClick={()=>setPage('kitchen-planner')}>{cms('kitchen.hero.cta', t('openDesignStudio'))}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('bookFreeVisit')}</button>
+      </RoomHero>
 
       {/* STYLE GALLERY */}
       <section className="reveal" style={{ ...wrap, marginTop: mobile?40:64 }}>
         <div className="eyebrow" style={{ marginBottom:10 }}>{cms('kitchen.s1.eyebrow', 'Kitchen styles')}</div>
-        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('kitchen.s1.title', 'Find your look.')}</h2>
+        <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 6px' }}>{cms('kitchen.s1.title', 'Find your look')}</h2>
         <p style={{ fontSize:15, color:'var(--ink-soft)', maxWidth:560, marginBottom:22 }}>{t('sw2KpStylesSub')}</p>
         <div className="reveal reveal-stagger" style={{ display:'grid', gridTemplateColumns: mobile?'1fr 1fr':'repeat(3,1fr)', gap:16 }}>
           {K_CAB_STYLES.map(s=>(
@@ -163,7 +157,7 @@ function KitchenPage({ setPage, products }) {
                 <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
                 <div style={{ padding:'14px 16px' }}>
                   <div style={{ fontSize:16, fontWeight:600, color:'var(--ink)' }}>{p.name}</div>
-                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>From {fmt(p.price)}</div>
+                  <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>{Number(p.price) > 0 ? (lang==='ar' ? 'ابتداءً من ' : 'From ') + fmt(p.price) : (lang==='ar' ? 'السعر عند الطلب' : 'Price on request')}</div>
                 </div>
               </button>
             ))}
@@ -181,8 +175,8 @@ function KitchenPage({ setPage, products }) {
             <button type="button" className="btn-clay" onClick={()=>setPage('projects')} style={{ borderRadius:'var(--radius-lg)' }}>{t('sw2SeeProjects')}</button>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.kitchen}') center/cover`, position:'relative' }}><span style={{ position:'absolute', top:8, left:8, background:'rgba(0,0,0,.6)', color:'#fff', fontSize:11, fontWeight:700, borderRadius:'var(--radius-pill)', padding:'3px 10px' }}>{t('sw2After')}</span></div>
-            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.living}') center/cover`, position:'relative' }}><span style={{ position:'absolute', top:8, left:8, background:'rgba(0,0,0,.6)', color:'#fff', fontSize:11, fontWeight:700, borderRadius:'var(--radius-pill)', padding:'3px 10px' }}>{t('sw2Detail')}</span></div>
+            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.kitchen}') center/cover`, position:'relative' }} />
+            <div style={{ height: mobile?120:170, borderRadius:'var(--radius-lg)', background:`url('${HOME_IMG.living}') center/cover`, position:'relative' }} />
           </div>
         </div>
       </section>
@@ -204,16 +198,10 @@ function KitchenPage({ setPage, products }) {
       </section>
 
       {/* CTA */}
-      <section style={{ ...wrap, marginTop: mobile?40:64 }}>
-        <div style={{ background:'linear-gradient(135deg,var(--clay),var(--clay-deep))', borderRadius:'var(--radius-xl)', padding: mobile?'32px 24px':'52px 48px', textAlign:'center', color:'#fff' }}>
-          <h2 className="display" style={{ fontSize: mobile?28:42, margin:'0 0 10px' }}>{t('sw2KpDreamCta')}</h2>
-          <p style={{ fontSize: mobile?15:18, opacity:.92, maxWidth:520, margin:'0 auto 22px' }}>{t('sw2KpDreamSub')}</p>
-          <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap' }}>
-            <button type="button" onClick={()=>setPage('kitchen-planner')} style={{ background:'var(--c-surface)', color:'var(--clay-deep)', border:'none', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:700, cursor:'pointer' }}>{t('sw2OpenDesignStudioArrow')}</button>
-            <button type="button" onClick={()=>setPage('booking')} style={{ background:'rgba(255,255,255,.15)', color:'#fff', border:'1px solid rgba(255,255,255,.5)', borderRadius:'var(--radius-lg)', padding:'15px 30px', fontSize:16, fontWeight:600, cursor:'pointer' }}>{t('sw2BookFreeVisit')}</button>
-          </div>
-        </div>
-      </section>
+      <RoomCta wall="clay" piece="dining-armchair" title={t('sw2KpDreamCta')} body={t('sw2KpDreamSub')}>
+        <button type="button" className="btn-ink" onClick={()=>setPage('kitchen-planner')}>{t('sw2OpenDesignStudioArrow')}</button>
+        <button type="button" className="btn-line" onClick={()=>setPage('booking')}>{t('sw2BookFreeVisit')}</button>
+      </RoomCta>
     </div>
   );
 }
