@@ -14,24 +14,34 @@ const mount = (url, extra = {}) => {
   return { addToCart, setPage };
 };
 
-test('plan shows every room', () => {
+test('home shows the hero and every room', () => {
   mount('/e-shop');
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('E-shop');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Warm light/);
   expect(screen.getAllByText('Coffee tables').length).toBeGreaterThan(0);
   expect(screen.getAllByText('Poufs').length).toBeGreaterThan(0);
+});
+
+test('price 0 shows price on request and no add button', () => {
+  const addToCart = jest.fn(), setPage = jest.fn();
+  render(<MemoryRouter initialEntries={['/e-shop?p=z1']}><EShopPage products={[{ id: 'z1', name: 'Stone Bed', category: 'Beds with Storage', price: 0, stock: 0 }]} addToCart={addToCart} setPage={setPage} /></MemoryRouter>);
+  expect(screen.getAllByText('Price on request').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Add to cart')).toBeNull();
+  fireEvent.click(screen.getByText('Ask in a showroom'));
+  expect(setPage).toHaveBeenCalledWith('showrooms');
 });
 
 test('a room lists only its Bonsai category and adds to cart', () => {
   const { addToCart } = mount('/e-shop?room=coffee');
   expect(screen.getByText('Walnut coffee table')).toBeTruthy();
   expect(screen.queryByText('Sliding wardrobe')).toBeNull();
+  fireEvent.click(screen.getByText('Walnut coffee table'));
   fireEvent.click(screen.getByText('Add to cart'));
   expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
 });
 
 test('category match ignores case and out-of-stock has no add button', () => {
   mount('/e-shop?room=poufs');
-  expect(screen.getByText('Stone pouf')).toBeTruthy();
+  fireEvent.click(screen.getByText('Stone pouf'));
   expect(screen.getByText('Out of stock')).toBeTruthy();
   expect(screen.queryByText('Add to cart')).toBeNull();
 });

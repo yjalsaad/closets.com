@@ -1,9 +1,10 @@
-// Route chunk "EShopPage" — /e-shop, the walk-through furniture shop.
-// A roof-off plan of the showroom (drawn in code), each room opens as a photographed scene,
-// and the products of that room come live from Bonsai (website_products_public, category = the room's
-// Bonsai store category). Add to cart uses the site's existing cart and checkout.
+// Route chunk "EShopPage" — /e-shop, the evening-lit furniture shop (design option B).
+// Home: a full-bleed room photo with tap points, a rail of rooms, "shop the look" scenes, new pieces.
+// ?room=<id> opens a room; ?p=<product id> opens a product; ?view=list shows every piece.
+// Products come live from Bonsai (website_products_public); a piece belongs to a room when its category equals the room's
+// Bonsai store category. Price 0 or empty means "price on request": no cart button, a showroom button instead.
 // Staff add products in Bonsai: Inventory -> new item -> type Product -> E-shop category, price, photos, active.
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n, toast, prefersReducedMotionNow } from '../App';
 import { formatBHD } from '../i18n/format';
@@ -11,121 +12,56 @@ import '../design/eshop.css';
 
 /* Rooms. `cat` must equal the Bonsai store category name (store_categories.name). Scene photos live in public/eshop. */
 const ROOMS = [
-  { id: 'coffee',   cat: 'Coffee Tables',        n: ['Coffee tables', 'طاولات القهوة'],            t: ['Low tables in walnut, glass and black steel.', 'طاولات منخفضة من الجوز والزجاج والفولاذ الأسود.'], sc: [1, 22] },
   { id: 'lounge',   cat: 'Living Room & Lounge', n: ['Living room & lounge', 'غرفة المعيشة والصالون'], t: ['Leather, boucle and brass for long evenings.', 'جلد وبوكليه ونحاس لأمسيات طويلة.'], sc: [2, 3] },
-  { id: 'last',     cat: 'Last Pieces',          n: ['Last pieces', 'القطع الأخيرة'],              t: ['Single pieces that will not be made again.', 'قطع مفردة لن تُصنع مرة أخرى.'], sc: [3, 9] },
-  { id: 'plants',   cat: 'Plants',               n: ['Plants', 'النباتات'],                          t: ['Palms, olive trees and figs for the corners.', 'نخيل وأشجار زيتون وتين للزوايا.'], sc: [7, 19] },
-  { id: 'kids',     cat: "Children's Room",      n: ["Children's room", 'غرفة الأطفال'],             t: ['Beds, desks and wardrobes sized for growing up.', 'أسرّة ومكاتب وخزائن تناسب النمو.'], sc: [4] },
-  { id: 'adult',    cat: 'Adult Bedroom',        n: ['Bedroom', 'غرفة النوم'],                      t: ['Tall headboards, built-in light, wardrobes to the ceiling.', 'ظهور مرتفعة وإضاءة مدمجة وخزائن حتى السقف.'], sc: [5, 0, 9] },
-  { id: 'dining',   cat: 'Dining Room',          n: ['Dining room', 'غرفة الطعام'],                  t: ['Tables for six and chairs you stay in.', 'طاولات لستة وكراسي تريد البقاء عليها.'], sc: [6, 25] },
   { id: 'living',   cat: 'Living',               n: ['Living', 'غرفة الجلوس'],                       t: ['Sectionals, curved sofas and centre tables.', 'ركنات وكنبات منحنية وطاولات وسطية.'], sc: [21, 22, 19, 20] },
+  { id: 'coffee',   cat: 'Coffee Tables',        n: ['Coffee tables', 'طاولات القهوة'],            t: ['Low tables in walnut, glass and black steel.', 'طاولات منخفضة من الجوز والزجاج والفولاذ الأسود.'], sc: [1, 22] },
+  { id: 'dining',   cat: 'Dining Room',          n: ['Dining room', 'غرفة الطعام'],                  t: ['Tables for six and chairs you stay in.', 'طاولات لستة وكراسي تريد البقاء عليها.'], sc: [25, 6] },
+  { id: 'adult',    cat: 'Adult Bedroom',        n: ['Bedroom', 'غرفة النوم'],                      t: ['Tall headboards, built-in light, wardrobes to the ceiling.', 'ظهور مرتفعة وإضاءة مدمجة وخزائن حتى السقف.'], sc: [9, 5, 0] },
+  { id: 'kids',     cat: "Children's Room",      n: ["Children's room", 'غرفة الأطفال'],             t: ['Beds, desks and wardrobes sized for growing up.', 'أسرّة ومكاتب وخزائن تناسب النمو.'], sc: [4] },
   { id: 'storage',  cat: 'Beds with Storage',    n: ['Beds with storage', 'أسرّة بصندوق تخزين'],    t: ['Lift the base and the bed becomes a cupboard.', 'ارفع القاعدة فيصبح السرير خزانة.'], sc: [8] },
-  { id: 'mattress', cat: 'Mattresses',           n: ['Mattresses', 'المراتب'],                       t: ['Firm, medium and soft, in every bed size.', 'صلبة ومتوسطة وناعمة بكل مقاسات الأسرّة.'], sc: [9] },
   { id: 'buffet',   cat: 'Buffets',              n: ['Buffets', 'البوفيهات'],                        t: ['Low sideboards for plates, glass and linen.', 'خزائن منخفضة للأطباق والزجاج والمفارش.'], sc: [7, 6] },
-  { id: 'poufs',    cat: 'Poufs',                n: ['Poufs', 'البوفات'],                            t: ['Round, stacked and swivel seats.', 'مقاعد مستديرة ومكدّسة ودوّارة.'], sc: [0, 5] },
+  { id: 'mattress', cat: 'Mattresses',           n: ['Mattresses', 'المراتب'],                       t: ['Firm, medium and soft, in every bed size.', 'صلبة ومتوسطة وناعمة بكل مقاسات الأسرّة.'], sc: [9] },
+  { id: 'poufs',    cat: 'Poufs',                n: ['Poufs', 'البوفات'],                            t: ['Round, stacked and swivel seats.', 'مقاعد مستديرة ومكدّسة ودوّارة.'], sc: [5, 0] },
+  { id: 'plants',   cat: 'Plants',               n: ['Plants', 'النباتات'],                          t: ['Palms, olive trees and figs for the corners.', 'نخيل وأشجار زيتون وتين للزوايا.'], sc: [7, 19] },
+  { id: 'last',     cat: 'Last Pieces',          n: ['Last pieces', 'القطع الأخيرة'],              t: ['Single pieces that will not be made again.', 'قطع مفردة لن تُصنع مرة أخرى.'], sc: [3, 9] },
 ];
-/* Furniture blocks drawn inside each room of the plan: [x, y, w, d, h, tone] in room units (room is 10 x 8). */
-const BLOCKS = {
-  coffee:   [[2, 1, 6, 2, 1.4, 'b'], [3.5, 4.2, 3, 2, .7, 'w']],
-  lounge:   [[1, 1, 7, 2, 1.5, 'b'], [1, 4, 2, 2, 1.4, 'a'], [4.5, 4.4, 2.5, 1.8, .7, 'w']],
-  last:     [[3, 2.5, 3, 3, 1.6, 'a']],
-  plants:   [[1.5, 1.5, 1.6, 1.6, 2.6, 'g'], [6, 1.5, 1.4, 1.4, 2, 'g'], [3.5, 4.5, 1.6, 1.6, 2.4, 'g']],
-  kids:     [[1, 1, 3.5, 5.5, 1.1, 'b'], [6.5, 1, 2.5, 1.2, 1.6, 'w']],
-  adult:    [[2, 1, 6, 5, 1.1, 'b'], [.6, 1, 1.2, 1.2, .9, 'w'], [8.2, 1, 1.2, 1.2, .9, 'w']],
-  dining:   [[2, 2.5, 6, 3, 1.3, 'w'], [2.5, 1.2, 1, 1, 1.6, 'b'], [6.5, 1.2, 1, 1, 1.6, 'b']],
-  living:   [[1, 1, 7.5, 2, 1.5, 'b'], [1, 3, 2, 4, 1.5, 'b'], [4.5, 4, 3, 2, .7, 'w']],
-  storage:  [[2, 1, 6, 5, 1.4, 'w']],
-  mattress: [[1.5, 1.5, 3.2, 5, .9, 'b'], [5.5, 1.5, 3.2, 5, .9, 'b']],
-  buffet:   [[1.5, .8, 7, 1.6, 1.7, 'w']],
-  poufs:    [[2, 2, 1.8, 1.8, 1.1, 'a'], [5, 3.5, 1.8, 1.8, 1.1, 'b'], [6.5, 1.2, 1.5, 1.5, 1.1, 'a']],
-};
-/* The roof-off showroom render (public/eshop/showroom.webp, 2400 x 1350). Pins are fractions of the picture. */
-const RENDER = { src: '/eshop/showroom.webp', ratio: 2400 / 1350 };
-const PINS = { coffee: [.30, .145], lounge: [.47, .155], last: [.63, .18], plants: [.81, .19], kids: [.25, .31], adult: [.44, .335],
-  dining: [.62, .37], living: [.80, .40], storage: [.21, .49], mattress: [.40, .535], buffet: [.59, .56], poufs: [.79, .60] };
-const COLS = 4, RW = 10, RD = 8, WH = 3.2;
-const ISO = (x, y, z = 0) => [(x - y) * 0.866, (x + y) * 0.5 - z];
-const P = pts => pts.map(p => ISO(...p).map(v => v.toFixed(2)).join(',')).join(' ');
+/* Tap points on the home photo (s2): fractions of the picture. */
+const HOTSPOTS = [{ room: 'lounge', x: .61, y: .44 }, { room: 'living', x: .79, y: .62 }, { room: 'coffee', x: .52, y: .79 }];
+const LOOKS = [{ room: 'dining', sc: 25, t: ['The round table dinner', 'عشاء الطاولة المستديرة'] }, { room: 'living', sc: 20, t: ['Soft boucle evenings', 'أمسيات البوكليه الناعمة'] }];
 
 const S = {
-  walk: ['Walk', 'تجوّل'], plan: ['Plan', 'المخطط'], list: ['All products', 'كل المنتجات'],
-  title: ['E-shop', 'المتجر'], intro: ['Walk the showroom. Pick a room on the plan, step inside and shop what you see.', 'تجوّل في المعرض. اختر غرفة من المخطط وادخلها وتسوّق ما تراه.'],
-  enter: ['Enter', 'ادخل'], back: ['Back to plan', 'العودة إلى المخطط'], add: ['Add to cart', 'أضف إلى السلة'], added: ['Added to cart', 'تمت الإضافة إلى السلة'],
+  eyebrow: ['The living room edit', 'تشكيلة غرفة المعيشة'],
+  h1: ['Warm light. Deep seats. Stay a while.', 'إضاءة دافئة. مقاعد عميقة. ابقَ قليلًا.'],
+  lede: ['Tap any point in the room to start shopping. Everything here can be tried in our showrooms.', 'المس أي نقطة في الغرفة لتبدأ التسوّق. كل ما هنا يمكنك تجربته في معارضنا.'],
+  shopRoom: ['Shop this room', 'تسوّق هذه الغرفة'], allRooms: ['All 12 rooms', 'كل الغرف الـ 12'],
+  choose: ['Choose a room', 'اختر غرفة'], look: ['Shop the look', 'تسوّق الإطلالة'], lookH: ['Whole rooms, already styled.', 'غرف كاملة جاهزة التنسيق.'],
+  newIn: ['New pieces', 'قطع جديدة'], seeAll: ['See all', 'عرض الكل'], all: ['All pieces', 'كل القطع'],
+  back: ['Back to the shop', 'العودة إلى المتجر'], add: ['Add to cart', 'أضف إلى السلة'], added: ['Added to cart', 'تمت الإضافة إلى السلة'],
+  ask: ['Ask in a showroom', 'اسأل في المعرض'], poa: ['Price on request', 'السعر عند الطلب'], out: ['Out of stock', 'غير متوفر'],
   empty: ['New pieces for this room are being added. Visit a showroom to see them in person.', 'تُضاف قطع جديدة لهذه الغرفة. زر أحد معارضنا لرؤيتها.'],
-  showrooms: ['Visit a showroom', 'زر المعرض'], evening: ['Evening light', 'إضاءة المساء'], pieces: ['pieces', 'قطعة'],
-  prev: ['Previous view', 'المنظر السابق'], next: ['Next view', 'المنظر التالي'], rooms: ['Rooms', 'الغرف'], view: ['View', 'طريقة العرض'],
-  out: ['Out of stock', 'غير متوفر'], noall: ['Products appear here as soon as they are added in our store.', 'تظهر المنتجات هنا فور إضافتها إلى متجرنا.'],
+  showrooms: ['Visit a showroom', 'زر المعرض'], visitH: ['See it, touch it, then decide.', 'شاهدها، المسها، ثم قرّر.'],
+  visitP: ['Every piece in the e-shop can be seen in person. Tell us what you liked and we will have it ready.', 'كل قطعة في المتجر يمكن رؤيتها في المعرض. أخبرنا بما أعجبك ونجهّزه لك.'],
+  noall: ['Products appear here as soon as they are added in our store.', 'تظهر المنتجات هنا فور إضافتها إلى متجرنا.'],
+  also: ['Also in this room', 'أيضًا في هذه الغرفة'], size: ['Materials', 'الخامات'], lead: ['Lead time', 'مدة التجهيز'],
+  prev: ['Previous', 'السابق'], next: ['Next', 'التالي'], pieces: ['pieces', 'قطعة'], rooms: ['Rooms', 'الغرف'], photo: ['Photo', 'صورة'],
+  shop: ['Shop', 'تسوّق'],
 };
 
-function Plan({ lang, onPick, hover, setHover }) {
-  const L = lang === 'ar' ? 1 : 0;
-  const tiles = ROOMS.map((r, i) => ({ r, gx: (i % COLS) * RW, gy: Math.floor(i / COLS) * RD }));
-  const draw = [...tiles].sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
-  const W = COLS * RW, D = Math.ceil(ROOMS.length / COLS) * RD;
-  const minX = ISO(0, D)[0] - 2, maxX = ISO(W, 0)[0] + 2, minY = ISO(0, 0, WH)[1] - 2, maxY = ISO(W, D)[1] + 2;
-  return (
-    <svg className="es-plan" viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="group" aria-label={S.rooms[L]}>
-      {draw.map(({ r, gx, gy }) => {
-        const on = hover === r.id;
-        return (
-          <g key={r.id} className={'es-room' + (on ? ' is-on' : '')} tabIndex={0} role="button" aria-label={r.n[L]}
-            onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(r.id)} onBlur={() => setHover(null)}
-            onClick={e => onPick(r.id, e.currentTarget)}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(r.id, e.currentTarget); } }}>
-            <polygon className="es-floor" points={P([[gx, gy, 0], [gx + RW, gy, 0], [gx + RW, gy + RD, 0], [gx, gy + RD, 0]])} />
-            <polygon className="es-wall es-wall--l" points={P([[gx, gy, 0], [gx + RW, gy, 0], [gx + RW, gy, WH], [gx, gy, WH]])} />
-            <polygon className="es-wall es-wall--r" points={P([[gx, gy, 0], [gx, gy + RD, 0], [gx, gy + RD, WH], [gx, gy, WH]])} />
-            {(BLOCKS[r.id] || []).map(([x, y, w, d, h, tone], k) => {
-              const X = gx + x, Y = gy + y;
-              return (<g key={k} className={'es-blk es-blk--' + tone}>
-                <polygon className="es-blk-r" points={P([[X + w, Y, 0], [X + w, Y + d, 0], [X + w, Y + d, h], [X + w, Y, h]])} />
-                <polygon className="es-blk-l" points={P([[X, Y + d, 0], [X + w, Y + d, 0], [X + w, Y + d, h], [X, Y + d, h]])} />
-                <polygon className="es-blk-t" points={P([[X, Y, h], [X + w, Y, h], [X + w, Y + d, h], [X, Y + d, h]])} />
-              </g>);
-            })}
-          </g>
-        );
-      })}
-      <g className="es-labels" aria-hidden="true">
-        {tiles.map(({ r, gx, gy }) => { const [cx, cy] = ISO(gx + RW / 2, gy + RD / 2); return (
-          <text key={r.id} className={'es-label' + (hover === r.id ? ' is-on' : '')} x={cx} y={cy + 3.1} textAnchor="middle">{r.n[L]}</text>); })}
-      </g>
-    </svg>
-  );
-}
+const imgsOf = p => {
+  const g = Array.isArray(p.gallery) ? p.gallery.map(x => (typeof x === 'string' ? x : x && x.url)).filter(Boolean) : [];
+  return [p.image_url, ...g].filter(Boolean).filter((u, i, a) => a.indexOf(u) === i);
+};
 
-function Render({ lang, onPick, hover, setHover, onFail }) {
-  const L = lang === 'ar' ? 1 : 0;
+function ProductCard({ p, L, lang, onOpen }) {
+  const priced = Number(p.price) > 0;
   return (
-    <div className="es-render" style={{ '--ratio': RENDER.ratio }}>
-      <img src={RENDER.src} alt={L ? 'المعرض من الأعلى بدون سقف' : 'The showroom from above, roof off'} onError={onFail} draggable="false" />
-      {ROOMS.map(r => (
-        <button type="button" key={r.id} className={'es-pin' + (hover === r.id ? ' is-on' : '')}
-          style={{ left: PINS[r.id][0] * 100 + '%', top: PINS[r.id][1] * 100 + '%' }}
-          onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(r.id)} onBlur={() => setHover(null)}
-          onClick={e => onPick(r.id, e.currentTarget)}>{r.n[L]}</button>
-      ))}
-    </div>
-  );
-}
-
-function ProductCard({ p, lang, onAdd, onOpen }) {
-  const L = lang === 'ar' ? 1 : 0;
-  const out = p.stock === 0;
-  return (
-    <article className="es-card">
-      <button type="button" className="es-card__img" onClick={() => onOpen(p)} aria-label={p.name}>
-        {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <span className="ph" aria-hidden="true" />}
-      </button>
-      <div className="es-card__body">
-        <h3>{p.name}</h3>
-        <div className="es-card__row">
-          <span className="es-price">{p.price > 0 ? formatBHD(p.price, lang) : ''}</span>
-          {out ? <span className="es-out">{S.out[L]}</span>
-            : <button type="button" className="btn-clay es-add" onClick={() => onAdd(p)}>{S.add[L]}</button>}
-        </div>
-      </div>
-    </article>
+    <button type="button" className="es-card" onClick={() => onOpen(p)}>
+      <span className="es-card__img">{p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <span className="ph" aria-hidden="true" />}</span>
+      <span className="es-card__row">
+        <span className="es-card__name">{p.name}</span>
+        <span className="es-card__price">{priced ? formatBHD(p.price, lang) : S.poa[L]}</span>
+      </span>
+    </button>
   );
 }
 
@@ -134,92 +70,117 @@ export function EShopPage({ products, setPage, addToCart }) {
   const L = lang === 'ar' ? 1 : 0;
   const [params, setParams] = useSearchParams();
   const roomId = params.get('room');
-  const view = params.get('view') === 'list' ? 'list' : roomId ? 'walk' : 'plan';
+  const pid = params.get('p');
+  const view = pid ? 'product' : params.get('view') === 'list' ? 'list' : roomId ? 'room' : 'home';
   const room = ROOMS.find(r => r.id === roomId) || null;
+  const rail = useRef(null);
   const [si, setSi] = useState(0);
-  const [hover, setHover] = useState(null);
-  const [zoom, setZoom] = useState(null);       // {ox, oy} transform-origin in % while flying into a room
-  const [evening, setEvening] = useState(false);
-  const [pan, setPan] = useState(0);
-  const [noRender, setNoRender] = useState(false);
-  const planRef = useRef(null);
-  const drag = useRef(null);
-  const stageRef = useRef(null);
+  const [gi, setGi] = useState(0);
 
   const byCat = useMemo(() => {
     const m = {};
     (products || []).forEach(p => { const k = String(p.category || '').trim().toLowerCase(); (m[k] = m[k] || []).push(p); });
     return m;
   }, [products]);
-  const roomProducts = r => byCat[r.cat.toLowerCase()] || [];
-  const allShop = useMemo(() => ROOMS.flatMap(r => roomProducts(r)), [byCat]); // eslint-disable-line
+  const inRoom = r => byCat[r.cat.toLowerCase()] || [];
+  const eshopAll = useMemo(() => ROOMS.flatMap(r => byCat[r.cat.toLowerCase()] || []), [byCat]);
+  const product = pid ? (products || []).find(p => String(p.id) === String(pid)) : null;
+  const productRoom = product ? ROOMS.find(r => r.cat.toLowerCase() === String(product.category || '').trim().toLowerCase()) : null;
 
-  useEffect(() => { setSi(0); setPan(0); }, [roomId]);
+  const go = useCallback(next => {
+    const q = new URLSearchParams(); Object.entries(next).forEach(([k, v]) => v && q.set(k, v)); setParams(q);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: prefersReducedMotionNow() ? 'auto' : 'smooth' });
+  }, [setParams]);
+  useEffect(() => { setSi(0); }, [roomId]);
+  useEffect(() => { setGi(0); }, [pid]);
 
-  const go = useCallback((next) => { const q = new URLSearchParams(); Object.entries(next).forEach(([k, v]) => v && q.set(k, v)); setParams(q); }, [setParams]);
-  const pick = (id, el) => {
-    if (prefersReducedMotionNow() || !el || !planRef.current) { go({ room: id }); return; }
-    const a = el.getBoundingClientRect(), b = planRef.current.getBoundingClientRect();
-    setZoom({ ox: ((a.left + a.width / 2 - b.left) / b.width) * 100, oy: ((a.top + a.height / 2 - b.top) / b.height) * 100 });
-    setTimeout(() => { go({ room: id }); setZoom(null); }, 520);
-  };
   const add = p => { addToCart(p); toast(S.added[L] + ' ✓', 'success'); };
-  const open = p => setPage('product-' + p.id);
-  const step = d => { if (!room) return; const n = room.sc.length; setSi(i => (i + d + n) % n); setPan(0); };
+  const open = p => go({ p: p.id });
+  const slide = d => { const el = rail.current; if (!el) return; el.scrollBy({ left: d * (L ? -1 : 1) * 320, behavior: prefersReducedMotionNow() ? 'auto' : 'smooth' }); };
+  const step = d => { if (!room) return; const n = room.sc.length; setSi(i => (i + d + n) % n); };
 
-  useEffect(() => {
-    const k = e => {
-      if (view !== 'walk') return;
-      if (e.key === 'Escape') go({});
-      if (e.key === 'ArrowRight') step(L ? -1 : 1);
-      if (e.key === 'ArrowLeft') step(L ? 1 : -1);
-    };
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }); // re-binds each render on purpose (reads current room)
+  const roomCount = r => inRoom(r).length;
+  const photo = n => `/eshop/s${n}.webp`;
 
-  const maxPan = () => { const el = stageRef.current; if (!el) return 0; const w = el.clientWidth, h = el.clientHeight, a = 16 / 10; return Math.max(0, (h * a - w) / 2); };
-  const onDown = e => { if (view !== 'walk' || e.target.closest('button,a,.es-drawer')) return; drag.current = { x: e.clientX, p: pan }; };
-  const onMove = e => { if (!drag.current) return; const m = maxPan(); setPan(Math.max(-m, Math.min(m, drag.current.p + e.clientX - drag.current.x))); };
-  const onUp = () => { drag.current = null; };
-
-  const list = room ? roomProducts(room) : [];
-  const scene = room ? room.sc[si] : null;
+  const railEl = (
+    <section className="es-sec" id="rooms">
+      <div className="es-sec__head">
+        <h2 className="es-h2">{S.choose[L]}</h2>
+        <div className="es-arrows">
+          <button type="button" aria-label={S.prev[L]} onClick={() => slide(-1)}>‹</button>
+          <button type="button" aria-label={S.next[L]} onClick={() => slide(1)}>›</button>
+        </div>
+      </div>
+      <div className="es-rail" ref={rail} tabIndex={0} aria-label={S.rooms[L]}>
+        {ROOMS.map(r => (
+          <button type="button" key={r.id} className="es-tile" onClick={() => go({ room: r.id })}>
+            <img src={photo(r.sc[0])} alt="" loading="lazy" />
+            <span className="es-tile__row"><span className="es-tile__name">{r.n[L]}</span>
+              <span className="es-tile__meta">{roomCount(r) ? roomCount(r) + ' ' + S.pieces[L] : '→'}</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <main id="main" className="es" dir={L ? 'rtl' : 'ltr'}>
-      <section className={'es-stage es-stage--' + view + (evening ? ' is-evening' : '')} ref={stageRef}
-        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-
-        {/* Plan: the roof-off showroom */}
-        <div ref={planRef} className={'es-planwrap' + (zoom ? ' is-flying' : '')} aria-hidden={view === 'walk'}
-          style={zoom ? { transformOrigin: `${zoom.ox}% ${zoom.oy}%` } : undefined}>
-          {noRender ? <Plan lang={lang} hover={hover} setHover={setHover} onPick={pick} />
-            : <Render lang={lang} hover={hover} setHover={setHover} onPick={pick} onFail={() => setNoRender(true)} />}
-        </div>
-
-        {/* Walk: the room scene */}
-        {room && view === 'walk' && (
-          <div className="es-scene" key={room.id + si}>
-            <img src={`/eshop/s${scene}.webp`} alt="" style={{ transform: `translateX(${pan}px)` }} draggable="false" />
-            <div className="es-scrim" aria-hidden="true" />
+      {view === 'home' && (<>
+        <section className="es-hero">
+          <img className="es-hero__img" src={photo(2)} alt="" />
+          <div className="es-hero__scrim" aria-hidden="true" />
+          <div className="es-hero__copy">
+            <p className="es-eyebrow">{S.eyebrow[L]}</p>
+            <h1 className="es-h1">{S.h1[L]}</h1>
+            <p className="es-lede">{S.lede[L]}</p>
+            <div className="es-cta">
+              <button type="button" className="es-btn es-btn--light" onClick={() => go({ room: 'lounge' })}>{S.shopRoom[L]}</button>
+              <a className="es-btn es-btn--ghost" href="#rooms">{S.allRooms[L]}</a>
+            </div>
           </div>
+          {HOTSPOTS.map(h => { const r = ROOMS.find(x => x.id === h.room); return (
+            <button type="button" key={h.room} className="es-hot" style={{ left: h.x * 100 + '%', top: h.y * 100 + '%' }} onClick={() => go({ room: h.room })}>
+              <i aria-hidden="true" /><span>{r.n[L]}</span>
+            </button>); })}
+        </section>
+
+        {railEl}
+
+        <section className="es-sec">
+          <p className="es-eyebrow">{S.look[L]}</p>
+          <h2 className="es-h2">{S.lookH[L]}</h2>
+          <div className="es-looks">
+            {LOOKS.map(k => (
+              <button type="button" key={k.room} className="es-look" onClick={() => go({ room: k.room })}>
+                <img src={photo(k.sc)} alt="" loading="lazy" />
+                <span className="es-look__cap"><span className="es-look__t">{k.t[L]}</span><span>{S.shop[L]}</span></span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {eshopAll.length > 0 && (
+          <section className="es-sec">
+            <div className="es-sec__head"><h2 className="es-h2">{S.newIn[L]}</h2>
+              <button type="button" className="es-link" onClick={() => go({ view: 'list' })}>{S.seeAll[L]} →</button></div>
+            <div className="es-grid">{eshopAll.slice(0, 8).map(p => <ProductCard key={p.id} p={p} L={L} lang={lang} onOpen={open} />)}</div>
+          </section>
         )}
 
-        <header className="es-head" aria-live="polite">
-          <h1 className="es-title">{view === 'walk' && room ? room.n[L] : S.title[L]}</h1>
-          <p>{view === 'walk' && room ? room.t[L] : S.intro[L]}</p>
-        </header>
+        <section className="es-sec es-visit">
+          <div><h2 className="es-h2">{S.visitH[L]}</h2><p className="es-lede">{S.visitP[L]}</p></div>
+          <button type="button" className="es-btn es-btn--light" onClick={() => setPage('showrooms')}>{S.showrooms[L]}</button>
+        </section>
+      </>)}
 
-        <div className="es-modes" role="group" aria-label={S.view[L]}>
-          <button type="button" aria-pressed={view === 'plan'} onClick={() => go({})}>{S.plan[L]}</button>
-          <button type="button" aria-pressed={view === 'walk'} onClick={() => go({ room: (room || ROOMS[0]).id })}>{S.walk[L]}</button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => go({ view: 'list' })}>{S.list[L]}</button>
-        </div>
-
-        {view === 'walk' && room && (<>
-          <div className="es-tools">
-            <button type="button" className="es-back" onClick={() => go({})}>{S.back[L]}</button>
-            <button type="button" role="switch" aria-checked={evening} className="es-switch" onClick={() => setEvening(v => !v)}><span>{S.evening[L]}</span><i aria-hidden="true" /></button>
+      {view === 'room' && room && (<>
+        <section className="es-roomhero">
+          <img key={room.id + si} className="es-hero__img" src={photo(room.sc[si])} alt="" />
+          <div className="es-hero__scrim" aria-hidden="true" />
+          <button type="button" className="es-back" onClick={() => go({})}>← {S.back[L]}</button>
+          <div className="es-hero__copy es-hero__copy--room">
+            <h1 className="es-h1 es-h1--sm">{room.n[L]}</h1>
+            <p className="es-lede">{room.t[L]}</p>
           </div>
           {room.sc.length > 1 && (
             <div className="es-snav">
@@ -228,34 +189,62 @@ export function EShopPage({ products, setPage, addToCart }) {
               <button type="button" aria-label={S.next[L]} onClick={() => step(1)}>›</button>
             </div>
           )}
-          <div className="es-drawer">
-            {list.length ? (
-              <div className="es-rail">{list.map(p => <ProductCard key={p.id} p={p} lang={lang} onAdd={add} onOpen={open} />)}</div>
-            ) : (
-              <div className="es-empty"><p>{S.empty[L]}</p><button type="button" className="btn-line" onClick={() => setPage('showrooms')}>{S.showrooms[L]}</button></div>
-            )}
-          </div>
-        </>)}
-
-        <nav className="es-chips" aria-label={S.rooms[L]}>
-          {ROOMS.map(r => (
-            <button type="button" key={r.id} aria-current={room && room.id === r.id && view === 'walk' ? 'true' : undefined}
-              onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}
-              onClick={() => go({ room: r.id })}>
-              {r.n[L]}{roomProducts(r).length ? <small>{roomProducts(r).length}</small> : null}
-            </button>
-          ))}
-        </nav>
-      </section>
+        </section>
+        <section className="es-sec">
+          {inRoom(room).length
+            ? <div className="es-grid">{inRoom(room).map(p => <ProductCard key={p.id} p={p} L={L} lang={lang} onOpen={open} />)}</div>
+            : <div className="es-empty"><p>{S.empty[L]}</p><button type="button" className="es-btn es-btn--ghost" onClick={() => setPage('showrooms')}>{S.showrooms[L]}</button></div>}
+        </section>
+        {railEl}
+      </>)}
 
       {view === 'list' && (
-        <section className="es-list">
-          {allShop.length ? ROOMS.filter(r => roomProducts(r).length).map(r => (
-            <div key={r.id} className="es-group">
-              <h2 className="es-title es-title--sm">{r.n[L]}</h2>
-              <div className="es-grid">{roomProducts(r).map(p => <ProductCard key={p.id} p={p} lang={lang} onAdd={add} onOpen={open} />)}</div>
-            </div>
-          )) : <p className="es-noall">{S.noall[L]}</p>}
+        <section className="es-sec es-sec--top">
+          <button type="button" className="es-back es-back--flat" onClick={() => go({})}>← {S.back[L]}</button>
+          <h1 className="es-h1 es-h1--sm">{S.all[L]}</h1>
+          {eshopAll.length ? ROOMS.filter(r => roomCount(r)).map(r => (
+            <div key={r.id} className="es-group"><h2 className="es-h3">{r.n[L]}</h2>
+              <div className="es-grid">{inRoom(r).map(p => <ProductCard key={p.id} p={p} L={L} lang={lang} onOpen={open} />)}</div></div>
+          )) : <p className="es-lede">{S.noall[L]}</p>}
+        </section>
+      )}
+
+      {view === 'product' && (
+        <section className="es-sec es-sec--top">
+          <button type="button" className="es-back es-back--flat" onClick={() => go(productRoom ? { room: productRoom.id } : {})}>← {productRoom ? productRoom.n[L] : S.back[L]}</button>
+          {product ? (() => {
+            const imgs = imgsOf(product); const priced = Number(product.price) > 0; const out = priced && product.stock === 0;
+            const sibs = productRoom ? inRoom(productRoom).filter(x => x.id !== product.id).slice(0, 3) : [];
+            return (<>
+              <div className="es-pdp">
+                <div className="es-pdp__gal">
+                  {imgs.length > 1 && (
+                    <div className="es-thumbs">{imgs.map((u, i) => (
+                      <button type="button" key={u} aria-label={S.photo[L] + ' ' + (i + 1)} aria-current={i === gi ? 'true' : undefined} onClick={() => setGi(i)}><img src={u} alt="" /></button>))}</div>)}
+                  <div className="es-pdp__main">{imgs[gi] ? <img src={imgs[gi]} alt={product.name} /> : <span className="ph" aria-hidden="true" />}</div>
+                </div>
+                <div className="es-pdp__buy">
+                  {productRoom && <p className="es-eyebrow">{productRoom.n[L]}</p>}
+                  <h1 className="es-h1 es-h1--sm">{product.name}</h1>
+                  <p className="es-pdp__price">{priced ? formatBHD(product.price, lang) : S.poa[L]}</p>
+                  {product.description && <p className="es-lede">{product.description}</p>}
+                  <div className="es-cta es-cta--col">
+                    {priced && !out
+                      ? <button type="button" className="es-btn es-btn--light" onClick={() => add(product)}>{S.add[L]}</button>
+                      : out ? <span className="es-out">{S.out[L]}</span> : null}
+                    <button type="button" className="es-btn es-btn--ghost" onClick={() => setPage('showrooms')}>{priced && !out ? S.showrooms[L] : S.ask[L]}</button>
+                  </div>
+                  {(product.materials || product.lead_time) && (
+                    <dl className="es-spec">
+                      {product.materials ? <div><dt>{S.size[L]}</dt><dd>{product.materials}</dd></div> : null}
+                      {product.lead_time ? <div><dt>{S.lead[L]}</dt><dd>{product.lead_time}</dd></div> : null}
+                    </dl>)}
+                </div>
+              </div>
+              {sibs.length > 0 && (<div className="es-group"><h2 className="es-h3">{S.also[L]}</h2>
+                <div className="es-grid">{sibs.map(p => <ProductCard key={p.id} p={p} L={L} lang={lang} onOpen={open} />)}</div></div>)}
+            </>);
+          })() : <p className="es-lede">{S.noall[L]}</p>}
         </section>
       )}
     </main>
