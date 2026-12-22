@@ -3227,6 +3227,8 @@ function HomePage({ user, products, testimonials, banners, siteLogo, setPage, ad
         </ul>
       </section>
 
+      <SectionBoundary name="home:discover" silent><Discover /></SectionBoundary>
+
       {/* Collections — real links */}
       <section id="collections" className="section container" style={{ paddingTop: 'var(--space-8)' }} aria-labelledby="coll-title">
         <div className="sec-head rv">
@@ -3753,6 +3755,7 @@ const MaintenancePage = lazyPage(() => import(/* webpackChunkName: "page-Mainten
 const WarrantyPage = lazyPage(() => import(/* webpackChunkName: "page-WarrantyPage" */ './pages/WarrantyPage').then(m => m.WarrantyPage));
 const AiYasPage = lazyPage(() => import(/* webpackChunkName: "page-AiYasPage" */ './pages/AiYasPage').then(m => m.AiYasPage));
 const DesignLabPage = lazyPage(() => import(/* webpackChunkName: "page-DesignLabPage" */ './pages/DesignLabPage').then(m => m.DesignLabPage));
+const Discover = lazyPage(() => import(/* webpackChunkName: "home-discover" */ './home/Discover').then(m => m.Discover));
 const AIDesignerPage = lazyPage(() => import(/* webpackChunkName: "page-AIDesignerPage" */ './pages/AIDesignerPage').then(m => m.AIDesignerPage));
 const WardrobesPage = lazyPage(() => import(/* webpackChunkName: "page-WardrobesPage" */ './pages/WardrobesPage').then(m => m.WardrobesPage));
 const KitchenPage = lazyPage(() => import(/* webpackChunkName: "page-KitchenPage" */ './pages/KitchenPage').then(m => m.KitchenPage));

@@ -1,0 +1,39 @@
+/* Home discover sections. Tokens only (DESIGN.md §0). */
+.dc-stage h2, .dc-faq h2, #dc-c { margin-top: var(--space-3); }
+.dc-stage__grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-6); margin-top: var(--space-6); align-items: stretch; }
+@media (max-width: 899px) { .dc-stage__grid { grid-template-columns: 1fr; gap: var(--space-4); } }
+.dc-roles { display: flex; flex-direction: column; border-top: 1px solid var(--c-line); }
+@media (max-width: 899px) { .dc-roles { flex-direction: row; overflow-x: auto; border-top: 0; gap: var(--space-2); scroll-snap-type: x mandatory; } }
+.dc-roles button { text-align: start; background: none; border: 0; border-bottom: 1px solid var(--c-line); padding: var(--space-5) 0; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--c-text-3); cursor: pointer; transition: color var(--dur-base) var(--ease-out), padding var(--dur-base) var(--ease-out); }
+.dc-roles button[aria-selected="true"] { color: var(--c-text); padding-inline-start: var(--space-4); border-inline-start: 3px solid var(--c-accent); }
+.dc-roles button:hover { color: var(--c-text); }
+.dc-roles button:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+@media (max-width: 899px) { .dc-roles button { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; font-size: var(--fs-md); padding: var(--space-3) var(--space-4); border: 1px solid var(--c-line); border-radius: var(--radius-pill); } .dc-roles button[aria-selected="true"] { background: var(--c-text); color: var(--c-canvas); border-color: var(--c-text); padding-inline-start: var(--space-4); } }
+.dc-panel { position: relative; min-height: 440px; border-radius: var(--radius-xl); overflow: hidden; background: var(--c-dark); color: var(--c-on-dark); }
+.dc-panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: dc-in var(--dur-slow) var(--ease-out); }
+.dc-panel__scrim { position: absolute; inset: 0; background: linear-gradient(0deg, var(--c-dark), transparent 70%); }
+.dc-panel__copy { position: absolute; inset-inline: var(--space-6); bottom: var(--space-6); max-width: 520px; }
+.dc-panel__copy h3 { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 500; margin: 0; line-height: 1.05; }
+.dc-panel__copy p { color: var(--c-on-dark-2); margin: var(--space-3) 0 0; }
+.dc-panel__cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+.dc-panel .btn-line { color: var(--c-on-dark); border-color: var(--c-dark-line); }
+@keyframes dc-in { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+
+.dc-cases { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 899px) { .dc-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); } }
+.dc-cases a { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: var(--radius-xl); overflow: hidden; background: var(--c-sunken); color: var(--c-on-dark); text-decoration: none; }
+.dc-cases img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-slow) var(--ease-out); }
+.dc-cases a:hover img { transform: scale(1.04); }
+.dc-cases__t { position: absolute; inset: auto 0 0 0; padding: var(--space-8) var(--space-4) var(--space-4); background: linear-gradient(0deg, var(--c-dark), transparent); display: flex; flex-direction: column; gap: var(--space-1); }
+.dc-cases__t b { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 500; }
+.dc-cases__t i { font-style: normal; font-size: var(--fs-sm); color: var(--c-on-dark-2); }
+
+.dc-faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-6); align-items: start; }
+@media (max-width: 899px) { .dc-faq { grid-template-columns: 1fr; } }
+.dc-faq .btn-line { margin-top: var(--space-4); }
+.dc-faq__item { border-bottom: 1px solid var(--c-line); }
+.dc-faq__item button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); background: none; border: 0; padding: var(--space-4) 0; font: inherit; font-weight: var(--fw-strong); color: var(--c-text); text-align: start; cursor: pointer; }
+.dc-faq__item i { width: 10px; height: 10px; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); flex: none; }
+.dc-faq__item button[aria-expanded="true"] i { transform: rotate(-135deg); }
+.dc-faq__item p { margin: 0 0 var(--space-4); color: var(--c-text-2); max-width: 60ch; }
+@media (prefers-reduced-motion: reduce) { .dc-panel img { animation: none; } .dc-cases a:hover img { transform: none; } }
