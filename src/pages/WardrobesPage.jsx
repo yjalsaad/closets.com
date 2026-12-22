@@ -2,7 +2,7 @@
 // Loaded on demand by: WardrobesPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
 import { RoomHero, RoomCta } from '../home/HomeScenes';
-import { kindOf } from '../shop/shopData';
+import { forShow, kindOf } from '../shop/shopData';
 import { useState } from 'react';
 import { HERO_IMG, HOME_IMG, cms, fmt, useI18n, useMobile } from '../App';
 import { mergeLayout, useLayouts } from './shared_TVUnitPlannerWizard_OfficePlannerWizard_plus8';
@@ -118,7 +118,7 @@ function WardrobesPage({ setPage, products }) {
   const [specOpen, setSpecOpen] = useState(false);
   const { map: dbLayouts } = useLayouts('wardrobe');
   const wTypes = W_TYPES.map(t => mergeLayout(t, dbLayouts));
-  const wardrobeProducts = (products||[]).filter(p => kindOf(p).id === 'wardrobe');
+  const wardrobeProducts = (products||[]).filter(forShow).filter(p => kindOf(p).id === 'wardrobe');
   const heroImg = (dbLayouts.walkin && dbLayouts.walkin.hero_url) || HERO_IMG.wardrobe;
   const wrap = { maxWidth:'calc(var(--container) + var(--gutter) * 2)', margin:'0 auto', padding:'0 var(--gutter)' };
   const FAQS = t('sw2WardFaq');
@@ -251,7 +251,7 @@ function WardrobesPage({ setPage, products }) {
           <div className="eyebrow" style={{ marginBottom:10 }}>{t('sw2StartingPoints')}</div>
           <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 22px' }}>{t('sw2WardPopular')}</h2>
           <div className="reveal reveal-stagger" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))', gap:18 }}>
-            {wardrobeProducts.map(p=>(
+            {wardrobeProducts.slice(0, 8).map(p=>(
               <button key={p.id} type="button" className="lift" onClick={()=>setPage('product-'+p.id)} style={{ textAlign:'left', background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-xl)', overflow:'hidden', cursor:'pointer', padding:0, boxShadow:'var(--shadow)' }}>
                 <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
                 <div style={{ padding:'14px 16px' }}>

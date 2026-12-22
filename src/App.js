@@ -29,6 +29,7 @@ import GlassStat from './glass/GlassStat'; // [GLASS 2026-11-14] the figures
 import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-projects strip on the home page
 import WallFitter from './home/WallFitter';
 import { plain } from './design/words';
+import { watchReveal } from './design/reveal';
 import { OpenScene, RoomDoors, FilmSteps, Boards, ShopStrip, RoomCta } from './home/HomeScenes';
 import { useIkhLanding, BusinessBand, CampaignPill } from './campaign/HomeCampaign'; // [IKHTARHA 2026-11-09] home page campaign + business sections
 import lazyPage from './lazyPage';
@@ -2382,28 +2383,7 @@ const CSS = `
 `;
 
 function useReveal() {
-  useEffect(() => {
-    const SEL = '.reveal, .rv, .rv-l, .rv-r, .rv-sc, .rv-words';
-    const obs = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); obs.unobserve(e.target); } }), { threshold: 0.06, rootMargin: '0px 0px -8% 0px' });
-    const observeAll = () => {
-      document.querySelectorAll(SEL).forEach(el => {
-        if (el.classList.contains('vis')) return;
-        const r = el.getBoundingClientRect();
-        // Reveal anything already in (or above) the viewport immediately, observe the rest.
-        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('vis');
-        else obs.observe(el);
-      });
-    };
-    observeAll();
-    // Pick up nodes added after first paint (lazy data, route content).
-    const mo = new MutationObserver(() => observeAll());
-    mo.observe(document.body, { childList: true, subtree: true });
-    // Safety net: content must never stay permanently hidden if the observer is starved.
-    const onScroll = () => observeAll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    const failsafe = setTimeout(() => { document.querySelectorAll(SEL).forEach(el => el.classList.add('vis')); }, 2600);
-    return () => { obs.disconnect(); mo.disconnect(); window.removeEventListener('scroll', onScroll); clearTimeout(failsafe); };
-  }, []);
+  useEffect(() => watchReveal('vis', '.reveal, .rv, .rv-l, .rv-r, .rv-sc, .rv-words'), []);
 }
 
 /* ── NAV (desktop) + BOTTOM TAB BAR (mobile) ── */
@@ -3719,28 +3699,7 @@ function AppInner() {
   // ── Global scroll-reveal observer (premium motion layer). Re-scans on route change.
   // Adds `.in` to `.reveal` elements as they enter the viewport; marks already-visible
   // ones immediately so above-the-fold content is never left hidden. Honours reduced-motion.
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!('IntersectionObserver' in window) || reduce) {
-      const t0 = setTimeout(() => { document.querySelectorAll('.reveal:not(.in)').forEach(el => el.classList.add('in')); }, 60);
-      return () => clearTimeout(t0);
-    }
-    let io = null;
-    const t = setTimeout(() => {
-      io = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
-        });
-      }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-      document.querySelectorAll('.reveal:not(.in)').forEach(el => {
-        const r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('in'); // already in view
-        else io.observe(el);
-      });
-    }, 80);
-    return () => { clearTimeout(t); if (io) io.disconnect(); };
-  }, [page]);
+  useEffect(() => watchReveal('in', '.reveal'), [page]);
   useEffect(() => { setManifestLang(lang); }, [lang]);
   const [products, setProducts] = useState([]);
   const [testimonials, setTestimonials] = useState([]);

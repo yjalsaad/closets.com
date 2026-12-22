@@ -4,15 +4,17 @@
 import { useState } from 'react';
 import { trCat, useI18n, useMobile, useReveal } from '../App';
 import { ProductCard } from './shared_ProductsPage_ProductDetailPage';
+import { forShow } from '../shop/shopData';
 import PageHeader, { EmptyState } from '../design/PageHeader';
 
 /* ── GALLERY ── */
-function ProductsPage({ products, setPage, addToCart, setConfigProduct }) {
+function ProductsPage({ products: catalogue, setPage, addToCart, setConfigProduct }) {
   const { t, lang } = useI18n();
   const [cat, setCat] = useState('All');
   const [search, setSearch] = useState('');
   const mobile = useMobile();
   useReveal();
+  const products = catalogue.filter(forShow);
   const cats = ['All', ...new Set(products.map(p => p.category).filter(Boolean))];
   const filtered = products.filter(p => (cat === 'All' || p.category === cat) && (!search || p.name?.toLowerCase().includes(search.toLowerCase())));
   return (
