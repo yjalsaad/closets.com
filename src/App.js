@@ -28,6 +28,7 @@ import GlassLayer from './glass/GlassLayer'; // [GLASS 2026-11-14] the site-wide
 import GlassStat from './glass/GlassStat'; // [GLASS 2026-11-14] the figures
 import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-projects strip on the home page
 import WallFitter from './home/WallFitter';
+import { plain } from './design/words';
 import { OpenScene, RoomDoors, FilmSteps, Boards, ShopStrip, RoomCta } from './home/HomeScenes';
 import { useIkhLanding, BusinessBand, CampaignPill } from './campaign/HomeCampaign'; // [IKHTARHA 2026-11-09] home page campaign + business sections
 import lazyPage from './lazyPage';
@@ -2908,7 +2909,7 @@ function Hero({ setPage, banners }) {
           {banner.cta_text && <Link to="/gallery" className="btn-text">{banner.cta_text}</Link>}
         </div>
       )}
-      <WallFitter lang={lang} title={cms('home.hero.title', lang === 'ar' ? 'مصمَّم ليناسب حياتك' : 'Made to fit your life')} lede={cms('home.hero.subtitle', t('homeHeroSub'))} cta={cms('home.hero.cta', t('bookConsult'))} />
+      <WallFitter lang={lang} title={cms('home.hero.title', lang === 'ar' ? 'مصمَّم ليناسب حياتك' : 'Made to fit your life')} lede={plain(cms('home.hero.subtitle', t('homeHeroSub')))} cta={t('bookConsult')} />
     </>
   );
 }
