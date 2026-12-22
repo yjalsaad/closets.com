@@ -6,7 +6,8 @@
 // Staff add products in Bonsai: Inventory -> new item -> type Product -> E-shop category, price, photos, active.
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useI18n, toast, prefersReducedMotionNow } from '../App';
+import { useI18n, toast, prefersReducedMotionNow, SUPA_URL, SUPA_KEY } from '../App';
+import { aiFetch } from '../privacy/ai';
 import { formatBHD } from '../i18n/format';
 import '../design/eshop.css';
 
@@ -45,7 +46,47 @@ const S = {
   also: ['Also in this room', 'أيضًا في هذه الغرفة'], size: ['Materials', 'الخامات'], lead: ['Lead time', 'مدة التجهيز'],
   prev: ['Previous', 'السابق'], next: ['Next', 'التالي'], pieces: ['pieces', 'قطعة'], rooms: ['Rooms', 'الغرف'], photo: ['Photo', 'صورة'],
   shop: ['Shop', 'تسوّق'],
+  tryH: ['See it in your room', 'شاهدها في غرفتك'], tryP: ['Add a photo of your room and we place this piece in it. A preview, not a measured drawing.', 'أضف صورة لغرفتك ونضع هذه القطعة فيها. معاينة وليست رسمًا بالمقاييس.'],
+  tryAdd: ['Add a room photo', 'أضف صورة الغرفة'], tryBusy: ['Placing it in your room…', 'نضعها في غرفتك…'], tryAgain: ['Try another photo', 'جرّب صورة أخرى'],
+  tryFail: ['Could not place it. Try a brighter, wider photo.', 'تعذّر وضعها. جرّب صورة أوضح وأوسع.'], tryOff: ['This preview is not switched on yet.', 'هذه المعاينة غير مفعّلة بعد.'],
+  tryNet: ['Network error. Please try again.', 'خطأ في الاتصال. حاول مرة أخرى.'], before: ['Your room', 'غرفتك'], after: ['With this piece', 'مع هذه القطعة'],
+  redesign: ['Redesign my whole room', 'أعد تصميم غرفتي بالكامل'],
 };
+const PRODUCT_IMG_RE = /^https:\/\/(www\.)?the-closets\.com\/eshop\/products\/[a-z0-9-]+\.webp$/;
+const shrink = file => new Promise((res, rej) => { const rd = new FileReader(); rd.onerror = rej; rd.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const m = 1024; let { width: w, height: h } = im; if (w > h && w > m) { h = Math.round(h * m / w); w = m; } else if (h > m) { w = Math.round(w * m / h); h = m; } const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); const u = c.toDataURL('image/jpeg', 0.72); res({ dataUrl: u, base64: u.split(',')[1] }); }; im.src = rd.result; }; rd.readAsDataURL(file); });
+
+function TryInRoom({ product, L }) {
+  const [room, setRoom] = useState(null);
+  const [out, setOut] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const pick = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    setMsg(''); setOut(null); setBusy(true);
+    try {
+      const img = await shrink(f); setRoom(img.dataUrl);
+      const r = await aiFetch(SUPA_URL + '/functions/v1/ai_room_place', { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ image_base64: img.base64, product_url: product.image_url, name: product.name }) });
+      const d = await r.json().catch(() => ({}));
+      if (d && d.ok && d.url) setOut(d.url); else setMsg(d && d.error === 'Render not configured' ? S.tryOff[L] : S.tryFail[L]);
+    } catch (err) { setMsg(S.tryNet[L]); } finally { setBusy(false); }
+  };
+  return (
+    <div className="es-try">
+      <h2 className="es-h3">{S.tryH[L]}</h2>
+      <p className="es-lede">{S.tryP[L]}</p>
+      <label className={'es-btn es-btn--ghost' + (busy ? ' is-busy' : '')}>
+        <input type="file" accept="image/*" hidden disabled={busy} onChange={pick} />
+        {busy ? S.tryBusy[L] : out || room ? S.tryAgain[L] : S.tryAdd[L]}
+      </label>
+      {msg ? <p className="es-try__msg" role="status">{msg}</p> : null}
+      {room ? (
+        <div className="es-try__pair">
+          <figure><img src={room} alt="" /><figcaption>{S.before[L]}</figcaption></figure>
+          {out ? <figure><img src={out} alt={product.name} /><figcaption>{S.after[L]}</figcaption></figure> : null}
+        </div>) : null}
+    </div>
+  );
+}
 
 const imgsOf = p => {
   const g = Array.isArray(p.gallery) ? p.gallery.map(x => (typeof x === 'string' ? x : x && x.url)).filter(Boolean) : [];
@@ -234,6 +275,8 @@ export function EShopPage({ products, setPage, addToCart }) {
                       : out ? <span className="es-out">{S.out[L]}</span> : null}
                     <button type="button" className="es-btn es-btn--ghost" onClick={() => setPage('showrooms')}>{priced && !out ? S.showrooms[L] : S.ask[L]}</button>
                   </div>
+                  {PRODUCT_IMG_RE.test(String(product.image_url || '')) && <TryInRoom product={product} L={L} />}
+                  <button type="button" className="es-link" onClick={() => setPage('ai')}>{S.redesign[L]} →</button>
                   {(product.materials || product.lead_time) && (
                     <dl className="es-spec">
                       {product.materials ? <div><dt>{S.size[L]}</dt><dd>{product.materials}</dd></div> : null}
