@@ -105,10 +105,11 @@ const HERO = {
   kitchen: ['/home/kitchen.webp', 'clay', 'fribourg-oak-13840-tx04'], wardrobe: ['/home/walkin.webp', 'sage', 'kaiser-walnut-102019-tx04'], tv: ['/home/tv.webp', 'straw', 'agostino-oak-13833-tx04'],
   door: ['/home/doors.webp', 'mist', 'agostino-oak-13833-tx04'], office: ['/home/office.webp', 'plain', 'celestine-oak-32374-tx04'],
 };
+// the /layouts/ pictures are brochure sheets with printed words: right for the layout picker, never for a full-height hero
 /** the hero of a room page: two doors slide apart and the room is behind them */
 export function RoomHero({ room, img, title, sub, children }) {
   const [pic, wall, board] = HERO[room];
-  const src = !stock(img) && !/cloudfront/.test(img || '') ? img : pic;
+  const src = !stock(img) && !/cloudfront|\/layouts\//.test(img || '') ? img : pic;
   return (
     <section className="rh" style={{ '--wall': `var(--c-wall-${wall})`, '--board': `url(/yas-bloom/collections/collection-2023-2025/${board}-thumb.webp)` }}>
       <div className="container rh__copy"><h1>{headline(title)}</h1><p>{plain(sub)}</p><div className="rh__acts">{children}</div></div>
