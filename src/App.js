@@ -30,6 +30,7 @@ import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-
 import WallFitter from './home/WallFitter';
 import { plain } from './design/words';
 import { watchReveal } from './design/reveal';
+import { withPicture, withProjectPictures } from './content/pictures';
 import { OpenScene, RoomDoors, FilmSteps, Boards, ShopStrip, RoomCta } from './home/HomeScenes';
 import { useIkhLanding, BusinessBand, CampaignPill } from './campaign/HomeCampaign'; // [IKHTARHA 2026-11-09] home page campaign + business sections
 import lazyPage from './lazyPage';
@@ -3132,7 +3133,7 @@ function HomePage({ user, products, testimonials, banners, siteLogo, setPage, ad
       <SectionBoundary name="home:discover" silent><Discover /></SectionBoundary>
 
       <SectionBoundary name="home:projects" silent>
-        <ProjectStrip ar={ar} t={t} load={() => api('website_projects?active=eq.true&order=sort_order.asc').then(d => (Array.isArray(d) ? sanitizeProjects(d) : d))} onAll={() => setPage('projects')} />{/* [GLASS 2026-11-14] */}
+        <ProjectStrip ar={ar} t={t} load={() => api('website_projects?active=eq.true&order=sort_order.asc').then(d => (Array.isArray(d) ? withProjectPictures(sanitizeProjects(d)).filter(p => !p.sample) : d))} onAll={() => setPage('projects')} />{/* [GLASS 2026-11-14] */}
       </SectionBoundary>
 
       {/* Clients — only real testimonials */}
@@ -3728,7 +3729,7 @@ function AppInner() {
   const [siteLogo, setSiteLogo] = useState(null);
   const [banners, setBanners] = useState([]);
   useEffect(() => {
-    api('website_products_public?active=eq.true&order=sort_order.asc') /* [WEB-PUBLIC 2026-12-19] public view: price + in-stock flag, visitors can read it */.then(d => { if (Array.isArray(d)) setProducts(sanitizeProducts(d)); }).catch(()=>{});   // [RESILIENCE] coerce at the boundary
+    api('website_products_public?active=eq.true&order=sort_order.asc') /* [WEB-PUBLIC 2026-12-19] public view: price + in-stock flag, visitors can read it */.then(d => { if (Array.isArray(d)) setProducts(sanitizeProducts(d).map(withPicture)); }).catch(()=>{});   // [RESILIENCE] coerce at the boundary
     api('website_testimonials?active=eq.true&order=sort_order.asc').then(d => { if (Array.isArray(d)) setTestimonials(sanitizeTestimonials(d)); }).catch(()=>{});
     api('website_configurator_settings?id=eq.main-config&select=config').then(d => {
       const cfg = d?.[0]?.config; if (cfg && typeof cfg.site_logo_url === 'string' && cfg.site_logo_url) setSiteLogo(cfg.site_logo_url);

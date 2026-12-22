@@ -1,10 +1,10 @@
 /* The Closets app: service worker. Plain file, no build step.
- *   pages        network first (always the newest page), then the copy kept on the phone, then /offline.html
+ *   pages        network first (always the newest page: asks the server even if the browser kept an old copy for a year), then the copy kept on the phone, then /offline.html
  *   /static/*    kept on the phone (file names change with every release)
  *   pictures     shown from the phone, refreshed in the background
  *   shop data    network first: public product / site content only, so the shop opens without a connection
  * Never touched: anything that is not GET, accounts, orders, chat, video, 3D files, other websites. */
-const V = 'tc-1';
+const V = 'tc-2';
 const PAGES = V + '-pages', STATIC = V + '-static', IMG = V + '-img', DATA = V + '-data';
 const LIMIT = { [PAGES]: 40, [STATIC]: 140, [IMG]: 160, [DATA]: 12 };
 const DATA_HOST = 'api-new.the-closets.com';
@@ -28,7 +28,7 @@ const pageKey = url => url.origin + url.pathname;   // ?p= ?room= ... are the sa
 async function page(e, url) {
   const ctl = new AbortController(); const kept = await caches.match(pageKey(url));
   const t = kept ? setTimeout(() => ctl.abort(), 6000) : 0;   // very slow network: use the kept page
-  try { const res = await fetch(e.request, { signal: ctl.signal }); clearTimeout(t); if (res.ok && res.type === 'basic') e.waitUntil(keep(PAGES, pageKey(url), res.clone())); return res; }
+  try { const res = await fetch(e.request, { signal: ctl.signal, cache: 'no-cache' }); clearTimeout(t); if (res.ok && res.type === 'basic') e.waitUntil(keep(PAGES, pageKey(url), res.clone())); return res; }
   catch (err) { clearTimeout(t); return kept || (await caches.match('/offline.html')) || Response.error(); }
 }
 async function cacheFirst(e) {

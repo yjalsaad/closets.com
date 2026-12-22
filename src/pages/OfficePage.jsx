@@ -1,6 +1,7 @@
 // Route chunk "OfficePage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: OfficePage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { sampleLabel } from '../content/pictures';
 import { forShow } from '../shop/shopData';
 import { RoomHero, RoomCta } from '../home/HomeScenes';
 import { useState } from 'react';
@@ -97,7 +98,7 @@ function OfficePage({ setPage, products }) {
           <div className="reveal reveal-stagger" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))', gap:18 }}>
             {officeProducts.slice(0, 8).map(p=>(
               <button key={p.id} type="button" className="lift" onClick={()=>setPage('product-'+p.id)} style={{ textAlign:'left', background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-xl)', overflow:'hidden', cursor:'pointer', padding:0, boxShadow:'var(--shadow)' }}>
-                <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
+                <div style={{ position:'relative', height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }}>{p.sample && <span className="sample-tag">{sampleLabel(lang==='ar')}</span>}</div>
                 <div style={{ padding:'14px 16px' }}>
                   <div style={{ fontSize:16, fontWeight:600, color:'var(--ink)' }}>{p.name}</div>
                   <div style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>{Number(p.price) > 0 ? (lang==='ar' ? 'ابتداءً من ' : 'From ') + fmt(p.price) : (lang==='ar' ? 'السعر عند الطلب' : 'Price on request')}</div>

@@ -2,6 +2,7 @@
 // Loaded on demand by: ProductsPage, ProductDetailPage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
 import { Barcode128 } from '../barcode128';
+import { sampleLabel } from '../content/pictures';
 import { whatsappFor } from '../shop/shopData';
 import { HOME_IMG, Photo, fmt, toast, trCat, useI18n } from '../App';
 
@@ -11,6 +12,7 @@ function ProductCard({ product: p, setPage, addToCart, setConfigProduct }) {
     <div className="rv lift" onClick={() => setPage('product-' + p.id)} style={{ cursor: 'pointer', background: 'var(--c-surface)', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--line)' }}>
       <div className="tile-zoom zoomwrap" style={{ position: 'relative', aspectRatio: '4/5' }}>
         <Photo src={p.image_url || HOME_IMG.wardrobe} alt={p.name} imgClass="tz" style={{ position: 'absolute', inset: 0 }} />
+        {p.sample && <span className="sample-tag">{sampleLabel(lang === 'ar')}</span>}
         {p.badge && <span style={{ position: 'absolute', top: 12, left: 12, background: 'var(--clay)', color: '#fff', padding: '4px 11px', borderRadius: 'var(--radius-pill)', fontSize: 11, fontWeight: 600, letterSpacing: '.02em' }}>{p.badge === 'Featured' ? t('cardFeatured') : p.badge}</span>}
       </div>
       <div style={{ padding: '16px' }}>
