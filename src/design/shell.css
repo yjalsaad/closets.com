@@ -141,3 +141,27 @@ html[lang="ar"] .footer__legal { font-size: var(--fs-sm); }
 .nl__row { display: flex; gap: var(--space-2); }
 .nl__row .inp { min-width: 0; }
 .nl-done { margin-top: var(--space-6); font-size: var(--fs-sm); color: var(--c-text-2); }
+
+/* ---------- floating header: three capsules (owner decision 2026-12-22, option C) ----------
+   Brand, menu and actions float as separate glass capsules. The header keeps its --nav-h band so page offsets are unchanged. */
+.site-header { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; pointer-events: none; }
+.site-header[data-scrolled="true"] { background: none; }
+.site-header__bar { height: var(--nav-h); align-items: center; gap: var(--space-3); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.site-header__bar > .brand, .site-header__bar > .nav-desk, .site-header__bar > .nav-actions {
+  pointer-events: auto; min-height: 52px; padding-inline: var(--space-3); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-canvas) 80%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
+  border: 1px solid var(--c-line); box-shadow: var(--shadow-1); transition: box-shadow var(--dur-base), background-color var(--dur-base); }
+.site-header[data-scrolled="true"] .site-header__bar > * { background: color-mix(in srgb, var(--c-canvas) 90%, transparent); box-shadow: var(--shadow-2); }
+.site-header__bar > .brand { padding-inline: var(--space-4); }
+.site-header__bar > .nav-desk { margin-inline: auto; padding-inline: var(--space-2); }
+.site-header__bar > .nav-actions { margin-inline-start: 0; padding-inline: var(--space-2); gap: var(--space-1); }
+@media (max-width: 1079px) { .site-header__bar > .nav-actions { margin-inline-start: auto; } }
+.nav-link { border-radius: var(--radius-pill); }
+.nav-link::after { display: none; }
+.nav-link:hover, .nav-link[aria-expanded="true"], .nav-link[aria-current="page"] { background: var(--c-sunken); }
+.nav-iconbtn { border-radius: var(--radius-pill); }
+.nav-iconbtn:hover { background: var(--c-sunken); }
+.nav-cta { border-radius: var(--radius-pill); }
+/* the mega panel becomes a floating card under the capsules */
+.mega { inset-inline: var(--gutter); top: calc(var(--nav-h) + var(--space-1)); max-width: calc(var(--container) + var(--gutter) * 2); margin-inline: auto; border: 1px solid var(--c-line); border-radius: var(--radius-xl); }
+@media (prefers-reduced-motion: reduce) { .site-header__bar > * { transition: none; } }
