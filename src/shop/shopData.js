@@ -32,6 +32,8 @@ export const KINDS = [
   { id: 'table',    re: /table|buffet|sideboard|console/i,      n: ['Tables', 'طاولات'],           h: .5 },
 ];
 const OTHER = { id: 'other', n: ['More', 'المزيد'], h: .6 };
+/* The hub's catalogue also holds hundreds of factory parts (base units, panels). They have no category; a piece for customers has one. */
+export const forShow = p => !!(p && String(p.category || '').trim());
 export const kindOf = p => KINDS.find(k => k.re.test(String((p && p.name) || ''))) || OTHER;
 export const kindById = id => KINDS.find(k => k.id === id) || (id === 'other' ? OTHER : null);
 

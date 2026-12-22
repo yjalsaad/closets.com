@@ -1,6 +1,7 @@
 // Route chunk "OfficePage" — split out of App.js for route-level code splitting (perf).
 // Loaded on demand by: OfficePage.
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
+import { forShow } from '../shop/shopData';
 import { RoomHero, RoomCta } from '../home/HomeScenes';
 import { useState } from 'react';
 import { HERO_IMG, cms, fmt, useI18n, useMobile } from '../App';
@@ -14,7 +15,7 @@ function OfficePage({ setPage, products }) {
   const [faq, setFaq] = useState(-1);
   const { map: dbLayouts } = useLayouts('office');
   const officeLayouts = OFFICE_LAYOUTS.map(l => mergeLayout(l, dbLayouts));
-  const officeProducts = (products||[]).filter(p =>
+  const officeProducts = (products||[]).filter(forShow).filter(p =>
     /office|study|desk|workspace|home\s*office/i.test(p.category||'') ||
     /office|study|desk/i.test(p.name||''));
   const heroImg = (dbLayouts['l-shaped'] && dbLayouts['l-shaped'].hero_url) || HERO_IMG.office;
@@ -94,7 +95,7 @@ function OfficePage({ setPage, products }) {
           <div className="eyebrow" style={{ marginBottom:10 }}>{t('sw2StartingPoints')}</div>
           <h2 className="display" style={{ fontSize: mobile?26:38, color:'var(--ink)', margin:'0 0 22px' }}>{t('sw2OfPopular')}</h2>
           <div className="reveal reveal-stagger" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))', gap:18 }}>
-            {officeProducts.map(p=>(
+            {officeProducts.slice(0, 8).map(p=>(
               <button key={p.id} type="button" className="lift" onClick={()=>setPage('product-'+p.id)} style={{ textAlign:'left', background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-xl)', overflow:'hidden', cursor:'pointer', padding:0, boxShadow:'var(--shadow)' }}>
                 <div style={{ height:160, background: p.image_url?`url('${p.image_url}') center/cover`:'linear-gradient(135deg,#FFF1E8,#F5F5F7)' }} />
                 <div style={{ padding:'14px 16px' }}>
