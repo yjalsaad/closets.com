@@ -54,6 +54,13 @@ outbound.push(`        <rule name="pages are always checked ${++n}">
           <conditions><add input="{RESPONSE_CONTENT_TYPE}" pattern="^text/html" /></conditions>
           <action type="Rewrite" value="no-cache" />
         </rule>`);
+// "Not found" must never be kept: a visitor who opened a page while a release was uploading had the missing code file remembered
+// as missing for a year (2026-12-22), and saw a page without its styles until the browser's data was cleared.
+outbound.push(`        <rule name="not found is never kept ${++n}">
+          <match serverVariable="RESPONSE_Cache_Control" pattern=".*" />
+          <conditions><add input="{RESPONSE_STATUS}" pattern="^404" /></conditions>
+          <action type="Rewrite" value="no-store" />
+        </rule>`);
 
 const mime = { webp: 'image/webp', woff2: 'font/woff2', hdr: 'application/octet-stream', vtt: 'text/vtt', json: 'application/json', mp4: 'video/mp4', glb: 'model/gltf-binary', wasm: 'application/wasm', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', txt: 'text/plain; charset=utf-8' };
 

@@ -4,7 +4,7 @@
  *   pictures     shown from the phone, refreshed in the background
  *   shop data    network first: public product / site content only, so the shop opens without a connection
  * Never touched: anything that is not GET, accounts, orders, chat, video, 3D files, other websites. */
-const V = 'tc-2';
+const V = 'tc-3';
 const PAGES = V + '-pages', STATIC = V + '-static', IMG = V + '-img', DATA = V + '-data';
 const LIMIT = { [PAGES]: 40, [STATIC]: 140, [IMG]: 160, [DATA]: 12 };
 const DATA_HOST = 'api-new.the-closets.com';
@@ -33,7 +33,9 @@ async function page(e, url) {
 }
 async function cacheFirst(e) {
   const hit = await caches.match(e.request); if (hit) return hit;
-  const res = await fetch(e.request); e.waitUntil(keep(STATIC, e.request, res.clone())); return res;
+  let res = await fetch(e.request);
+  if (!res.ok) res = await fetch(e.request.url, { cache: 'reload' });   // the browser may have remembered "not found" from the minute a release was uploading
+  e.waitUntil(keep(STATIC, e.request, res.clone())); return res;
 }
 async function refresh(e) {
   const hit = await caches.match(e.request);

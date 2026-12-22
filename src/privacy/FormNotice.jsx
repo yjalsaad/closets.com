@@ -6,7 +6,7 @@ import { tr, curLang } from './strings';
 export default function FormNotice({ kind = 'request', lang: langProp, style }) {
   const lang = langProp || curLang();
   const inRouter = useInRouterContext();
-  const key = kind === 'order' ? 'formNoteOrder' : kind === 'newsletter' ? 'formNoteNews' : 'formNote';
+  const key = kind === 'order' ? 'formNoteOrder' : kind === 'account' ? 'formNoteAccount' : kind === 'newsletter' ? 'formNoteNews' : 'formNote';
   const label = tr('formNoteLink', lang);
   return (
     <p className="form-note" data-testid="form-notice" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={style}>
