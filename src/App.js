@@ -21,7 +21,8 @@ import Field, { Honeypot } from './forms/Field';
 import { validateForm, msg as vmsg, isBot } from './forms/validate';
 import { useSubmit } from './forms/useSubmit';
 import * as acct from './account/api'; // [IDENTITY] every account / loyalty / order RPC lives here
-import { computeTotal } from './checkout/checkout';
+import CartDrawer from './shop/CartDrawer';
+import { saveCart, loadCart } from './shop/cartStore';
 import GlassLayer from './glass/GlassLayer'; // [GLASS 2026-11-14] the site-wide glass layer (one switch: GLASS_ON)
 import GlassStat from './glass/GlassStat'; // [GLASS 2026-11-14] the figures
 import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-projects strip on the home page
@@ -2932,68 +2933,8 @@ function Hero({ setPage, banners }) {
 function prefersReducedMotionNow() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 
 /* ── CART DRAWER ── */
-function CartDrawer({ cart, setCart, open, setOpen, setPage }) {
-  const total = computeTotal(cart);
-  const mobile = useMobile();
-  const { t, lang } = useI18n();
-  const panelRef = useRef(null);
-  useDialog(panelRef, { open, onClose: () => setOpen(false) });   // [A11Y] real modal: focus trap, Esc, focus return, scroll lock
-  return (
-    <>
-      <div aria-hidden="true" onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 1000, opacity: open ? 1 : 0, pointerEvents: open ? 'all' : 'none', transition: 'opacity .3s', backdropFilter: 'blur(4px)' }} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="cart-title" tabIndex={-1} inert={!open} aria-hidden={!open} style={mobile ? { outline: 'none', position: 'fixed', left: 0, right: 0, bottom: 0, background: 'var(--c-surface)', zIndex: 1001, transform: open ? 'translateY(0)' : 'translateY(100%)', transition: 'transform .4s cubic-bezier(.25,.46,.45,.94)', display: 'flex', flexDirection: 'column', maxHeight: '90svh', borderRadius: '24px 24px 0 0', paddingBottom: 'env(safe-area-inset-bottom)' }
-        : { outline: 'none', position: 'fixed', right: 0, top: 0, bottom: 0, width: 400, background: 'var(--c-surface)', zIndex: 1001, transform: open ? 'translateX(0)' : 'translateX(100%)', transition: 'transform .35s cubic-bezier(.25,.46,.45,.94)', display: 'flex', flexDirection: 'column' }}>
-        {mobile && <div style={{ width: 36, height: 4, background: 'var(--shop-line)', borderRadius: 'var(--radius-xs)', margin: '12px auto 0' }} />}
-        <div style={{ padding: mobile ? '16px 20px' : '22px 26px', borderBottom: '1px solid var(--shop-fill)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div id="cart-title" role="heading" aria-level={2} style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-.02em' }}>{t('cart')} {cart.length > 0 && <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--shop-muted)' }}>({cart.length})</span>}</div>
-          <button type="button" aria-label={t('closeCart')} className="hit44" onClick={() => setOpen(false)} style={{ background: 'var(--shop-fill)', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', color: 'var(--shop-muted)', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: mobile ? '16px 20px' : '20px 26px', WebkitOverflowScrolling: 'touch' }}>
-          {cart.length === 0
-            ? <div style={{ textAlign: 'center', padding: '48px 0' }}>
-                <Icon name="cart" style={{ width: 40, height: 40, color: 'var(--c-metal-text)', marginBottom: 12 }} />
-                <div style={{ fontSize: 15, color: 'var(--shop-muted)', marginBottom: 18 }}>{t('sw3CartEmpty')}</div>
-                {/* Same trap as Checkout: setOpen(false) runs navigate(-1), which would
-                    cancel the navigation. Navigating away closes the drawer by itself. */}
-                <button type="button" className="btn-line" onClick={() => setPage('products')}>{t('browseCollection')}</button>
-              </div>
-            : cart.map((item, idx) => (
-                <div key={idx} style={{ display: 'flex', gap: 14, marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid var(--shop-fill)' }}>
-                  <div style={{ width: 64, height: 64, borderRadius: 'var(--radius-md)', background: 'var(--shop-fill)', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {item.image_url ? <img src={item.image_url} alt={safeStr(item.name || item.product_name, 'Cart item')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 22, opacity: .3 }}>◻</span>}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--shop-ink)', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{safeStr(item.name)}</div>
-                    <div style={{ fontSize: 12, color: 'var(--shop-muted)', marginBottom: 4 }}>{safeStr(item.category)}</div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--shop-ink)' }}>{fmt(item.price)}</div>
-                  </div>
-                  <button type="button" aria-label={(lang === 'ar' ? 'إزالة ' : 'Remove ') + safeStr(item.name, 'item')} className="hit44" onClick={() => setCart(c => c.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--shop-muted)', padding: '4px', alignSelf: 'flex-start', fontSize: 16 }}>✕</button>
-                </div>
-              ))
-          }
-        </div>
-        {cart.length > 0 && (
-          <div style={{ padding: mobile ? '16px 20px 24px' : '18px 26px', borderTop: '1px solid var(--shop-fill)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-              <span style={{ fontSize: 16, color: 'var(--shop-ink-2)' }}>{t('total')}</span>
-              <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--shop-ink)' }}>{fmt(total)}</span>
-            </div>
-            {/* Do NOT call setOpen(false) here.
-                The cart drawer is backed by a history entry (?cart=1), so closing it
-                runs navigate(-1) — a real history back. Calling it alongside
-                setPage('checkout') pushed /checkout and then immediately went back,
-                landing the customer on the shop again. The Checkout button appeared dead.
-
-                Navigating away closes the cart on its own: cartOpen is derived from
-                ?cart=1, and that param is gone the moment we leave the page. */}
-            <button type="button" className="btn" style={{ width: '100%', borderRadius: 'var(--radius-lg)' }} onClick={() => setPage('checkout')}>Checkout</button>
-            <div style={{ fontSize: 12, color: 'var(--shop-muted)', textAlign: 'center', marginTop: 10 }}>{t('sw3FreeDelivery')}</div>
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
+/* the drawer itself: src/shop/CartDrawer.jsx */
+function CartHost(props) { const { t, lang } = useI18n(); return <CartDrawer {...props} t={t} lang={lang} />; }
 
 function Row({ k, v, sub }) {
   return (
@@ -3887,11 +3828,13 @@ function AppInner() {
   const setCartOpen = useCallback((open) => {
     if (open) {
       if (new URLSearchParams(location.search).get('cart') === '1') return;
-      navigate({ pathname: barePath === '/cart' ? withLang('/', lang) : location.pathname, search: '?cart=1' });
+      const sp = new URLSearchParams(location.search); sp.set('cart', '1');   // keep ?p= / ?room= / filters: the shop page stays where it is behind the drawer
+      navigate({ pathname: barePath === '/cart' ? withLang('/', lang) : location.pathname, search: '?' + sp.toString() });
     } else if (typeof window !== 'undefined' && window.history.length > 1) {
       navigate(-1);   // pop the ?cart=1 entry — same as pressing Back
     } else {
-      navigate({ pathname: barePath === '/cart' ? withLang('/', lang) : location.pathname, search: '' }, { replace: true });
+      const sp = new URLSearchParams(location.search); sp.delete('cart');
+      navigate({ pathname: barePath === '/cart' ? withLang('/', lang) : location.pathname, search: sp.toString() ? '?' + sp.toString() : '' }, { replace: true });
     }
   }, [navigate, location.pathname, location.search, barePath, lang]);
   const [configProduct, setConfigProduct] = useState(null);
@@ -3914,6 +3857,10 @@ function AppInner() {
     }).catch(()=>{});
   }, []);
   const addToCart = item => setCart(c => [...c, item]);
+  // the cart survives a refresh: ids only, re-read against the live products
+  const cartReady = useRef(false);
+  useEffect(() => { if (cartReady.current || !products.length) return; cartReady.current = true; const kept = loadCart(products); if (kept.length) setCart(c => [...kept, ...c]); }, [products]);
+  useEffect(() => { if (cartReady.current) saveCart(cart, products); }, [cart, products]);
   const openAuth = (mode = 'login', prefill) => { setAuthMode(mode); setAuthPrefill(prefill && typeof prefill==='object' ? prefill : null); setAuthOpen(true); };
   const productId = page.startsWith('product-') ? page.replace('product-','') : null;
 
@@ -3983,7 +3930,7 @@ function AppInner() {
       </main>
       {!['portal','checkout','planner'].includes(page) && <SiteFooter setPage={setPage} siteLogo={siteLogo} />}
       {!['kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','planner'].includes(page) && <ChatWidget setPage={setPage} />}
-      <CartDrawer cart={cart} setCart={setCart} open={cartOpen} setOpen={setCartOpen} setPage={setPage} />
+      <CartHost cart={cart} setCart={setCart} open={cartOpen} setOpen={setCartOpen} setPage={setPage} />
       {authOpen && <AuthModal mode={authMode} setMode={setAuthMode} setUser={setUser} prefill={authPrefill} onClose={()=>{ setAuthOpen(false); setAuthPrefill(null); }} />}
       <CookieConsent />
       <Toasts />

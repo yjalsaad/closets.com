@@ -111,6 +111,8 @@
   --c-ok: #1b6b4a; --c-warn: #8a5a0b; --c-err: #b3261e; --c-info: #1f5f99;
   --c-scrim: rgba(24,18,12,.55);
   --shadow-color: 31, 25, 19;
+  /* e-shop: painted showroom walls (furniture stands on them; ink text on every wall >= 7:1) */
+  --c-wall-clay: #dfc6b1; --c-wall-sage: #c9d1bd; --c-wall-mist: #cbd3d8; --c-wall-straw: #e6d6ae; --c-wall-plain: #e9e6e0; --c-shop: #ffffff;
   --theme-color: #f5f1ea;
 }
 
@@ -124,6 +126,7 @@
   --c-ok: #1b6b4a; --c-warn: #8a5a0b; --c-err: #b3261e; --c-info: #1f5f99;
   --c-scrim: rgba(10,30,26,.55);
   --shadow-color: 18, 48, 43;
+  --c-wall-clay: #e6c8b6; --c-wall-sage: #c4d3c8; --c-wall-mist: #c8d6da; --c-wall-straw: #e5dab8; --c-wall-plain: #e2e9e6; --c-shop: #ffffff;
   --theme-color: #f1f5f4;
 }
 
