@@ -5,6 +5,7 @@
  * The rows are the same ones the Projects page reads (website_projects); they are handed in through `load`, so this file knows nothing
  * about the database. Nothing is made up here: a project without a picture is left out, a picture that fails to load is dropped, and
  * when there is nothing to show (no rows, or the request failed) the whole section renders nothing at all.
+ * A project whose picture is a stock photo is left out too: this strip says "finished work".
  * Colours are the site's tokens; motion stops for reduced-motion visitors. */
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -24,7 +25,7 @@ export default function ProjectStrip({ load, ar = false, t = null, onAll, testid
   useEffect(() => {
     let live = true;
     if (typeof load !== 'function') return undefined;
-    Promise.resolve().then(load).then((d) => { if (live && Array.isArray(d)) setRows(d); }).catch(() => {});
+    Promise.resolve().then(load).then((d) => { if (live && Array.isArray(d)) setRows(d.filter((p) => !/unsplash|pexels/.test(picOf(p)))); }).catch(() => {});
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
