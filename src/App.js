@@ -29,6 +29,8 @@ import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-
 import ShowroomTour from './home/ShowroomTour'; // [HOME 2026-11-09] scroll-driven showroom walk-through
 import { useIkhLanding, BusinessBand, CampaignPill } from './campaign/HomeCampaign'; // [IKHTARHA 2026-11-09] home page campaign + business sections
 import lazyPage from './lazyPage';
+import InstallCard, { InstallRow } from './pwa/InstallApp';
+import { setManifestLang } from './pwa/pwa';
 import { ensureBrandFonts } from './fonts';
 import { hydration } from './hydration';
 import { Icon } from './design/Icon';
@@ -2803,6 +2805,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
             <Link to="/showrooms" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Showrooms')}</Link>
             <Link to="/offers" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Offers')}</Link>
             <Link to="/campaign" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] */}
+            <InstallRow lang={lang} />
           </div>
           <div className="drawer__foot">
             <Link to="/booking" className="btn-clay" onClick={()=>setMenuOpen(false)}>{tr('bookConsult')}</Link>
@@ -2820,7 +2823,8 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
       <nav className="dock" aria-label={lang==='ar' ? 'التنقل السريع' : 'Quick navigation'} data-testid="dock">
         {/* [2026-11-21 owner decision] the app-style tab bar of the previous site is back on phones: Home / Gallery / Design / Services / Menu */}
         <Link to="/" className="dock__tab" aria-current={page==='home' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="home" size={22} /><span>{lang==='ar' ? 'الرئيسية' : 'Home'}</span></Link>
-        <Link to={pageToPath('products')} className="dock__tab" aria-current={page==='products' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="image" size={22} /><span>{lang==='ar' ? 'المعرض' : 'Gallery'}</span></Link>
+        {/* [2026-12-22] Shop takes the Gallery tab (the gallery is in the menu, under More) */}
+        <Link to={withLang('/e-shop', lang)} className="dock__tab" aria-current={page==='e-shop' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="bag" size={22} /><span>{lang==='ar' ? 'المتجر' : 'Shop'}</span></Link>
         <Link to={pageToPath('planner')} className="dock__tab dock__tab--main" aria-current={page==='planner' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><i aria-hidden="true"><Icon name="ruler" size={24} /></i><span>{lang==='ar' ? 'صمّم' : 'Design'}</span></Link>
         <Link to={pageToPath('services')} className="dock__tab" aria-current={page==='services' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="tools" size={22} /><span>{lang==='ar' ? 'الخدمات' : 'Services'}</span></Link>
         <button type="button" className="dock__tab" onClick={()=>setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen}><Icon name="menu" size={22} /><span>{lang==='ar' ? 'القائمة' : 'Menu'}</span></button>
@@ -3820,6 +3824,7 @@ function AppInner() {
     }, 80);
     return () => { clearTimeout(t); if (io) io.disconnect(); };
   }, [page]);
+  useEffect(() => { setManifestLang(lang); }, [lang]);
   const [products, setProducts] = useState([]);
   const [testimonials, setTestimonials] = useState([]);
   const [cart, setCart] = useState([]);
@@ -3930,6 +3935,7 @@ function AppInner() {
       </main>
       {!['portal','checkout','planner'].includes(page) && <SiteFooter setPage={setPage} siteLogo={siteLogo} />}
       {!['kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','planner'].includes(page) && <ChatWidget setPage={setPage} />}
+      <InstallCard lang={lang} page={page} />
       <CartHost cart={cart} setCart={setCart} open={cartOpen} setOpen={setCartOpen} setPage={setPage} />
       {authOpen && <AuthModal mode={authMode} setMode={setAuthMode} setUser={setUser} prefill={authPrefill} onClose={()=>{ setAuthOpen(false); setAuthPrefill(null); }} />}
       <CookieConsent />
