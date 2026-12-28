@@ -37,6 +37,9 @@ const PAGES = [
   { page: 'e-shop', path: '/e-shop', index: true, group: 'explore', label: { en: 'E-shop', ar: 'المتجر' },
     meta: { en: ['E-shop — The Closets Co.', 'Walk through our showroom room by room and shop furniture for every room of your home. Delivered in Bahrain.'],
             ar: ['المتجر — ذا كلوزتس', 'تجوّل في معرضنا غرفة بغرفة وتسوّق أثاث كل غرف منزلك. توصيل داخل البحرين.'] } },
+  { page: 'bloom-eshop', path: '/bloom-eshop', index: true, group: 'explore', label: { en: 'Bloom eshop', ar: 'متجر بلوم' },
+    meta: { en: ['Bloom eshop — The Closets Co.', 'Design wardrobes, bookcases, TV stands and drawers in 3D at your own size, see the price as you go and get a quotation. Made in Bahrain.'],
+            ar: ['متجر بلوم — ذا كلوزتس', 'صمّم خزائن الملابس والمكتبات وطاولات التلفزيون والأدراج بمقاسك وبالأبعاد الثلاثية، وشاهد السعر واحصل على عرض سعر. صناعة بحرينية.'] } },
   { page: 'offers', path: '/offers', index: true, group: 'explore', label: { en: 'Offers', ar: 'العروض' },
     meta: { en: ['Offers — The Closets Co.', 'Current offers on bespoke kitchens, wardrobes and storage. Book a free design consultation.'],
             ar: ['العروض — ذا كلوزتس', 'عروضنا الحالية على المطابخ والخزائن وحلول التخزين. احجز استشارة تصميم مجانية.'] } },
@@ -84,6 +87,7 @@ const PAGES = [
             ar: ['وظائف — ذا كلوزتس', 'انضم إلى فريق يبني مساحات جميلة وباقية. تعرّف على الوظائف المتاحة لدى ذا كلوزتس في البحرين.'] } },
 
   // ---- noindex: interactive / account / transactional pages (no SEO value, thin or login-gated) ----
+  { page: 'bloom-design', path: '/bloom-eshop/design', index: false, meta: { en: ['Design your piece — Bloom eshop', 'Set the size, layout and finish in 3D.'], ar: ['صمّم قطعتك — متجر بلوم', 'حدّد المقاس والتقسيم والتشطيب بالأبعاد الثلاثية.'] } },
   { page: 'planner', path: '/design-studio', index: false, meta: { en: ['Design Studio — The Closets Co.', 'Plan your room in 3D and get a live price estimate, then book a designer to make it real.'],
       ar: ['استوديو التصميم — ذا كلوزتس', 'صمّم غرفتك ثلاثية الأبعاد واحصل على تقدير سعر فوري، ثم احجز مصمّماً لتنفيذها.'] } },
   { page: 'kitchen-planner', path: '/design-studio/kitchen-planner', index: false, meta: { en: ['Kitchen Planner — The Closets Co.', 'Plan your kitchen in 3D.'], ar: ['مخطّط المطبخ — ذا كلوزتس', 'صمّم مطبخك ثلاثي الأبعاد.'] } },

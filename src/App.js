@@ -2479,7 +2479,7 @@ const NAV_GROUPS = [
   },
 ];
 // Flat top-level links that have no dropdown.
-const NAV_FLAT = [['E-shop', 'e-shop'], ['Offers', 'offers'], ['Showrooms', 'showrooms']];
+const NAV_FLAT = [['E-shop', 'e-shop'], ['Bloom eshop', 'bloom-eshop'], ['Offers', 'offers'], ['Showrooms', 'showrooms']];
 // Priority + More layout: only these 4 mega groups render as top-level buttons, in order.
 const NAV_PRIMARY_KEYS = ['kitchens', 'wardrobes', 'doors', 'studio'];
 // "More ▾" dropdown — a simple 3-column mega grouping the demoted groups + utility pages.
@@ -2708,6 +2708,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
             );
           })}
           <Link to={withLang('/e-shop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
+          <Link to={withLang('/bloom-eshop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='bloom-eshop' || page==='bloom-design' ? 'page' : undefined}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
           <Link to="/showrooms" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='showrooms' ? 'page' : undefined}>{L('Showrooms')}</Link>
           <Link to="/campaign" className="nav-link nav-link--wide" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
           <div onMouseEnter={()=>openMenu('more')}>
@@ -2787,6 +2788,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
               );
             })}
             <Link to={withLang('/e-shop', lang)} className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('E-shop')}</Link>
+            <Link to={withLang('/bloom-eshop', lang)} className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
             <Link to="/showrooms" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Showrooms')}</Link>
             <Link to="/offers" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Offers')}</Link>
             <Link to="/campaign" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] */}
@@ -2804,7 +2806,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
     )}
 
     {/* Phones: the app-style tab bar. Hidden inside the planners, checkout and sign-in, which have their own navigation. */}
-    {!['planner','kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','cat:Doors','checkout','portal'].includes(page) && (
+    {!['planner','kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','cat:Doors','checkout','portal','bloom-design'].includes(page) && (
       <nav className="dock" aria-label={lang==='ar' ? 'التنقل السريع' : 'Quick navigation'} data-testid="dock">
         {/* [2026-11-21 owner decision] the app-style tab bar of the previous site is back on phones: Home / Gallery / Design / Services / Menu */}
         <Link to="/" className="dock__tab" aria-current={page==='home' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="home" size={22} /><span>{lang==='ar' ? 'الرئيسية' : 'Home'}</span></Link>
@@ -3459,14 +3461,14 @@ const PATH_TO_PAGE = { '/privacy':'privacy','/terms':'terms','':'home','/':'home
   '/design-studio/builder':'design-builder','/design-builder':'design-builder',
   '/ai-lab':'design-lab','/ai-lab/yas':'ai-yas',
   '/warranty':'warranty','/maintenance':'maintenance','/careers':'careers','/checkout':'checkout','/cart':'home',
-  '/campaign':'campaign', '/e-shop':'e-shop', '/eshop':'e-shop', '/shop':'e-shop' };   // [CAMPAIGN-MENU] /campaign/ikhtarha (the game itself) is routed in index.js, before this table
+  '/campaign':'campaign', '/e-shop':'e-shop', '/eshop':'e-shop', '/shop':'e-shop', '/bloom-eshop':'bloom-eshop', '/bloom-eshop/design':'bloom-design' };   // [CAMPAIGN-MENU] /campaign/ikhtarha (the game itself) is routed in index.js, before this table
 // Canonical page → URL path (reverse of PATH_TO_PAGE). Non-listed keys fall back to '/'+key.
 const PAGE_TO_PATH = {
   home:'/', kitchen:'/kitchen', wardrobes:'/wardrobes', tv:'/tv', doors:'/doors', office:'/office',
   about:'/about', contact:'/contact', services:'/services', showrooms:'/showrooms', blog:'/blog',
   faq:'/faq', offers:'/offers', campaign:'/campaign', projects:'/projects', booking:'/booking', directory:'/directory',
   'how-it-works':'/how-it-works', ai:'/ai-designer',
-  products:'/gallery', portal:'/signin', 'e-shop':'/e-shop',
+  products:'/gallery', portal:'/signin', 'e-shop':'/e-shop', 'bloom-eshop':'/bloom-eshop', 'bloom-design':'/bloom-eshop/design',
   // Design Studio group
   planner:'/design-studio',
   'kitchen-planner':'/design-studio/kitchen-planner', 'wardrobe-planner':'/design-studio/wardrobe-planner',
@@ -3482,7 +3484,7 @@ const ROUTE_TABLE = [
   '/', '/kitchen', '/wardrobes', '/tv', '/doors', '/office', '/gallery',
   '/design-studio', '/design-studio/kitchen-planner', '/design-studio/wardrobe-planner',
   '/design-studio/tv-planner', '/design-studio/door-planner', '/design-studio/office-planner',
-  '/ai-lab', '/ai-lab/yas', '/e-shop', '/offers', '/campaign', '/booking', '/projects', '/services', '/showrooms',
+  '/ai-lab', '/ai-lab/yas', '/e-shop', '/bloom-eshop', '/offers', '/campaign', '/booking', '/projects', '/services', '/showrooms',
   '/how-it-works', '/faq', '/about', '/contact', '/blog', '/careers', '/warranty', '/maintenance',
 ];
 // [SEO] ROUTE_META moved to src/seo/routes.js (single registry: meta, JSON-LD, sitemap, prerender).
@@ -3613,11 +3615,12 @@ const DoorsPage = lazyPage(() => import(/* webpackChunkName: "page-DoorsPage" */
 const OfficePlannerWizard = lazyPage(() => import(/* webpackChunkName: "page-OfficePlannerWizard" */ './pages/OfficePlannerWizard').then(m => m.OfficePlannerWizard));
 const DesignBuilderPage = lazyPage(() => import(/* webpackChunkName: "page-DesignBuilderPage" */ './pages/DesignBuilderPage').then(m => m.DesignBuilderPage));
 const PlannerPage = lazyPage(() => import(/* webpackChunkName: "page-PlannerPage" */ './pages/PlannerPage').then(m => m.PlannerPage));
+const BloomPage = lazyPage(() => import(/* webpackChunkName: "page-BloomPage" */ './pages/BloomPage').then(m => m.BloomPage));
 const EShopPage = lazyPage(() => import(/* webpackChunkName: "page-EShopPage" */ './pages/EShopPage').then(m => m.EShopPage));
 const CategoryPage = lazyPage(() => import(/* webpackChunkName: "page-CategoryPage" */ './pages/CategoryPage').then(m => m.CategoryPage));
 
 // page key (see pathToPage) → its lazy route component, for preloading (deep links / hydration of prerendered routes).
-const PAGE_CHUNKS = { 'e-shop': EShopPage, products: ProductsPage, portal: HomeHub, checkout: CheckoutPage, about: AboutPage, 'how-it-works': PlannerGuidePage,
+const PAGE_CHUNKS = { 'bloom-eshop': BloomPage, 'bloom-design': BloomPage, 'e-shop': EShopPage, products: ProductsPage, portal: HomeHub, checkout: CheckoutPage, about: AboutPage, 'how-it-works': PlannerGuidePage,
   contact: ContactPage, directory: DirectoryPage, showrooms: ShowroomsPage, blog: BlogPage, careers: CareersPage, offers: OffersPage, campaign: CampaignPage, faq: FaqPage,
   booking: BookingPage, services: ServicesPage, projects: PortfolioPage, maintenance: MaintenancePage, warranty: WarrantyPage, 'ai-yas': AiYasPage,
   'design-lab': DesignLabPage, ai: AIDesignerPage, wardrobes: WardrobesPage, kitchen: KitchenPage, 'kitchen-planner': KitchenPlannerWizard,
@@ -3773,6 +3776,7 @@ function AppInner() {
       <SectionBoundary name={'route:' + page} resetKey={page}>
       {page==='home' && <HomePage user={user} banners={banners} siteLogo={siteLogo} products={products} testimonials={testimonials} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {page==='e-shop' && <EShopPage products={products} setPage={setPage} addToCart={addToCart} />}
+      {(page==='bloom-eshop' || page==='bloom-design') && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} />}
       {page==='products' && <ProductsPage products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {productId && <ProductDetailPage productId={productId} products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} /> : <div style={{ paddingTop:120, textAlign:'center', padding:'120px 24px' }}><button type="button" className="btn" onClick={()=>openAuth('login')} style={{ borderRadius:'var(--radius-lg)' }}>{I18N.signInHub[lang]||I18N.signInHub.en}</button></div>)}
@@ -3815,7 +3819,7 @@ function AppInner() {
       {page==='terms' && <TermsPage lang={lang} />}
       </SectionBoundary>
       </main>
-      {!['portal','checkout','planner'].includes(page) && <SiteFooter setPage={setPage} siteLogo={siteLogo} />}
+      {!['portal','checkout','planner','bloom-design'].includes(page) && <SiteFooter setPage={setPage} siteLogo={siteLogo} />}
       {!['kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','planner'].includes(page) && <ChatWidget setPage={setPage} />}
       <InstallCard lang={lang} page={page} />
       <CartHost cart={cart} setCart={setCart} open={cartOpen} setOpen={setCartOpen} setPage={setPage} />

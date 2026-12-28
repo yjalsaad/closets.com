@@ -1,0 +1,103 @@
+// The designer of one Bloom piece: 3D view on one side, choices on the other, price and actions always in reach.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from '../App';
+import { Icon } from '../design/Icon';
+import { formatBHD } from '../i18n/format';
+import Elevation from './Elevation';
+import { B } from './text';
+import { CELLS, FINISHES, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRange, cycle, encode, finish, rowRange, sizeText, titleOf } from './model';
+import { usePrice } from './store';
+
+function View({ d, on, onCell, L, api3d }) {
+  const host = useRef(null), sc = useRef(null), cb = useRef(onCell), last = useRef(null), [bad, setBad] = useState(false); cb.current = onCell; last.current = [d, on];
+  useEffect(() => { let alive = true;
+    import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current(i) }); api3d.current = sc.current; sc.current.set(...last.current); }).catch(() => { if (alive) setBad(true); });
+    return () => { alive = false; if (sc.current) sc.current.destroy(); sc.current = null; api3d.current = null; }; }, [api3d]);
+  const key = encode(d);
+  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [key, on]);
+  return (<div className="bl-view__stage" ref={host} role="img" aria-label={`${titleOf(d, L)}, ${sizeText(d)} ${B.cm[L]}`}>
+    {bad && <div className="bl-view__flat"><Elevation d={d} /><p>{B.no3d[L]}</p></div>}</div>);
+}
+
+function Size({ id, label, value, min, max, onChange, L }) {
+  const [t, setT] = useState(String(value)); useEffect(() => { setT(String(value)); }, [value]);
+  const done = () => { const n = parseInt(t, 10); const v = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value; setT(String(v)); if (v !== value) onChange(v); };
+  return (<div className="bl-size"><label htmlFor={id + '-n'}>{label}</label>
+    <input type="range" min={min} max={max} value={value} aria-label={label} onChange={e => onChange(+e.target.value)} style={{ '--at': `${((value - min) / (max - min)) * 100}%` }} />
+    <span className="bl-size__n"><input id={id + '-n'} inputMode="numeric" value={t} onChange={e => setT(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); done(); } }} /><i>{B.cm[L]}</i></span></div>);
+}
+function Pills({ label, items, value, onChange }) {
+  return (<div className="bl-f" role="group" aria-label={label}><p className="bl-f__l">{label}</p><div className="bl-pills">{items.map(([v, n]) => <button key={v} type="button" className="bl-pill" aria-pressed={v === value} onClick={() => onChange(v)}>{n}</button>)}</div></div>);
+}
+function Step({ label, value, range, onChange, L }) {
+  return (<div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><div className="bl-step" role="group" aria-label={label}>
+    <button type="button" aria-label={`${B.less[L]}: ${label}`} disabled={value <= range[0]} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} /></button><output>{value}</output>
+    <button type="button" aria-label={`${B.more[L]}: ${label}`} disabled={value >= range[1]} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} /></button></div></div>);
+}
+const Switch = ({ label, on, onChange }) => <div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><button type="button" role="switch" aria-checked={on} aria-label={label} className="bl-switch" onClick={() => onChange(!on)}><i /></button></div>;
+
+export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpdate, onBack }) {
+  const [on, setOn] = useState({ human: true, dims: false, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe';
+  const { price, last } = usePrice(d, 350), patch = p => set(change(d, p)), f = finish(d.q), names = wardrobe ? INSIDES : CELLS, cs = useMemo(() => cells(d), [d]);
+  const flip = k => setOn(o => ({ ...o, [k]: !o[k] }));
+  const share = async () => { const u = `${window.location.origin}${window.location.pathname}?d=${encode(d)}`; try { await navigator.clipboard.writeText(u); toast(B.copied[L], 'success'); } catch (e) { window.prompt(B.tShare[L], u); } };
+  const picture = () => { if (!api3d.current) return; const a = document.createElement('a'); a.href = api3d.current.picture(); a.download = `bloom-${d.k}-${d.w}x${d.h}x${d.d}.png`; a.click(); };
+  const go = id => { const e = document.getElementById('bl-' + id); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const tool = (k, icon, label) => <button type="button" className="bl-tool" aria-pressed={on[k]} aria-label={label} title={label} onClick={() => flip(k)}><Icon name={icon} size={20} /></button>;
+  const hasDoors = wardrobe ? !!d.n : /[dw]/.test(d.f);
+  return (
+    <div className="bl-designer">
+      <section className="bl-view" aria-label="3D">
+        <button type="button" className="bl-backbtn" onClick={onBack}><Icon name="arrow" size={18} className="bl-flip" />{B.back[L]}</button>
+        <View d={d} on={on} onCell={i => set(cycle(d, i))} L={L} api3d={api3d} />
+        <div className="bl-tools" role="toolbar" aria-label="3D">
+          <button type="button" className="bl-tool" aria-label={B.tOut[L]} title={B.tOut[L]} onClick={() => api3d.current && api3d.current.zoomBy(.85)}><Icon name="minus" size={20} /></button>
+          <button type="button" className="bl-tool" aria-label={B.tIn[L]} title={B.tIn[L]} onClick={() => api3d.current && api3d.current.zoomBy(1.18)}><Icon name="plus" size={20} /></button>
+          {tool('dims', 'ruler', B.tDims[L])}{tool('things', 'layers', B.tThings[L])}{hasDoors && tool('open', 'door', B.tOpen[L])}{tool('human', 'user', B.tHuman[L])}
+          <button type="button" className="bl-tool" aria-label={B.tShare[L]} title={B.tShare[L]} onClick={share}><Icon name="share" size={20} /></button>
+          <button type="button" className="bl-tool bl-tool--pic" aria-label={B.tPic[L]} title={B.tPic[L]} onClick={picture}><Icon name="download" size={20} /></button>
+        </div>
+      </section>
+      <section className="bl-side">
+        <nav className="bl-steps" aria-label={B.step.sum[L]}>{['size', 'layout', 'colour', 'detail', 'sum'].map(k => <button key={k} type="button" onClick={() => go(k)}>{B.step[k][L]}</button>)}</nav>
+        <div className="bl-side__body" ref={panel}>
+          <h1 className="bl-h3">{P.n[L]}</h1>
+          <fieldset id="bl-size"><legend>{B.step.size[L]}</legend>
+            <Size id="bl-w" label={B.w[L]} value={d.w} min={P.w[0]} max={P.w[1]} onChange={w => patch({ w })} L={L} />
+            <Size id="bl-h" label={B.h[L]} value={d.h} min={P.h[0]} max={P.h[1]} onChange={h => patch({ h })} L={L} />
+            {d.h >= 200 && <p className="bl-hint">{B.ceil[L]} {d.h + 5} {B.cm[L]}</p>}
+            {P.d.length > 1 && <Pills label={B.d[L]} items={P.d.map(x => [x, `${x} ${B.cm[L]}`])} value={d.d} onChange={x => patch({ d: x })} />}
+          </fieldset>
+          <fieldset id="bl-layout"><legend>{B.step.layout[L]}</legend>
+            {!wardrobe && d.c > 1 && <Pills label={B.style[L]} items={Object.keys(STYLES).map(k => [k, STYLES[k][L]])} value={d.s} onChange={s => patch({ s })} />}
+            <Step label={B.cols[L]} value={d.c} range={colRange(d)} onChange={c => patch({ c })} L={L} />
+            {!wardrobe && <Step label={B.rows[L]} value={d.r} range={rowRange(d)} onChange={r => patch({ r })} L={L} />}
+            <div className="bl-f"><p className="bl-f__l">{B.fill[L]}</p><p className="bl-hint">{B.fillP[L]}</p>
+              <div className="bl-map" dir="ltr" style={{ aspectRatio: `${d.w} / ${wardrobe ? d.w * .42 : d.h}` }}>{cs.map(c => <button key={c.i} type="button" data-v={c.v} aria-label={`${c.i + 1}: ${names[c.v][L]}`} title={names[c.v][L]} onClick={() => set(cycle(d, c.i))}
+                style={wardrobe ? { left: `${(c.x / d.w) * 100}%`, width: `${(c.w / d.w) * 100}%`, bottom: 0, height: '100%' } : { left: `${(c.x / d.w) * 100}%`, width: `${(c.w / d.w) * 100}%`, bottom: `${(c.y / d.h) * 100}%`, height: `${(c.h / d.h) * 100}%` }}><span>{wardrobe ? names[c.v][L] : ''}</span></button>)}</div>
+              <div className="bl-pills bl-pills--all"><span>{B.every[L]}</span>{Object.keys(names).map(v => <button key={v} type="button" className="bl-pill" onClick={() => patch({ f: v.repeat(d.f.length) })}>{names[v][L]}</button>)}</div></div>
+            {wardrobe && <Switch label={B.doors[L]} on={!!d.n} onChange={v => patch({ n: v ? 1 : 0 })} />}
+          </fieldset>
+          <fieldset id="bl-colour"><legend>{B.step.colour[L]}</legend>
+            {Object.keys(GROUPS).map(g => <div key={g} className="bl-f" role="group" aria-label={GROUPS[g][L]}><p className="bl-f__l">{GROUPS[g][L]}{f.group === g ? <b>{f.n[L]}</b> : null}</p>
+              <div className="bl-swatches">{FINISHES.filter(x => x.group === g).map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === d.q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => patch({ q: x.id })} />)}</div></div>)}
+          </fieldset>
+          <fieldset id="bl-detail"><legend>{B.step.detail[L]}</legend>
+            <Switch label={B.backP[L]} on={!!d.b} onChange={v => patch({ b: v ? 1 : 0 })} />
+            <Pills label={B.handles[L]} items={[['bar', B.bar[L]], ['push', B.push[L]]]} value={d.g} onChange={g => patch({ g })} />
+            {!wardrobe && <Pills label={B.base[L]} items={[['flat', B.flat[L]], ['legs', B.legs[L]]]} value={d.l} onChange={l => patch({ l })} />}
+          </fieldset>
+          <fieldset id="bl-sum"><legend>{B.step.sum[L]}</legend>
+            <dl className="bl-dl"><div><dt>{B.step.size[L]}</dt><dd><bdi dir="ltr">{sizeText(d)}</bdi> {B.cm[L]}</dd></div><div><dt>{B.step.colour[L]}</dt><dd>{f.n[L]}, {GROUPS[f.group][L]}</dd></div>
+              <div><dt>{B.step.layout[L]}</dt><dd>{d.c}{wardrobe ? '' : <> × {d.r}, {STYLES[d.s][L]}</>}</dd></div><div><dt>{B.handles[L]}</dt><dd>{B[d.g][L]}</dd></div></dl><p className="bl-hint">{B.incl[L]}</p>
+          </fieldset>
+        </div>
+        <div className="bl-buy">
+          <p className="bl-buy__t"><span>{B.total[L]}</span><b aria-live="polite" data-wait={price === undefined || undefined}>{price === null ? B.noPrice[L] : price === undefined && !last ? '…' : formatBHD(price === undefined ? last : price, lang)}</b></p>
+          <p className="bl-hint">{B.incl[L]}</p>
+          <div className="bl-buy__b"><button type="button" className="bl-btn bl-btn--main" onClick={onUpdate || onAdd}><Icon name="bag" size={18} />{(onUpdate ? B.update : B.add)[L]}</button>
+            <button type="button" className="bl-btn bl-btn--line" aria-pressed={saved} aria-label={(saved ? B.unsave : B.save)[L]} onClick={onSave}><Icon name="heart" size={18} /><span>{(saved ? B.saved : B.save)[L].split(' ')[0]}</span></button></div>
+        </div>
+      </section>
+    </div>);
+}
