@@ -27,6 +27,9 @@ test('priced area equals the front of the piece, and staff can read the design',
   expect(sections(PRESETS[4].design, ['bl_bookcase'])[0].product_type).toBe('bl_bookcase');
   FINISHES.forEach(f => expect(f.body && f.front).toBeTruthy());
 });
+test('every picture of the shop exists, large and small', () => {
+  const fs = require('fs'); PRESETS.map(p => p.id).concat(['b3', 'w1'].flatMap(id => FINISHES.map(f => `${id}-${f.id}`))).forEach(id => ['', '-s'].forEach(x => expect(fs.existsSync(`public/bloom/${id}${x}.webp`)).toBe(true)));
+});
 test('home offers every piece; saving a design keeps it', () => {
   render(<MemoryRouter initialEntries={['/bloom-eshop?piece=chest']}><BloomPage products={[]} addToCart={() => {}} setPage={() => {}} /></MemoryRouter>);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Chests of drawers');

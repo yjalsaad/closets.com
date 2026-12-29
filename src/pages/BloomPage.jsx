@@ -19,11 +19,11 @@ import { offered, sendQuote, usePrice, useTypes } from '../bloom/store';
 import '../design/bloom.css';
 
 const HERO = ['b3', 'w1', 't1', 's1'];
-const pic = id => `/bloom/${id}.webp`;
+const pic = id => `/bloom/${id}.webp?v=2`;   // raise v when the pictures are made again: browsers keep the old ones
 const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base]); };
 
 /** the picture of a starting point; its own drawing when the photo is missing or the finish differs */
-function Shot({ id, d, alt = '', eager }) { const [bad, setBad] = useState(false); return bad || !id ? <Elevation d={d} className="bl-shot bl-shot--draw" label={alt || undefined} /> : <img className="bl-shot" src={pic(id)} alt={alt} width="720" height="720" loading={eager ? 'eager' : 'lazy'} onError={() => setBad(true)} />; }
+function Shot({ id, d, alt = '', eager, sizes = '(max-width: 760px) 50vw, 310px' }) { const [bad, setBad] = useState(false); return bad || !id ? <Elevation d={d} className="bl-shot bl-shot--draw" label={alt || undefined} /> : <img className="bl-shot" src={pic(id)} srcSet={`${pic(id + '-s')} 480w, ${pic(id)} 1000w`} sizes={sizes} alt={alt} width="1000" height="1000" loading={eager ? 'eager' : 'lazy'} onError={() => setBad(true)} />; }
 function Price({ d, L, lang }) { const { price } = usePrice(d); return <>{price === undefined ? <span className="bl-wait" aria-label={B.pricing[L]} /> : price === null ? B.noPrice[L] : formatBHD(price, lang)}</>; }
 function useSeen() { const ref = useRef(null), [seen, set] = useState(false); useEffect(() => { if (seen || !ref.current) return undefined; if (typeof IntersectionObserver === 'undefined') { set(true); return undefined; } const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) set(true); }, { rootMargin: '300px' }); o.observe(ref.current); return () => o.disconnect(); }, [seen]); return [ref, seen]; }
 
@@ -77,7 +77,7 @@ function Colours({ ctx }) {
 }
 function Tone({ id, q0, L, go }) {
   const [q, setQ] = useState(q0), d = useMemo(() => change(preset(id).design, { q }), [id, q]);
-  return (<div className="bl-tone"><Shot key={q} id={`${id}-${q}`} d={d} alt={titleOf(d, L)} /><p className="bl-tone__n">{PIECES[d.k].n[L]}, <b>{finish(q).n[L]}</b></p>
+  return (<div className="bl-tone"><Shot key={q} id={`${id}-${q}`} d={d} alt={titleOf(d, L)} sizes="(max-width: 760px) 100vw, 640px" /><p className="bl-tone__n">{PIECES[d.k].n[L]}, <b>{finish(q).n[L]}</b></p>
     <div className="bl-swatches" role="group" aria-label={B.colE[L]}>{FINISHES.map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => setQ(x.id)} />)}</div><button type="button" className="bl-btn bl-btn--line" onClick={() => go.design(d)}>{B.explore[L]}</button></div>);
 }
 
@@ -93,7 +93,7 @@ function Home({ ctx, products, addToCart, setPage }) {
     <section className="bl-hero bl-wrap"><div><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p>
       <div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={() => go.design(p.design)}>{B.start[L]}</button><button type="button" className="bl-btn bl-btn--line" onClick={go.all}>{B.browse[L]}</button></div>
       <div className="bl-dots" role="group" aria-label={B.showing[L]}><span aria-live="polite">{PIECES[p.design.k].n[L]}</span>{slides.map((s, i) => <button key={s.id} type="button" aria-label={PIECES[s.design.k].n[L]} aria-current={s === p || undefined} onClick={() => setN(i)}><i /></button>)}</div></div>
-      <button type="button" className="bl-hero__pic" onClick={() => go.design(p.design)} aria-label={`${B.explore[L]}: ${titleOf(p.design, L)}`}><Shot key={p.id} id={p.id} d={p.design} eager /></button></section>
+      <button type="button" className="bl-hero__pic" onClick={() => go.design(p.design)} aria-label={`${B.explore[L]}: ${titleOf(p.design, L)}`}><Shot key={p.id} id={p.id} d={p.design} eager sizes="(max-width: 760px) 100vw, 640px" /></button></section>
     <section className="bl-cats"><div className="bl-wrap"><p className="bl-eye">{B.catsE[L]}</p><h2 className="bl-h2">{B.catsH[L]}</h2><div className="bl-words">{keys.map(k => <button key={k} type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}<button type="button" onClick={go.all}>{B.all[L]}</button></div></div></section>
     <Colours ctx={ctx} />
     <section className="bl-band bl-wrap"><img src={photo(7)} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section>

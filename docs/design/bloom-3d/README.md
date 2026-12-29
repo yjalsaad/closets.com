@@ -1,0 +1,5 @@
+# The pictures of the Bloom eshop
+`uv venv v && uv pip install -p v bpy==5.0.1 numpy pillow`, then `bash render.sh v/bin/python /tmp/work`. 42 pictures, 2 to 3 minutes each on two cores.
+- `jobs.mjs` writes the boards of every starting point and of the two pieces shown in all twelve finishes, from `src/bloom/model.js`.
+- `scene.py` builds the piece and the room and renders: bevel, area light, bump and roughness maps, scatter, emission, depth of field; with `fog` as the last word it renders the haze alone.
+- `grade.py` adds the haze, bloom and colour grade and writes the large and the small WebP.
