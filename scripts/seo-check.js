@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 const { SITE_URL, ENABLE_AR_URLS } = require('../src/seo/siteConfig');
-const { PAGES, INDEXABLE, LEGACY_REDIRECTS, buildHead, withLang, absUrl } = require('../src/seo/routes');
+const { PAGES, INDEXABLE, LEGACY_REDIRECTS, buildHead, withLang, absUrl } = require('./routes-all');
 
 const BUILD_DIR = path.resolve(process.cwd(), process.env.BUILD_PATH || 'build');
 const errors = []; const notes = [];

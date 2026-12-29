@@ -29,7 +29,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const { SITE_URL, ENABLE_AR_URLS } = require('../src/seo/siteConfig');
-const { INDEXABLE, buildHead, withLang } = require('../src/seo/routes');
+const { INDEXABLE, buildHead, withLang } = require('./routes-all');
 
 const BUILD_DIR = path.resolve(process.cwd(), process.env.BUILD_PATH || 'build');
 const REQUIRED = process.env.PRERENDER_REQUIRED === '1' || (process.env.PRERENDER_REQUIRED !== '0' && !!process.env.VERCEL);

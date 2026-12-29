@@ -2708,7 +2708,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
             );
           })}
           <Link to={withLang('/e-shop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
-          <Link to={withLang('/bloom-eshop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='bloom-eshop' || page==='bloom-design' ? 'page' : undefined}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
+          <Link to={withLang('/bloom-eshop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={/^bloom-/.test(page) ? 'page' : undefined}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
           <Link to="/showrooms" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='showrooms' ? 'page' : undefined}>{L('Showrooms')}</Link>
           <Link to="/campaign" className="nav-link nav-link--wide" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
           <div onMouseEnter={()=>openMenu('more')}>
@@ -3631,7 +3631,7 @@ const PAGE_CHUNKS = { 'bloom-eshop': BloomPage, 'bloom-design': BloomPage, 'e-sh
 export function preloadRoute(pathname) {
   try {
     const page = pathToPage(splitLangPath(pathname).path);
-    const C = PAGE_CHUNKS[page] || (page.startsWith('product-') ? ProductDetailPage : page.startsWith('cat:') ? CategoryPage : null);
+    const C = PAGE_CHUNKS[page] || (page.startsWith('bloom-eshop/') ? BloomPage : page.startsWith('product-') ? ProductDetailPage : page.startsWith('cat:') ? CategoryPage : null);
     return C ? C.preload() : Promise.resolve();
   } catch (e) { return Promise.resolve(); }
 }
@@ -3776,7 +3776,7 @@ function AppInner() {
       <SectionBoundary name={'route:' + page} resetKey={page}>
       {page==='home' && <HomePage user={user} banners={banners} siteLogo={siteLogo} products={products} testimonials={testimonials} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {page==='e-shop' && <EShopPage products={products} setPage={setPage} addToCart={addToCart} />}
-      {(page==='bloom-eshop' || page==='bloom-design') && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} />}
+      {(page==='bloom-eshop' || page==='bloom-design' || page.startsWith('bloom-eshop/')) && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} />}
       {page==='products' && <ProductsPage products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {productId && <ProductDetailPage productId={productId} products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} /> : <div style={{ paddingTop:120, textAlign:'center', padding:'120px 24px' }}><button type="button" className="btn" onClick={()=>openAuth('login')} style={{ borderRadius:'var(--radius-lg)' }}>{I18N.signInHub[lang]||I18N.signInHub.en}</button></div>)}

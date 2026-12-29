@@ -1,0 +1,54 @@
+// Lines of the quotation bag. A designed piece is the text of its design (./model). A catalogue product without a price is "ask:" and its choices.
+// Pure, like the model: the bag, the request to Bonsai and a later app read the same lines.
+import { OPTIONS, category, optionText, product } from './catalogue';
+import { decode, encode, spec } from './model';
+
+export const MAX_LINES = 12, MAX_NOTE = 300, MAX_TEXT = 3000;   // MAX_TEXT: what is sent to Bonsai as the note of the request
+export const DIMS = ['w', 'h', 'd', 'l', 'a', 't'];
+const DIM_EN = { w: 'W', h: 'H', d: 'D', l: 'L', a: 'across', t: 'thickness' };
+
+/** what a person typed, Arabic digits too -> a number of centimetres with one decimal, or 0 */
+export const num = v => { const n = parseFloat(String(v ?? '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[٫,]/g, '.')); return Number.isFinite(n) && n > 0 && n < 10000 ? Math.round(n * 10) / 10 : 0; };
+export const count = v => Math.min(9999, Math.max(1, Math.round(num(v)) || 1));
+
+/** any input -> a valid ask, or null when the product is not in the catalogue */
+export function ask(x) {
+  const p = x && product(x.id); if (!p) return null; const o = {}, s = {};
+  p.options.forEach(g => { const v = x.o && x.o[g]; if (v && Object.prototype.hasOwnProperty.call(OPTIONS[g].v, v)) o[g] = v; });
+  p.size.forEach(k => { const v = num(x.s && x.s[k]); if (v) s[k] = v; });
+  return { id: p.id, o, s, q: count(x.q), n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE) };
+}
+export const askText = x => 'ask:' + JSON.stringify(ask(x));
+/** bag text -> { ask } | { design } | null */
+export function readLine(t) {
+  const v = String(t || ''); if (!v.startsWith('ask:')) return { design: decode(v) };
+  try { const a = ask(JSON.parse(v.slice(4))); return a ? { ask: a } : null; } catch (e) { return null; }
+}
+export const readBag = bag => bag.map((t, i) => { const x = readLine(t); return x && { ...x, i, key: i + t }; }).filter(Boolean);
+export const designsOf = lines => lines.filter(x => x.design).map(x => x.design);
+export const asksOf = lines => lines.filter(x => x.ask).map(x => x.ask);
+
+/** the choices of an ask in words, for the bag */
+export const choicesOf = (a, L) => Object.keys(a.o).map(g => optionText(g, a.o[g], L)).join(L ? '، ' : ', ');
+
+/** one ask in words for the staff, in English like the designs; the customer's own note stays as it was written */
+function askSpec(a) {
+  const p = product(a.id), size = Object.keys(a.s).map(k => `${DIM_EN[k]} ${a.s[k]}`).join(' x ');
+  return [`${p.n[0]} (${category(p.category).s[0]}), quantity ${a.q}${p.unit ? ' m' : ''}`, ...Object.keys(a.o).map(g => `${OPTIONS[g].n[0]}: ${optionText(g, a.o[g], 0)}`), size ? `size ${size} cm` : 'size not given', a.n ? `customer note: "${a.n}"` : ''].filter(Boolean).join(', ');
+}
+/* config_quote_submit prices sections only and has no place for a piece without a price: those pieces travel in its note, before the designs, which it also gets as sections. */
+function askPart(asks) { return asks.length ? `PRICE NEEDED for ${asks.length} catalogue ${asks.length === 1 ? 'piece' : 'pieces'}, not in the total: ${asks.map((a, i) => `A${i + 1}) ${askSpec(a)}.`).join(' ')} ` : ''; }
+export function noteOf(lines) {
+  const ds = designsOf(lines), asks = askPart(asksOf(lines));
+  return (`Bloom eshop. ${asks}${asks && ds.length ? 'DESIGNED PIECES, priced in the total: ' : ''}` + ds.map((d, i) => `${i + 1}) ${spec(d)}`).join(' ')).trim().slice(0, MAX_TEXT);
+}
+/** true when a bag can be sent whole: no piece and no word of the customer is ever cut off */
+export const fits = bag => { const lines = readBag(bag); return lines.length <= MAX_LINES && `Bloom eshop. ${askPart(asksOf(lines))}`.length <= MAX_TEXT; };
+
+/** adds a line; the same product with the same choices adds up. null when the bag is full */
+export function addLine(bag, t) {
+  const x = readLine(t); if (!x) return bag;
+  if (x.ask) { const same = v => { const y = readLine(v); return !!(y && y.ask) && askText({ ...y.ask, q: 1 }) === askText({ ...x.ask, q: 1 }); }, i = bag.findIndex(same);
+    if (i >= 0) return bag.map((v, n) => (n === i ? askText({ ...x.ask, q: readLine(v).ask.q + x.ask.q }) : v)); }
+  const next = [...bag, x.ask ? askText(x.ask) : encode(x.design)]; return fits(next) ? next : null;
+}

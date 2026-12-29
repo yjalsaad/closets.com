@@ -119,6 +119,8 @@ const LEGACY_REDIRECTS = {
 const BY_PAGE = Object.fromEntries(PAGES.map((p) => [p.page, p]));
 const INDEXABLE = PAGES.filter((p) => p.index);
 const LANGS = ENABLE_AR_URLS ? ['en', 'ar'] : ['en'];
+/** Pages whose list lives with their own code (the Bloom catalogue: 178 addresses that must not weigh on every other page). The page chunk and the build scripts add them. */
+function registerPages(list) { list.forEach((p) => { if (BY_PAGE[p.page]) return; BY_PAGE[p.page] = p; if (p.index) INDEXABLE.push(p); }); }
 
 // ---- language-in-URL helpers ------------------------------------------------------------
 function splitLangPath(pathname) {
@@ -165,9 +167,9 @@ function jsonLdFor(entry, lang) {
     isPartOf: { '@id': SITE_URL + '/#website' }, about: { '@id': SITE_URL + '/#business' },
     primaryImageOfPage: { '@type': 'ImageObject', url: SITE_URL + OG_IMAGE_PATH } });
   if (entry.page !== 'home') {
-    const trail = [BY_PAGE.home];
-    if (entry.parent) trail.push(BY_PAGE[entry.parent]);
-    trail.push(entry);
+    const trail = [entry];
+    for (let up = entry.parent; up && BY_PAGE[up]; up = BY_PAGE[up].parent) trail.unshift(BY_PAGE[up]);
+    trail.unshift(BY_PAGE.home);
     graph.push({ '@type': 'BreadcrumbList', '@id': url + '#breadcrumb',
       itemListElement: trail.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.label[lang] || e.label.en, item: absUrl(e.path, lang) })) });
   }
@@ -212,7 +214,7 @@ function ogFor(title, description, url, L) {
 function isKnownPage(page) {
   if (!page) return false;
   if (BY_PAGE[page]) return true;
-  return /^(product-|cat:)/.test(page);
+  return /^(product-|cat:|bloom-eshop\/)/.test(page);   // bloom-eshop/<category>[/<product>]: the Bloom chunk knows which exist
 }
 
-module.exports = { PAGES, BY_PAGE, INDEXABLE, LANGS, LEGACY_REDIRECTS, BRAND, splitLangPath, withLang, absUrl, buildHead, isKnownPage };
+module.exports = { PAGES, BY_PAGE, INDEXABLE, LANGS, LEGACY_REDIRECTS, BRAND, splitLangPath, withLang, absUrl, buildHead, isKnownPage, registerPages };

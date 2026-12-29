@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { SITE_URL, ENABLE_AR_URLS } = require('../src/seo/siteConfig');
-const { INDEXABLE, absUrl } = require('../src/seo/routes');
+const { INDEXABLE, absUrl } = require('./routes-all');
 
 const BUILD_DIR = path.resolve(process.cwd(), process.env.BUILD_PATH || 'build');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -1,9 +1,10 @@
 // Route chunk "BloomPage": the Bloom eshop, made-to-size furniture priced and quoted by Bonsai.
 //   /bloom-eshop                       home        ?view=all | ?piece=<key>  collection (&q= &fin= &sort=)
 //   /bloom-eshop/design?d=<design>     designer    &bag=<n> edits bag line n
+//   /bloom-eshop/all, /<category>, /<category>/<product>   the furniture catalogue (src/bloom/Catalogue.jsx)
 // Designs live as short text (src/bloom/model.js), so a link, the saved list and the bag all hold the same thing. Ready pieces come from the e-shop.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast, useI18n } from '../App';
 import { useDialog } from '../a11y/dialog';
 import { Icon } from '../design/Icon';
@@ -13,14 +14,20 @@ import useStored from '../shop/useStored';
 import { canBuy, forShow, nameOf, photo } from '../shop/shopData';
 import Designer from '../bloom/Designer';
 import Elevation from '../bloom/Elevation';
-import { B } from '../bloom/text';
-import { FINISHES, KEYS, PIECES, PRESETS, change, decode, encode, finish, preset, sizeText, titleOf } from '../bloom/model';
+import { AllPage, CategoryPage, Find, Pic, ProductPage, Rooms, resolve } from '../bloom/Catalogue';
+import { pages, product } from '../bloom/catalogue';
+import { addLine, choicesOf, designsOf, asksOf, readBag, readLine } from '../bloom/lines';
+import { applyHead } from '../seo/head';
+import { buildHead, registerPages, splitLangPath } from '../seo/routes';
+import { B, K } from '../bloom/text';
+import { FINISHES, PIECES, PRESETS, change, decode, encode, finish, preset, sizeText, titleOf } from '../bloom/model';
 import { offered, sendQuote, usePrice, useTypes } from '../bloom/store';
 import '../design/bloom.css';
 
+registerPages(pages);   // titles, descriptions and breadcrumbs of the catalogue travel with this chunk
 const HERO = ['b3', 'w1', 't1', 's1'];
 const pic = id => `/bloom/${id}.webp?v=2`;   // raise v when the pictures are made again: browsers keep the old ones
-const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base]); };
+const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), ask: (p, n) => nav(`${L ? '/ar' : ''}${p.path}?line=${n}`), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base, L]); };
 
 /** the picture of a starting point; its own drawing when the photo is missing or the finish differs */
 function Shot({ id, d, alt = '', eager, sizes = '(max-width: 760px) 50vw, 310px' }) { const [bad, setBad] = useState(false); return bad || !id ? <Elevation d={d} className="bl-shot bl-shot--draw" label={alt || undefined} /> : <img className="bl-shot" src={pic(id)} srcSet={`${pic(id + '-s')} 480w, ${pic(id)} 1000w`} sizes={sizes} alt={alt} width="1000" height="1000" loading={eager ? 'eager' : 'lazy'} onError={() => setBad(true)} />; }
@@ -43,32 +50,38 @@ function Panel({ id, title, open, onClose, children, L }) {
 }
 const Line = ({ d, L, lang, children }) => <li><span className="bl-line__pic"><Elevation d={d} /></span><div><b>{titleOf(d, L)}</b><span><bdi dir="ltr">{sizeText(d)}</bdi> {B.cm[L]}</span><span className="bl-line__p"><Price d={d} L={L} lang={lang} /></span><div className="bl-line__a">{children}</div></div></li>;
 
+/** a catalogue piece without a price */
+function AskLine({ a, L, children }) {
+  const p = product(a.id), size = Object.keys(a.s).map(k => `${K.dim[k][L]} ${a.s[k]}`).join(L ? '، ' : ', '), words = choicesOf(a, L);
+  return <li><Pic p={p} /><div><b>{p.n[L]}</b><span>{(p.unit ? K.metres : K.qty)[L]}: {a.q}</span>{words ? <span>{words}</span> : null}{size ? <span>{size} {B.cm[L]}</span> : null}{a.n ? <span className="bl-line__n" dir="auto">{a.n}</span> : null}<span className="bl-line__p">{K.later[L]}</span><div className="bl-line__a">{children}</div></div></li>;
+}
+
 function Bag({ bag, setBag, ctx, onClose }) {
-  const { L, lang, go } = ctx, list = useMemo(() => bag.map(decode), [bag]), { price } = usePrice(list, 150), [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false);
+  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), later = asksOf(list).length, { price } = usePrice(designs, 150), [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false);
   const put = k => e => { setF(x => ({ ...x, [k]: e.target.value })); setErr(x => ({ ...x, [k]: '', all: '' })); };
   const send = async e => {
     e.preventDefault(); const bad = {}; if (f.name.trim().length < 2) bad.name = B.needName[L]; if (f.phone.replace(/\D/g, '').length < 8) bad.phone = B.needPhone[L];
     setErr(bad); if (bad.name || bad.phone) { const el = document.getElementById('bl-q-' + (bad.name ? 'name' : 'phone')); if (el) el.focus(); return; }
     if (lock.current || !list.length) return; lock.current = true; setBusy(true);
-    try { const r = await sendQuote(list, f); if (!r || !r.ok || !r.quote_no) throw new Error((r && r.error) || 'no quote'); setDone(r); setBag(() => []); } catch (x) { setErr({ all: B.fail[L] }); } finally { lock.current = false; setBusy(false); }
+    try { const r = await sendQuote(list, f); if (!r || !r.ok || !r.quote_no) throw new Error((r && r.error) || 'no quote'); setDone({ ...r, designs: designs.length, later }); setBag(() => []); } catch (x) { setErr({ all: B.fail[L] }); } finally { lock.current = false; setBusy(false); }
   };
-  if (done) return (<div className="bl-done" role="status"><Icon name="check" size={36} /><h3 className="bl-h3">{B.doneH[L]}</h3><p>{B.num[L]}</p><p className="bl-done__n"><bdi dir="ltr">{done.quote_no}</bdi></p><p className="bl-done__t">{formatBHD(done.total, lang)}</p><p>{B.doneP[L]}</p>
-    <a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={`${FACTS.whatsappHref}?text=${encodeURIComponent((L ? 'السلام عليكم، رقم عرض السعر: ' : 'Hello, my Bloom quotation is ') + done.quote_no)}`}><Icon name="chat" size={18} />{B.wa[L]}</a><p className="bl-hint">{B.incl[L]}</p></div>);
+  if (done) return (<div className="bl-done" role="status"><Icon name="check" size={36} /><h3 className="bl-h3">{(done.designs ? B.doneH : K.doneH)[L]}</h3><p>{(done.designs ? B.num : K.num)[L]}</p><p className="bl-done__n"><bdi dir="ltr">{done.quote_no}</bdi></p>{done.designs && Number(done.total) > 0 ? <p className="bl-done__t">{formatBHD(done.total, lang)}</p> : null}{done.later ? <p>{K.wait(done.later)[L]}</p> : null}<p>{(done.designs ? B.doneP : K.doneP)[L]}</p>
+    <a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={`${FACTS.whatsappHref}?text=${encodeURIComponent((done.designs ? (L ? 'السلام عليكم، رقم عرض السعر: ' : 'Hello, my Bloom quotation is ') : K.waHello[L]) + done.quote_no)}`}><Icon name="chat" size={18} />{B.wa[L]}</a>{done.designs ? <p className="bl-hint">{B.incl[L]}</p> : null}</div>);
   if (!list.length) return <p className="bl-panel__empty">{B.bagNo[L]}</p>;
   const field = (k, type, more) => <div className="bl-field"><label htmlFor={'bl-q-' + k}>{B[k][L]}</label><input id={'bl-q-' + k} type={type} value={f[k]} onChange={put(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `bl-e-${k}` : undefined} {...more} />{err[k] ? <p id={`bl-e-${k}`} className="bl-err">{err[k]}</p> : null}</div>;
   return (<form className="bl-bag" onSubmit={send} noValidate>
-    <ul className="bl-lines">{list.map((d, i) => <Line key={i + bag[i]} d={d} L={L} lang={lang}><button type="button" onClick={() => { onClose(); setTimeout(() => go.design(d, i), 0); }}>{B.edit[L]}</button><button type="button" aria-label={`${B.remove[L]}: ${titleOf(d, L)}`} onClick={() => setBag(b => b.filter((_, n) => n !== i))}>{B.remove[L]}</button></Line>)}</ul>
-    <p className="bl-buy__t"><span>{B.total[L]}</span><b aria-live="polite">{price === undefined ? '…' : price === null ? B.noPrice[L] : formatBHD(price, lang)}</b></p><p className="bl-hint">{B.incl[L]}</p>
+    <ul className="bl-lines">{list.map(({ design: d, ask: a, i, key }) => { const R = d ? Line : AskLine, p = a && product(a.id); return <R key={key} d={d} a={a} L={L} lang={lang}><button type="button" onClick={() => { onClose(); setTimeout(() => (d ? go.design(d, i) : go.ask(p, i)), 0); }}>{B.edit[L]}</button><button type="button" aria-label={`${B.remove[L]}: ${d ? titleOf(d, L) : p.n[L]}`} onClick={() => setBag(b => b.filter((_, n) => n !== i))}>{B.remove[L]}</button></R>; })}</ul>
+    {designs.length ? <><p className="bl-buy__t"><span>{(later ? K.sum : B.total)[L]}</span><b aria-live="polite">{price === undefined ? '…' : price === null ? B.noPrice[L] : formatBHD(price, lang)}</b></p><p className="bl-hint">{B.incl[L]}</p></> : null}{later ? <p className="bl-later">{K.wait(later)[L]}</p> : null}
     {field('name', 'text', { autoComplete: 'name', maxLength: 80 })}{field('phone', 'tel', { autoComplete: 'tel', dir: 'ltr', maxLength: 20 })}{field('email', 'email', { autoComplete: 'email', dir: 'ltr', maxLength: 120 })}
-    {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy}>{(busy ? B.sending : B.send)[L]}</button>
+    {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy}>{(busy ? B.sending : designs.length ? B.send : K.send)[L]}</button>
   </form>);
 }
 
 function Bar({ ctx, piece }) {
-  const { L, go, saved, bag, open } = ctx;
+  const { L, go, saved, bag, open } = ctx, all = (L ? '/ar' : '') + '/bloom-eshop/all';
   return (<div className="bl-bar"><button type="button" className="bl-bar__name" onClick={go.home}>{B.home[L]}</button>
-    <nav aria-label={B.home[L]}><button type="button" aria-current={piece === 'all' ? 'page' : undefined} onClick={go.all}>{B.all[L]}</button>{ctx.keys.map(k => <button key={k} type="button" aria-current={piece === k ? 'page' : undefined} onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}</nav>
-    <div className="bl-bar__a"><button type="button" className="bl-round" aria-label={`${B.saved[L]} (${saved.length})`} onClick={() => open('saved')}><Icon name="heart" size={20} />{saved.length ? <i>{saved.length}</i> : null}</button><button type="button" className="bl-round" aria-label={`${B.bag[L]} (${bag.length})`} onClick={() => open('bag')}><Icon name="bag" size={20} />{bag.length ? <i>{bag.length}</i> : null}</button></div></div>);
+    <nav aria-label={B.home[L]}><Link to={all} aria-current={ctx.view && ctx.view.all ? 'page' : undefined}>{K.all[L]}</Link><button type="button" aria-current={piece === 'all' ? 'page' : undefined} onClick={go.all}>{K.design[L]}</button>{ctx.keys.map(k => <button key={k} type="button" aria-current={piece === k ? 'page' : undefined} onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}</nav>
+    <div className="bl-bar__a"><Link to={all} className="bl-round" aria-label={K.find[L]}><Icon name="search" size={20} /></Link><button type="button" className="bl-round" aria-label={`${B.saved[L]} (${saved.length})`} onClick={() => open('saved')}><Icon name="heart" size={20} />{saved.length ? <i>{saved.length}</i> : null}</button><button type="button" className="bl-round" aria-label={`${B.bag[L]} (${bag.length})`} onClick={() => open('bag')}><Icon name="bag" size={20} />{bag.length ? <i>{bag.length}</i> : null}</button></div></div>);
 }
 
 function Colours({ ctx }) {
@@ -91,9 +104,10 @@ function Home({ ctx, products, addToCart, setPage }) {
   const { L, go, keys } = ctx, slides = HERO.map(preset).filter(p => keys.includes(p.design.k)), [n, setN] = useState(0), p = slides[n % Math.max(1, slides.length)] || PRESETS[0];
   return (<>
     <section className="bl-hero bl-wrap"><div><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p>
-      <div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={() => go.design(p.design)}>{B.start[L]}</button><button type="button" className="bl-btn bl-btn--line" onClick={go.all}>{B.browse[L]}</button></div>
+      <div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={() => go.design(p.design)}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div>
       <div className="bl-dots" role="group" aria-label={B.showing[L]}><span aria-live="polite">{PIECES[p.design.k].n[L]}</span>{slides.map((s, i) => <button key={s.id} type="button" aria-label={PIECES[s.design.k].n[L]} aria-current={s === p || undefined} onClick={() => setN(i)}><i /></button>)}</div></div>
       <button type="button" className="bl-hero__pic" onClick={() => go.design(p.design)} aria-label={`${B.explore[L]}: ${titleOf(p.design, L)}`}><Shot key={p.id} id={p.id} d={p.design} eager sizes="(max-width: 760px) 100vw, 640px" /></button></section>
+    <section className="bl-sec bl-wrap"><p className="bl-eye">{K.eye[L]}</p><h2 className="bl-h2">{K.h[L]}</h2><p className="bl-lede">{K.lede[L]}</p><Find L={L} /><Rooms L={L} /></section>
     <section className="bl-cats"><div className="bl-wrap"><p className="bl-eye">{B.catsE[L]}</p><h2 className="bl-h2">{B.catsH[L]}</h2><div className="bl-words">{keys.map(k => <button key={k} type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}<button type="button" onClick={go.all}>{B.all[L]}</button></div></div></section>
     <Colours ctx={ctx} />
     <section className="bl-band bl-wrap"><img src={photo(7)} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section>
@@ -122,19 +136,21 @@ function Collection({ ctx, piece, sp, setSp }) {
 }
 
 export function BloomPage({ products = [], addToCart, setPage, designer }) {
-  const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useSearchParams(), go = useGo(L), types = useTypes(), keys = offered(types);
+  const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useSearchParams(), go = useGo(L), types = useTypes(), keys = offered(types), { pathname } = useLocation(), path = splitLangPath(pathname).path.replace(/\/+$/, '').toLowerCase(), view = designer ? null : resolve(path.split('/bloom-eshop/')[1]);
   const [saved, setSaved] = useStored('tc.bloom.saved.v1'), [bag, setBag] = useStored('tc.bloom.bag.v1'), [panel, open] = useState('');
   const toggle = code => { const on = saved.includes(code); setSaved(s => (on ? s.filter(x => x !== code) : [code, ...s])); if (!on) toast(B.savedT[L], 'success'); };
-  const ctx = { L, lang, go, keys, saved, bag, toggle, open };
+  const ctx = { L, lang, go, keys, saved, bag, setBag, toggle, open, view };
+  useEffect(() => { if (view && !view.move) applyHead(buildHead(path.slice(1), lang)); }, [path, lang]);   // eslint-disable-line react-hooks/exhaustive-deps -- App.js writes the head before this chunk is there
   const code = sp.get('d') || '', [d, setD] = useState(() => decode(code || encode(PRESETS[4].design)));
   useEffect(() => { if (designer && code && code !== encode(d)) setD(decode(code)); /* only when the address itself changes */ }, [code, designer]);   // eslint-disable-line react-hooks/exhaustive-deps
   const set = x => { setD(x); const n = new URLSearchParams(sp); n.set('d', encode(x)); setSp(n, { replace: true }); };
-  const line = sp.get('bag') !== null && bag[+sp.get('bag')] !== undefined ? +sp.get('bag') : -1, piece = keys.includes(sp.get('piece')) ? sp.get('piece') : sp.get('view') === 'all' ? 'all' : '';
-  const add = () => { setBag(b => [...b, encode(d)].slice(-12)); toast(B.added[L], 'success'); open('bag'); };
+  const old = sp.get('bag') !== null && bag[+sp.get('bag')] !== undefined ? readLine(bag[+sp.get('bag')]) : null, line = old && old.design ? +sp.get('bag') : -1, piece = keys.includes(sp.get('piece')) ? sp.get('piece') : sp.get('view') === 'all' ? 'all' : '';
+  const add = () => { const next = addLine(bag, encode(d)); if (!next) { toast(K.full[L], 'error'); open('bag'); return; } setBag(() => next); toast(B.added[L], 'success'); open('bag'); };
   const update = () => { setBag(b => b.map((x, i) => (i === line ? encode(d) : x))); open('bag'); };
+  if (view && view.move) return <Navigate to={(L ? '/ar' : '') + view.move} replace />;
   return (<div className={'bl' + (designer ? ' bl--designer' : '')}>
     {designer ? <Designer d={d} set={set} L={L} lang={lang} saved={saved.includes(encode(d))} onSave={() => toggle(encode(d))} onAdd={add} onUpdate={line >= 0 ? update : null} onBack={go.back} />
-      : <><Bar ctx={ctx} piece={piece} />{piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} products={products} addToCart={addToCart} setPage={setPage} />}</>}
+      : <><Bar ctx={ctx} piece={piece} />{view ? (view.all ? <AllPage ctx={ctx} /> : view.c ? <CategoryPage key={view.c.id} c={view.c} ctx={ctx} /> : <ProductPage key={path + (sp.get('line') || '')} p={view.p} ctx={ctx} />) : piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} products={products} addToCart={addToCart} setPage={setPage} />}</>}
     <Panel id="bl-bag-t" title={`${B.bag[L]}${bag.length ? ` (${bag.length})` : ''}`} open={panel === 'bag'} onClose={() => open('')} L={L}><Bag bag={bag} setBag={setBag} ctx={ctx} onClose={() => open('')} /></Panel>
     <Panel id="bl-saved-t" title={B.saved[L]} open={panel === 'saved'} onClose={() => open('')} L={L}>{saved.length ? <ul className="bl-lines">{saved.map(c => { const x = decode(c); return <Line key={c} d={x} L={L} lang={lang}><button type="button" onClick={() => { open(''); setTimeout(() => go.design(x), 0); }}>{B.edit[L]}</button><button type="button" onClick={() => toggle(c)}>{B.remove[L]}</button></Line>; })}</ul> : <p className="bl-panel__empty">{B.savedNo[L]}</p>}</Panel>
   </div>);
