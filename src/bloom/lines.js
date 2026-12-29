@@ -37,7 +37,7 @@ function askSpec(a) {
   return [`${p.n[0]} (${category(p.category).s[0]}), quantity ${a.q}${p.unit ? ' m' : ''}`, ...Object.keys(a.o).map(g => `${OPTIONS[g].n[0]}: ${optionText(g, a.o[g], 0)}`), size ? `size ${size} cm` : 'size not given', a.n ? `customer note: "${a.n}"` : ''].filter(Boolean).join(', ');
 }
 /* config_quote_submit prices sections only and has no place for a piece without a price: those pieces travel in its note, before the designs, which it also gets as sections. */
-function askPart(asks) { return asks.length ? `PRICE NEEDED for ${asks.length} catalogue ${asks.length === 1 ? 'piece' : 'pieces'}, not in the total: ${asks.map((a, i) => `A${i + 1}) ${askSpec(a)}.`).join(' ')} ` : ''; }
+function askPart(asks) { return asks.length ? `PRICE NEEDED for ${asks.length} catalogue ${asks.length === 1 ? 'item' : 'items'}, not in the total: ${asks.map((a, i) => `A${i + 1}) ${askSpec(a)}.`).join(' ')} ` : ''; }
 export function noteOf(lines) {
   const ds = designsOf(lines), asks = askPart(asksOf(lines));
   return (`Bloom eshop. ${asks}${asks && ds.length ? 'DESIGNED PIECES, priced in the total: ' : ''}` + ds.map((d, i) => `${i + 1}) ${spec(d)}`).join(' ')).trim().slice(0, MAX_TEXT);

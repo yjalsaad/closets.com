@@ -71,7 +71,7 @@ function AskForm({ p, ctx, line }) {
   const send = e => {
     e.preventDefault(); const t = askText({ id: p.id, ...f }), next = mine ? bag.map((b, i) => (i === line ? t : b)) : addLine(bag, t);
     if (!next || !fits(next)) { toast(K.full[L], 'error'); open('bag'); return; }
-    setBag(() => next); if (!mine) setF(EMPTY); toast(B.added[L], 'success'); open('bag');
+    setBag(() => next); if (!mine) { setF(EMPTY); toast(B.added[L], 'success'); } open('bag');
   };
   return (<form className="bl-ask" onSubmit={send} noValidate>
     {p.options.map(g => <div key={g} className="bl-f" role="group" aria-labelledby={'bl-o-' + g}><p className="bl-f__l" id={'bl-o-' + g}>{OPTIONS[g].n[L]}</p><div className="bl-pills">{Object.keys(OPTIONS[g].v).map(v => <button key={v} type="button" className="bl-pill" aria-pressed={f.o[g] === v} onClick={() => pick(g, v)}>{OPTIONS[g].v[v][L]}</button>)}</div></div>)}

@@ -92,9 +92,9 @@ describe('on screen', () => {
     show('/bloom-eshop/living-room-furniture/sofas'); expect(document.querySelector('.bl-product__price').textContent).toBe('Price after your request');
     fireEvent.click(screen.getByRole('button', { name: '3 seats' })); fireEvent.change(screen.getByLabelText('Width'), { target: { value: '220' } }); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); await settle();
-    const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(within(bag).getByText('1 piece is priced after your request')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD|Total/);
+    const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(within(bag).getByText('1 item is priced after your request')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD|Total/);
     fireEvent.change(within(bag).getByLabelText('Your name'), { target: { value: 'Test Person' } }); fireEvent.change(within(bag).getByLabelText('Mobile number'), { target: { value: '33000000' } }); fireEvent.click(within(bag).getByRole('button', { name: 'Send my request' })); await settle();
-    const q = sent.filter(x => /config_quote_submit/.test(x[0])); expect(q).toHaveLength(1); expect(q[0][1].p_selection.sections).toEqual([]); expect(q[0][1].p_notes).toContain('PRICE NEEDED for 1 catalogue piece'); expect(q[0][1].p_notes).toContain('Sofas (Living room), quantity 2, Seats: 3 seats, size W 220 cm');
+    const q = sent.filter(x => /config_quote_submit/.test(x[0])); expect(q).toHaveLength(1); expect(q[0][1].p_selection.sections).toEqual([]); expect(q[0][1].p_notes).toContain('PRICE NEEDED for 1 catalogue item'); expect(q[0][1].p_notes).toContain('Sofas (Living room), quantity 2, Seats: 3 seats, size W 220 cm');
     expect(within(bag).getByText('Your request is sent')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD/); expect(JSON.parse(localStorage.getItem('tc.bloom.bag.v1'))).toEqual([]);
   });
   test('a mixed bag: the total is only the designed pieces and says so', async () => {

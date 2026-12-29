@@ -38,7 +38,7 @@ export const K = {
   size: ['Size, if you know it', 'المقاس إن كنت تعرفه'], dim: { w: ['Width', 'العرض'], h: ['Height', 'الارتفاع'], d: ['Depth', 'العمق'], l: ['Length', 'الطول'], a: ['Across', 'القطر'], t: ['Thickness', 'السماكة'] },
   qty: ['Quantity', 'الكمية'], metres: ['Length in metres', 'الطول بالمتر'], m: ['m', 'م'], note: ['Notes (optional)', 'ملاحظات (اختياري)'], noteP: ['Colour, place, anything we should know', 'اللون أو المكان أو أي شيء يهمّنا معرفته'],
   ask: ['Ask for a price', 'اطلب السعر'], update: ['Save changes', 'احفظ التغييرات'], full: ['Your bag is full. Send this request first, then start another.', 'السلة ممتلئة. أرسل هذا الطلب أولًا ثم ابدأ طلبًا آخر.'],
-  sum: ['Total of priced pieces', 'مجموع القطع المسعّرة'], wait: n => [n === 1 ? '1 piece is priced after your request' : `${n} pieces are priced after your request`, n === 1 ? 'قطعة واحدة تُسعّر بعد استلام طلبك' : n === 2 ? 'قطعتان تُسعّران بعد استلام طلبك' : n < 11 ? `${n} قطع تُسعّر بعد استلام طلبك` : `${n} قطعة تُسعّر بعد استلام طلبك`],
+  sum: ['Total of priced pieces', 'مجموع القطع المسعّرة'], wait: n => [n === 1 ? '1 item is priced after your request' : `${n} items are priced after your request`, n === 1 ? 'صنف واحد يُسعّر بعد استلام طلبك' : n === 2 ? 'صنفان يُسعّران بعد استلام طلبك' : n < 11 ? `${n} أصناف تُسعّر بعد استلام طلبك` : `${n} صنفًا يُسعّر بعد استلام طلبك`],
   send: ['Send my request', 'أرسل طلبي'], doneH: ['Your request is sent', 'تم إرسال طلبك'], doneP: ['We will contact you with the price.', 'سنتواصل معك لإبلاغك بالسعر.'], num: ['Request number', 'رقم الطلب'],
   waHello: ['Hello, my Bloom request is ', 'السلام عليكم، رقم طلبي من بلوم: '],
 };
