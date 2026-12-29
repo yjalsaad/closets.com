@@ -274,8 +274,8 @@ def shoe(x,y,z,m,rz=0,L=27):
         F=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(P)-1) for i in range(n)]+[tuple(range(n)),tuple(range((len(P)-1)*n,len(P)*n))]
         o=solid(V,F,M(m),flat_=True);[setattr(p,'use_smooth',True) for p in o.data.polygons];q=o.modifiers.new('s','SUBSURF');q.render_levels=2
         ol=[(w/2+.35,-s*L) for s,w,h in P]+[(0,-L-.9)]+[(-w/2-.35,-s*L) for s,w,h in P[::-1]];prism(ol,1.5,'cream',axis='z',bev=.3)
-        with put(0,-L*.2,8.9,rx=6):
-            e=prism([(2.35*math.cos(a/16*math.pi),5.2*math.sin(a/16*math.pi)) for a in range(32)],.7,'dark',axis='z',bev=.2)
+        with put(0,-L*.2,8.72):
+            e=prism([(2.1*math.cos(a/16*math.pi),3.6*math.sin(a/16*math.pi)) for a in range(32)],.7,'dark',axis='z',bev=.2)
 def f_shoes(x,z,w,h,d):
     n=max(1,int((w-2)//22));cw=w/n
     for i in range(n):
@@ -330,7 +330,7 @@ def grade(src,dst,q=82):
     k=max(3,h//22);s=np.concatenate([a[:k,:k*3].reshape(-1,3),a[:k,-k*3:].reshape(-1,3),a[k*3:h//2,:k//2].reshape(-1,3),a[k*3:h//2,-k//2:].reshape(-1,3)]);g=np.array([unshoulder(t) for t in TARGET])/np.percentile(s,51,0);a*=g;a=np.clip(shoulder(a),0,1)     # the empty backdrop becomes the same warm paper in every picture
     s=np.where(a<=.0031308,a*12.92,1.055*a**(1/2.4)-.055);s=s+(s-.5)*.05*(1-abs(2*s-1));Image.fromarray((np.clip(s,0,1)*255+.5).astype('uint8')).save(dst,quality=q,method=6)
 def render(name,out,size,spp):
-    f,yaw,pitch,fill,wall,lens,dof,light=PROD[name];fresh(name);f();studio(yaw,pitch,fill,wall,lens,dof,light);S.render.engine='CYCLES';C_=S.cycles;C_.device='CPU';C_.samples=spp;C_.use_adaptive_sampling=True;C_.adaptive_threshold=.03;C_.use_denoising=True;C_.denoiser='OPENIMAGEDENOISE';C_.max_bounces=7;C_.diffuse_bounces=4;C_.glossy_bounces=3;C_.transmission_bounces=4;C_.transparent_max_bounces=16;C_.caustics_reflective=C_.caustics_refractive=False;C_.sample_clamp_indirect=6
+    f,yaw,pitch,fill,wall,lens,dof,light=PROD[name];fresh(name);f();studio(yaw,pitch,fill,wall,lens,dof,light);S.render.engine='CYCLES';C_=S.cycles;C_.device='CPU';C_.samples=spp;C_.use_adaptive_sampling=True;C_.adaptive_threshold=.08;C_.adaptive_min_samples=12;C_.use_denoising=True;C_.denoiser='OPENIMAGEDENOISE';C_.max_bounces=6;C_.diffuse_bounces=3;C_.glossy_bounces=3;C_.transmission_bounces=4;C_.transparent_max_bounces=16;C_.caustics_reflective=C_.caustics_refractive=False;C_.sample_clamp_indirect=6
     S.render.resolution_x=S.render.resolution_y=size;S.render.image_settings.file_format='OPEN_EXR';S.render.image_settings.color_mode='RGB';S.view_settings.view_transform='Standard';t='/tmp/case/%d.exr'%os.getpid();S.render.filepath=t;bpy.ops.render.render(write_still=True);grade(t,out);os.remove(t)
 
 # ════ the products ════
@@ -343,7 +343,7 @@ def _():
     unit(46,46,40,'forest',[(1,[(1,'w',{'open':13,'fill':lambda x,z,w,h,d:flat(C(x+w/2),C(20),C(z),2)}),(1,'w')])],hand='knob',z=12);legs(46,40,12,'oak','r',5,r=1.7);top(46,40,58,2,'oak',over=.8);lamp(13,24,60,h=40);zz=flat(C(32),C(26),C(60),2);cups(31,17,zz*100,1,clay[1])
 @product('wardrobes')
 def _():
-    f=dict(hp='m');unit(156,206,58,'white',[(2,[(5,'dd',{'open':(105,0),'fill':['hang']}),(1,'w')]),(1,[(1,'dr')])],style='shaker',hand='brass',z=8,inside='oak');plinth(156,58,8,'white');top(156,58,214,2.4,'white',over=1.2)
+    f=dict(hp='m');unit(156,206,58,'white',[(1,[(1,'d')]),(2,[(4,'dd',{'open':(0,98),'fill':['hang']}),(1,'w')])],style='shaker',hand='brass',z=8,inside='oak');plinth(156,58,8,'white');top(156,58,214,2.4,'white',over=1.2)
 @product('kitchen-islands',pitch=14)
 def _():
     unit(180,84,62,'forest',[(1,[(1,'w'),(1,'w',{'open':20,'fill':f_pots}),(1,'w')]),(1,[(1,'dd',{'hp':'t'})]),(1,[(1,'o',{'n':1,'fill':['basket','bookfull']})])],hand='brass',z=8);plinth(180,62);s=top(180,92,92,4,'marble',over=3,bev=.3);sink(s,70,14,96,46,34,tap='brass');bowl(C(152),C(30),.96,.15);box(14,20,96,34,24,2,'walnut',.4);jar(24,60,96,17);plant(158,68,96,30,7,5,1,.05)
