@@ -17,6 +17,7 @@ import Elevation from '../bloom/Elevation';
 import { AllPage, CategoryPage, Find, Pic, ProductPage, Rooms, resolve } from '../bloom/Catalogue';
 import { pages, product } from '../bloom/catalogue';
 import { addLine, choicesOf, designsOf, asksOf, readBag, readLine } from '../bloom/lines';
+import { hydration } from '../hydration';
 import { applyHead } from '../seo/head';
 import { buildHead, registerPages, splitLangPath } from '../seo/routes';
 import { B, K } from '../bloom/text';
@@ -135,16 +136,21 @@ function Collection({ ctx, piece, sp, setSp }) {
     <div className="bl-row bl-row--c"><button type="button" className="bl-btn bl-btn--main" onClick={() => { const P = PIECES[blank]; go.design(decode(`${blank}_${Math.round((P.w[0] + P.w[1]) / 2)}_${Math.round((P.h[0] + P.h[1]) / 2)}`)); }}><Icon name="plus" size={18} />{B.blank[L]}</button></div></div>);
 }
 
+const NONE = new URLSearchParams();
+/** the ready page was made without ?...: the first pass must match it, the second one reads the address */
+function useAddress() { const [sp, setSp] = useSearchParams(), [first, set] = useState(() => hydration.active); useEffect(() => { set(false); }, []); return [first ? NONE : sp, setSp]; }
+
 export function BloomPage({ products = [], addToCart, setPage, designer }) {
-  const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useSearchParams(), go = useGo(L), types = useTypes(), keys = offered(types), { pathname } = useLocation(), path = splitLangPath(pathname).path.replace(/\/+$/, '').toLowerCase(), view = designer ? null : resolve(path.split('/bloom-eshop/')[1]);
+  const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useAddress(), go = useGo(L), types = useTypes(), keys = offered(types), { pathname } = useLocation(), path = splitLangPath(pathname).path.replace(/\/+$/, '').toLowerCase(), view = designer ? null : resolve(path.split('/bloom-eshop/')[1]);
   const [saved, setSaved] = useStored('tc.bloom.saved.v1'), [bag, setBag] = useStored('tc.bloom.bag.v1'), [panel, open] = useState('');
   const toggle = code => { const on = saved.includes(code); setSaved(s => (on ? s.filter(x => x !== code) : [code, ...s])); if (!on) toast(B.savedT[L], 'success'); };
-  const ctx = { L, lang, go, keys, saved, bag, setBag, toggle, open, view };
+  const ctx = { L, lang, go, keys, saved, bag, setBag, toggle, open, view, sp, setSp };
   useEffect(() => { if (view && !view.move) applyHead(buildHead(path.slice(1), lang)); }, [path, lang]);   // eslint-disable-line react-hooks/exhaustive-deps -- App.js writes the head before this chunk is there
   const code = sp.get('d') || '', [d, setD] = useState(() => decode(code || encode(PRESETS[4].design)));
   useEffect(() => { if (designer && code && code !== encode(d)) setD(decode(code)); /* only when the address itself changes */ }, [code, designer]);   // eslint-disable-line react-hooks/exhaustive-deps
   const set = x => { setD(x); const n = new URLSearchParams(sp); n.set('d', encode(x)); setSp(n, { replace: true }); };
   const old = sp.get('bag') !== null && bag[+sp.get('bag')] !== undefined ? readLine(bag[+sp.get('bag')]) : null, line = old && old.design ? +sp.get('bag') : -1, piece = keys.includes(sp.get('piece')) ? sp.get('piece') : sp.get('view') === 'all' ? 'all' : '';
+  const was = useRef(piece); useEffect(() => { if (was.current !== piece) { was.current = piece; if (!hydration.active) window.scrollTo(0, 0); } }, [piece]);   // ?piece= changes the page without a new address, so App.js does not go to the top
   const add = () => { const next = addLine(bag, encode(d)); if (!next) { toast(K.full[L], 'error'); open('bag'); return; } setBag(() => next); toast(B.added[L], 'success'); open('bag'); };
   const update = () => { setBag(b => b.map((x, i) => (i === line ? encode(d) : x))); open('bag'); };
   if (view && view.move) return <Navigate to={(L ? '/ar' : '') + view.move} replace />;

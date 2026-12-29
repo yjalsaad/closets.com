@@ -3,7 +3,7 @@
 //   /bloom-eshop/<category>              one category
 //   /bloom-eshop/<category>/<product>    one product        ?line=<n> edits bag line n
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from '../App';
 import { Icon } from '../design/Icon';
 import { OPTIONS, categories, category, product, search } from './catalogue';
@@ -17,10 +17,10 @@ export const designOf = p => { const x = p.design && preset(p.design); return x 
 export const canDesign = (p, keys) => p.mode === 'design' && keys.includes(designOf(p).k);
 
 /** The picture of a product. The drawing behind it is always there, so a picture that has not arrived yet leaves a calm tile, with or without JavaScript. */
-export function Pic({ p, eager, alt = '' }) {
+export function Pic({ p, eager, alt = '', icon = 'image' }) {
   const ref = useRef(null), hide = () => { if (ref.current) ref.current.hidden = true; };
   useEffect(() => { const e = ref.current; if (e && e.complete && e.src && !e.naturalWidth) e.hidden = true; }, []);   // it failed before React was here
-  return <span className="bl-pic"><Icon name={category(p.category).icon} size={44} /><img ref={ref} src={`/bloom/p/${p.id}.webp`} alt={alt} width="800" height="800" loading={eager ? 'eager' : 'lazy'} onError={hide} /></span>;
+  return <span className="bl-pic"><Icon name={icon} size={44} /><img ref={ref} src={`/bloom/p/${p.id}.webp`} alt={alt} width="800" height="800" loading={eager ? 'eager' : 'lazy'} onError={hide} /></span>;
 }
 
 export function ProductCard({ p, ctx, level: H = 'h2' }) {
@@ -40,14 +40,14 @@ export function Find({ L, value = '', onType, autoFocus }) {
 /** the rooms as tiles, then components and materials on their own: parts are never mixed with finished furniture */
 export function Rooms({ L, level: H = 'h3', skip }) {
   const rooms = categories.filter(c => !c.parts && c.id !== skip), parts = categories.filter(c => c.parts && c.id !== skip);
-  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item"><Pic p={c.items[0]} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
+  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item"><Pic p={c.items[0]} icon={c.icon} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
     {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><H className="bl-h3"><Link to={hrefOf(c.path, L)}>{c.n[L]}</Link></H><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</>);
 }
 
 const Trail = ({ L, up = [] }) => <nav className="bl-trail" aria-label={K.trail[L]}>{[[B.home[L], '/bloom-eshop'], ...up].map(([n, path]) => <Link key={path} to={hrefOf(path, L)}>{n}</Link>)}</nav>;
 
 export function AllPage({ ctx }) {
-  const { L } = ctx, [sp, setSp] = useSearchParams(), q = sp.get('q') || '', list = search(q), done = list.filter(p => !p.parts), parts = list.filter(p => p.parts);
+  const { L, sp, setSp } = ctx, q = sp.get('q') || '', list = search(q), done = list.filter(p => !p.parts), parts = list.filter(p => p.parts);
   const put = v => { const n = new URLSearchParams(sp); if (v) n.set('q', v); else n.delete('q'); setSp(n, { replace: true }); };
   return (<div className="bl-wrap bl-col"><Trail L={L} /><h1 className="bl-h1 bl-h1--s">{K.all[L]}</h1><p className="bl-lede">{K.lede[L]}</p><Find L={L} value={q} onType={put} />
     <p className="bl-found" role="status">{q.trim() ? (list.length ? K.found(list.length)[L] : K.none[L]) : ''}</p>
@@ -84,7 +84,7 @@ function AskForm({ p, ctx, line }) {
 }
 
 export function ProductPage({ p, ctx }) {
-  const { L, keys, go } = ctx, [sp] = useSearchParams(), c = category(p.category), design = canDesign(p, keys), line = sp.get('line') === null ? -1 : +sp.get('line'), [more, setMore] = useState(line >= 0);
+  const { L, keys, go, sp } = ctx, c = category(p.category), design = canDesign(p, keys), line = sp.get('line') === null ? -1 : +sp.get('line'), [more, setMore] = useState(line >= 0);
   const at = c.items.indexOf(p), near = [1, 2, 3, 4].map(n => c.items[(at + n) % c.items.length]);
   return (<div className="bl-wrap bl-col"><Trail L={L} up={[[c.s[L], c.path]]} />
     <div className="bl-product"><div className="bl-product__pic"><Pic p={p} eager alt={p.n[L]} /></div>
@@ -92,7 +92,7 @@ export function ProductPage({ p, ctx }) {
         {design ? <><button type="button" className="bl-btn bl-btn--main bl-ask__go" onClick={() => go.design(designOf(p))}>{K.start[L]}</button>
           {more ? null : <p className="bl-instead">{K.instead[L]} <button type="button" onClick={() => setMore(true)}>{K.ask[L]}</button></p>}</> : null}
         {!design || more ? <AskForm p={p} ctx={ctx} line={line} /> : null}</div></div>
-    <section className="bl-group"><h2 className="bl-h3">{K.more[L]} {c.s[L]}</h2><div className="bl-items">{near.map(x => <ProductCard key={x.id} p={x} ctx={ctx} level="h3" />)}</div></section></div>);
+    <section className="bl-group"><h2 className="bl-h3">{K.more[L]}</h2><div className="bl-items">{near.map(x => <ProductCard key={x.id} p={x} ctx={ctx} level="h3" />)}</div></section></div>);
 }
 
 /** address after /bloom-eshop/ -> what to show; `move` = the one address of a product reached through another category */

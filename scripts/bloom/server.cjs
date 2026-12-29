@@ -9,7 +9,7 @@ exports.mock = async (page, log = [], over = {}) => {
     let b = {}; try { b = q.postDataJSON() || {}; } catch (e) { /* no body */ }
     if (/api-new/.test(u)) log.push([u.split('/rest/v1/')[1] || u, b]);
     if (/fn_config_price/.test(u)) { if (over.price === 'down') return route.fulfill({ status: 500, body: '{}' }); const a = b.p_selection.sections.reduce((s, x) => s + (x.width_mm * x.height_mm) / 1e6 * 95 + x.drawers * 14 + x.doors * 22, 60); return json({ costing: { total: Math.round(a * 1000) / 1000 } }); }
-    if (/config_quote_submit/.test(u)) return over.quote === 'down' ? route.fulfill({ status: 500, body: '{}' }) : json({ ok: true, quote_no: 'QUO-TEST-1', total: 512.3 });
+    if (/config_quote_submit/.test(u)) return over.quote === 'down' ? route.fulfill({ status: 500, body: '{}' }) : json({ ok: true, quote_no: 'QUO-TEST-1', total: b.p_selection.sections.length ? 512.3 : 0 });
     if (/db_read/.test(u)) return json(over.types || [{ id: 'closet', active: true }, { id: 'storage', active: true }, { id: 'tv_unit', active: true }]);
     if (/website_products_public/.test(u)) return json([1, 2, 3, 4].map(i => ({ id: 'r' + i, name: ['Round Dining Table', 'Dining Armchair', 'Walnut Nightstand', 'Low-Profile Bed'][i - 1], category: 'Dining Room', price: 100 + i * 45, stock: 3, active: true, image_url: `/eshop/products/${['round-dining-table', 'dining-armchair', 'walnut-nightstand', 'low-profile-bed'][i - 1]}.webp` })));
     if (/api-new/.test(u)) return json([]); return route.abort();

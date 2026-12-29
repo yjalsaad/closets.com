@@ -2707,8 +2707,8 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
               </div>
             );
           })}
-          <Link to={withLang('/e-shop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
-          <Link to={withLang('/bloom-eshop', lang)} className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={/^bloom-/.test(page) ? 'page' : undefined}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
+          <Link to="/e-shop" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
+          <Link to="/bloom-eshop" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={/^bloom-/.test(page) ? 'page' : undefined}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
           <Link to="/showrooms" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='showrooms' ? 'page' : undefined}>{L('Showrooms')}</Link>
           <Link to="/campaign" className="nav-link nav-link--wide" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
           <div onMouseEnter={()=>openMenu('more')}>
@@ -2787,8 +2787,8 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
                 </div>
               );
             })}
-            <Link to={withLang('/e-shop', lang)} className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('E-shop')}</Link>
-            <Link to={withLang('/bloom-eshop', lang)} className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
+            <Link to="/e-shop" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('E-shop')}</Link>
+            <Link to="/bloom-eshop" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
             <Link to="/showrooms" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Showrooms')}</Link>
             <Link to="/offers" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Offers')}</Link>
             <Link to="/campaign" className="drawer__row" onClick={()=>{ setMenuOpen(false); setOpenAcc(null); }}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] */}
@@ -2811,7 +2811,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
         {/* [2026-11-21 owner decision] the app-style tab bar of the previous site is back on phones: Home / Gallery / Design / Services / Menu */}
         <Link to="/" className="dock__tab" aria-current={page==='home' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="home" size={22} /><span>{lang==='ar' ? 'الرئيسية' : 'Home'}</span></Link>
         {/* [2026-12-22] Shop takes the Gallery tab (the gallery is in the menu, under More) */}
-        <Link to={withLang('/e-shop', lang)} className="dock__tab" aria-current={page==='e-shop' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="bag" size={22} /><span>{lang==='ar' ? 'المتجر' : 'Shop'}</span></Link>
+        <Link to="/e-shop" className="dock__tab" aria-current={page==='e-shop' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="bag" size={22} /><span>{lang==='ar' ? 'المتجر' : 'Shop'}</span></Link>
         <Link to={pageToPath('planner')} className="dock__tab dock__tab--main" aria-current={page==='planner' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><i aria-hidden="true"><Icon name="ruler" size={24} /></i><span>{lang==='ar' ? 'صمّم' : 'Design'}</span></Link>
         <Link to={pageToPath('services')} className="dock__tab" aria-current={page==='services' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="tools" size={22} /><span>{lang==='ar' ? 'الخدمات' : 'Services'}</span></Link>
         <button type="button" className="dock__tab" onClick={()=>setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen}><Icon name="menu" size={22} /><span>{lang==='ar' ? 'القائمة' : 'Menu'}</span></button>
