@@ -86,7 +86,7 @@ def pipe(pts,r,m,curve=True,closed=False):
 def cut(o,*cs):
     """drill holes: ('b',x,y,z,w,d,h) or ('c',(x,y,z),(x,y,z),r)"""
     for c in cs:
-        k=box(*c[1:],'dark',0) if c[0]=='b' else bar(*c[1:],'dark');k.modifiers.clear();k.hide_render=True;k['cutter']=1;b=o.modifiers.new('c','BOOLEAN');b.operation='DIFFERENCE';b.solver='EXACT';b.object=k;o.modifiers.move(len(o.modifiers)-1,0)
+        k=box(*c[1:],o.data.materials[0],0) if c[0]=='b' else bar(*c[1:],'dark');k.modifiers.clear();k.hide_render=True;k['cutter']=1;b=o.modifiers.new('c','BOOLEAN');b.operation='DIFFERENCE';b.solver='EXACT';b.object=k;o.modifiers.move(len(o.modifiers)-1,0)
     return o
 class put:
     """everything made inside moves and turns together (degrees)"""
@@ -507,7 +507,7 @@ def _():
     for i in range(n):                                                               # cabinets that follow the line of a staircase
         x=i*w;m='white';a,b=H(x),H(x+w)
         if i==1:
-            prism([(x,8),(x,a-2),(x+1.8,a-2-1.8*sl),(x+1.8,8)],58,'oak',axis='y');prism([(x+w-1.8,8),(x+w-1.8,b-2+1.8*sl),(x+w,b-2),(x+w,8)],58,'oak',axis='y');box(x+1.8,.2,8,w-3.6,57,1.8,'oak');prism([(x+1.8,9),(x+1.8,a-4),(x+w-1.8,b-3),(x+w-1.8,9)],1,'oak|z',y=56,axis='y',bev=0);k=4
+            prism([(x,8),(x,a-2),(x+1.8,a-2-1.8*sl),(x+1.8,8)],58,'oak',axis='y');prism([(x+w-1.8,8),(x+w-1.8,b-2+1.8*sl),(x+w,b-2),(x+w,8)],58,'oak',axis='y');box(x+1.8,.2,8,w-3.6,57,1.8,'oak');prism([(x+1.8,9),(x+1.8,a-3.2),(x+w-1.8,b-.5),(x+w-1.8,9)],1,'oak|z',y=56,axis='y',bev=0);k=4
             hh=b-12-8
             shelves(k,x+1.8,9.8,w-3.6,hh,56,'oak',['basket','books','boxes','vase','books'] if k else ['basket'])
         else:
@@ -519,7 +519,7 @@ def _():
                 pr(8.2,48,48);pull('brass',x+w/2,-1.7,40,False);pr(48.4,a-2.2,b-2);pull('brass',x+6,-1.7,72,True,16)
     prism([(-3,H(-3)),(-3,H(-3)+5),(n*w+3,H(n*w+3)+5),(n*w+3,H(n*w+3))],64,'oak|x',y=-4,axis='y',bev=.2,z=-1.7);box(0,4,0,n*w,50,8,'graphite');[bar((14+i*30,6,H(14+i*30)+2),(14+i*30,6,H(14+i*30)+30),.7,'black') for i in range(9)];prism([(4,H(4)+30),(4,H(4)+34),(264,H(264)+34),(264,H(264)+30)],4,'oak|x',y=4,axis='y',bev=.6)
 # kitchen
-@product('kitchen-cabinets',yaw=20,pitch=10,fill=.88)
+@product('kitchen-cabinets',yaw=20,pitch=10,fill=.88,wall=1)
 def _():
     b=dict(hand='edge',z=10);unit(60,206,58,'oak',[(1,[(1.3,'d'),(1,'d')])],**b);plinth(60,58,10)
     with put(60.1):
@@ -786,19 +786,19 @@ def _():
 @product('skirting-boards',yaw=38,pitch=20,fill=.86)
 def _():
     P=[(0,0),(-1.6,0),(-1.6,7.6),(-1.3,8.4),(-1.3,9),(-.9,9.8),(-.7,11.4),(-.4,12),(0,12)]
-    for i in range(8):box(0,-80+i*10.2,-2,118,10,2,'oak|x',.1)
-    box(0,1.7,-2,118,7,50,'sage',.2);box(118.2,-80,-2,7,88.7,50,'sage',.2);mitred_run(P,118.1,1.6,-80,'white')
+    for i in range(6):box(28,-59.5+i*10.2,-2,90,10,2,'oak|x',.1)
+    box(28,1.7,-2,90,7,33,'sage',.2);box(118.2,-59.5,-2,7,68.2,33,'sage',.2);mitred_run(P,118.1,1.6,-59.5,'white',28)
     for i,(p,m) in enumerate((([(0,0),(-1.5,0),(-1.5,9),(-1.1,9.6),(0,9.6)],'oak'),([(0,0),(-2,0),(-2,6),(-1.5,6.6),(-1.5,8),(-.8,9),(-.8,11),(0,11)],'walnut'),([(0,0),(-1.6,0),(-1.6,3)]+[(-1.6+1.2*math.sin(k/8*1.57),3+k*.9) for k in range(9)]+[(0,10.4)],'forest'))):
-        with put(10+i*7,-28-i*14,0,rz=8):prism(p,54,m,bev=.04)
-def mitred_run(P,xc,yw,y0,m):
+        with put(36+i*6,-22-i*12,0,rz=8):prism(p,48,m,bev=.04)
+def mitred_run(P,xc,yw,y0,m,x0=0):
     """a skirting along the back wall that turns the corner to the right wall"""
     n=len(P)
-    A=[(0,yw+a,b) for a,b in P]+[(xc+a,yw+a,b) for a,b in P];B=[(xc+a,yw+a,b) for a,b in P]+[(xc+a,y0,b) for a,b in P]
+    A=[(x0,yw+a,b) for a,b in P]+[(xc+a,yw+a,b) for a,b in P];B=[(xc+a,yw+a,b) for a,b in P]+[(xc+a,y0,b) for a,b in P]
     for V in(A,B):solid([[v/100 for v in q] for q in V],[tuple(range(n)),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],M(m),bev=.0003)
 @product('custom-joinery',yaw=18,pitch=8,fill=.86)
 def _():
     k=dict(hand='knob',z=7,inside='oak');col=lambda a,b:[(1,[(1,'o',{'fill':[a]}),(1,'o',{'fill':[b]}),(1,'o',{'fill':['books']}),(1,'o',{'fill':['mix']}),(1.5,'d',{'style':'shaker','hp':'t'})])]
-    unit(58,216,46,'forest',col('vase','bookfull'),**k);unit(58,216,46,'forest',col('books','flat'),x=198,**k);unit(139.8,38,60,'forest',[(1,[(1,'w',{'style':'shaker'})]),(1,[(1,'w',{'style':'shaker'})])],x=58.1,y=-14,**k);box(58.1,-16,45.1,139.8,62,3,'oak|x',.3);unit(139.8,42,40,'forest',[(1,[(1,'dd',{'style':'shaker','hp':'b'})]),(1,[(1,'dd',{'style':'shaker','hp':'b'})])],x=58.1,y=6,z=181,hand='knob');box(58.1,43,48.2,139.8,2,132.6,'oak|z',0);plinth(256,46,7)
+    unit(58,216,46,'forest',col('vase','bookfull'),**k);unit(58,216,46,'forest',col('books','flat'),x=198,**k);unit(139.8,38,60,'forest',[(1,[(1,'w',{'style':'shaker'})]),(1,[(1,'w',{'style':'shaker'})])],x=58.1,y=-14,**k);box(58.1,-16,45.1,139.8,62,3,'oak|x',.3);unit(139.8,42,40,'forest',[(1,[(1,'dd',{'style':'shaker','hp':'b'})]),(1,[(1,'dd',{'style':'shaker','hp':'b'})])],x=58.1,y=6,z=181,hand='knob');box(58.1,43,48.2,139.8,2,132.6,'oak|z',0);plinth(256,46,7);box(60,-10,0,136,50,7,'graphite')
     cushion(59.6,-15,48.2,137,57,7.5,M('feltsand'));cushion(63,22,55.4,44,13,42,cloth[1],0,-12);cushion(112,20,55.4,40,13,38,cloth[2],0,-14);cushion(152,24,55.4,42,13,42,cloth[6],0,-12);top(256,46,223,3,'forest',over=1.6)
 # children
 def ball(x,y,z,r,m):return turn([(r*math.sin(max(a,.001)),r-r*math.cos(a)) for a in [i*math.pi/20 for i in range(21)]],m,x,y,z,v=40)
@@ -827,7 +827,7 @@ def bin_(w,d,h,m,k):
 def _():
     W=96;H=112;D=48;f=lambda x,z,w,h,d:kid(x,z,w,h,d)
     unit(W,H,D,'white',[(1,[(3.2,'o',{'fill':[f]}),(1,'w',{'face':'blush'})]),(1,[(1,'dr',{'open':86,'n':3,'fill':['fold','boxes','fold','basket'],'face':'blush'})])],hand='wknob',z=10,inside='birch');legs(W,D,10,'birch','r',6,r=2.2)
-    y0=122.1;R=38;box(3,D-1.6,y0,W-6,1,6,'white',0);prism([(1.6,y0),(W-1.6,y0),(W/2,y0+R*.93)],1,'birch|x',y=D-2,axis='y',bev=0)
+    y0=122.1;R=38;box(3,D-1.6,y0,W-6,1,6,'white',0);prism([(-1.5,y0),(W+1.5,y0),(W/2,y0+R*.965)],1,'birch|x',y=D-2,axis='y',bev=0)
     for s in(0,1):prism([(-3,y0),(-3+2.6,y0),(W/2,y0+R*.94),(W/2,y0+R)] if not s else [(W+3,y0),(W+.4,y0),(W/2,y0+R*.94),(W/2,y0+R)],D+3,'birch',y=-3,axis='y',bev=.2)
     ball(30,20,y0,7,'apricot');rabbit(58,24,y0)
 def kid(x,z,w,h,d):
@@ -969,7 +969,7 @@ def _():
 def _():
     W=250;H=236;box(-22,-2,0,21.8,50,H+18,'plaster',.2);box(W+.2,-2,0,21.8,50,H+18,'plaster',.2);box(0,-2,H+.2,W,50,17.8,'plaster',.2);k=dict(z=6,y=2,inside='oak')
     unit(74,H-6.2,44,'sage',[(1,[(.9,'dr'),(2.8,'d',{'hp':'t'})])],hand='edge',**k);unit(74,H-6.2,44,'sage',[(1,[(1,'o',{'fill':['boxes']}),(1,'o',{'fill':['books']}),(1,'o',{'fill':['vase']}),(1,'o',{'fill':['bookfull']}),(2,'dd',{'hp':'t'})])],x=W-74,hand='edge',**k)
-    unit(101.8,50,44,'sage',[(1,[(1,'dd',{'hp':'b'})])],x=74.1,y=2,z=H-50.2,hand='edge');box(74.1,45,6,101.8,1,180,'oak|z',0);box(74.1,20,146,101.8,25,3,'oak|x');books(C(78),C(43),1.4905,.5,.3,14);twigs(158,32,149,16,18,1,2);box(74.1,-2,70,101.8,47,4,'oak|x',.25);drawer(74.4,54,101.2,15.6,40,'sage',hand='edge',y=1);box(74.4,2,54,1,40,15.6,'sage');lamp(90,32,74,'black',36);laptop(128,12,74,6);plinth(74,46,6,'sage');box(W-73.5,6,0,73,38,6,'sage')
+    unit(101.8,50,44,'sage',[(1,[(1,'dd',{'hp':'b'})])],x=74.1,y=2,z=H-50.2,hand='edge');box(74.1,45,0,101.8,1,186,'oak|z',0);box(74.1,20,146,101.8,25,3,'oak|x');books(C(78),C(43),1.4905,.5,.3,14);twigs(158,32,149,16,18,1,2);box(74.1,-2,70,101.8,47,4,'oak|x',.25);drawer(74.4,54,101.2,15.6,40,'sage',hand='edge',y=1);box(74.4,2,54,1,40,15.6,'sage');lamp(90,32,74,'black',36);laptop(128,12,74,6);plinth(74,46,6,'sage');box(W-73.5,6,0,73,38,6,'sage')
 @product('made-to-measure-furniture',yaw=18,pitch=8,fill=.88)
 def _():
     W=270;hl,hr=218,96;H=lambda x:hl+(hr-hl)*x/W;n=4;w=W/n;t=2;box(-14,-6,0,13.8,60,231.8,'plaster',.2);prism([(-14,H(0)+14),(-14,H(0)+34),(W+12,H(W+12)+15),(W+12,H(W+12)+.4),(0,H(0)+.4),(0,H(0)+14)],60,'plaster',y=-6,axis='y',bev=.1)
