@@ -5,20 +5,22 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment';
 import { boards, cells, finish } from './model';
 import { createLook } from './look';
-import { woodMaps, paintMaps, floorMaps, windowLight, shaft } from './surfaces';
+import { woodMaps, paintMaps, floorMaps, windowLight, shaft, footShadow } from './surfaces';
 
 const REDUCED = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const INK = '#1d2823';
 function label(text) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(6, 14, 244, 68, 34); g.fill(); g.fillStyle = '#26332c'; g.font = '600 38px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 50);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(34, 12.75, 1); s.renderOrder = 9; return s;
+  const c = document.createElement('canvas'); c.width = 288; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(6, 10, 276, 76, 38); g.fill(); g.fillStyle = INK; g.font = '600 46px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (/[\u0600-\u06ff]/.test(text)) g.direction = 'rtl'; g.fillText(text, 144, 50);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.renderOrder = 9; s.layers.set(1); return s;
 }
-/* a plain standing figure, 172 cm, to judge the size by */
-function person() {
-  const s = new THREE.Shape(); s.moveTo(-8, 0); s.lineTo(-13, 0); s.lineTo(-15, 84); s.lineTo(-19, 88); s.lineTo(-24, 134); s.quadraticCurveTo(-24, 146, -9, 148); s.lineTo(9, 148); s.quadraticCurveTo(24, 146, 24, 134); s.lineTo(19, 88); s.lineTo(15, 84); s.lineTo(13, 0); s.lineTo(8, 0); s.lineTo(1, 78); s.lineTo(-1, 78); s.closePath();
-  const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .62, side: THREE.DoubleSide }), g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.ShapeGeometry(s), m)); const h = new THREE.Mesh(new THREE.CircleGeometry(11, 28), m); h.position.y = 161; g.add(h); return g;
+/* a measured line from a to b with a tick at both ends; `t` is the way the ticks lie */
+function ruler(a, b, t, mat, k = 1) {
+  const g = new THREE.Group(), v = (...q) => new THREE.Vector3(...q), A = v(...a), B = v(...b), T = v(...t).multiplyScalar(3.2 * k), rod = (p, q) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.34 * k, .34 * k, p.distanceTo(q), 8), mat); m.position.copy(p).add(q).multiplyScalar(.5); m.quaternion.setFromUnitVectors(v(0, 1, 0), q.clone().sub(p).normalize()); m.layers.set(1); g.add(m); };
+  rod(A, B); [A, B].forEach(p => rod(p.clone().sub(T), p.clone().add(T))); return g;
 }
+/* The man beside the piece, 175 cm: pictures of one 3D figure every ten degrees (docs/design/bloom-3d/man.py). He always turns with the room. */
+export const MAN = { cm: 175, step: 10, max: 80, src: a => `/bloom/man-${a < 0 ? 'm' : 'p'}${Math.abs(a)}.webp` };
 
 export function createScene(host, { onCell } = {}) {
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -42,17 +44,29 @@ export function createScene(host, { onCell } = {}) {
   const air = new THREE.Group(), airM = new THREE.MeshBasicMaterial({ map: shaft(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .05, side: THREE.DoubleSide, fog: false }); for (let i = 0; i < 4; i += 1) air.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), airM));
   room.add(floor, wall, skirt, patch, air);
   const lamp = new THREE.PointLight('#ffc98f', 0, 260, 1.6); scene.add(lamp);
-  const st = { yaw: -.42, pitch: .13, zoom: 1, open: 0, openTo: 0, human: false, dims: false, things: true, design: null, hinges: [], slides: [], pick: [], alive: true, dirty: true, low: false };
+  const man = { x: 0, pics: new Map(), g: new THREE.Group(), all: false }; man.m = new THREE.Mesh(new THREE.PlaneGeometry(86.03, 186), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .02, fog: false, color: '#f6f3ee' })); man.m.position.y = 91.5; man.m.visible = false; man.m.layers.set(1);
+  man.s = new THREE.Mesh(new THREE.PlaneGeometry(74, 40), new THREE.MeshBasicMaterial({ map: footShadow(), transparent: true, depthWrite: false, fog: false })); man.s.rotation.x = -Math.PI / 2; man.s.position.set(3, .25, -2); man.s.renderOrder = 1; man.g.add(man.m, man.s); man.g.visible = false; scene.add(man.g);
+  const st = { yaw: -.42, pitch: .13, zoom: 1, open: 0, openTo: 0, unit: 'cm', human: false, dims: false, things: true, design: null, hinges: [], slides: [], pick: [], alive: true, dirty: true, low: false };
   const look = createLook(r, scene, cam);
   const ray = new THREE.Raycaster();
   const wipe = () => { root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); root.clear(); };
 
+  const manPic = a => { if (man.pics.has(a)) return man.pics.get(a); const p = { ok: false }; man.pics.set(a, p); p.t = new THREE.TextureLoader().load(MAN.src(a), () => { if (!st.alive) return; p.ok = true; turnMan(); st.dirty = true; }); p.t.colorSpace = THREE.SRGBColorSpace; p.t.anisotropy = 4; return p; };
+  function turnMan() {
+    if (!st.human) return; const q = Math.atan2(cam.position.x - man.x, cam.position.z), want = Math.max(-MAN.max, Math.min(MAN.max, Math.round((-q * 180) / Math.PI / MAN.step) * MAN.step)) || 0; man.m.rotation.y = q; manPic(want);
+    let best = null; man.pics.forEach((p, a) => { if (p.ok && (best === null || Math.abs(a - want) < Math.abs(best - want))) best = a; }); if (best === null) return;
+    const t = man.pics.get(best).t; if (man.m.material.map !== t) { const first = !man.m.material.map; man.m.material.map = t; if (first) man.m.material.needsUpdate = true; } man.m.visible = true;
+  }
+  const allMan = () => { if (man.all || !st.human) return; man.all = true; for (let a = -MAN.max; a <= MAN.max; a += MAN.step) manPic(a); };        // the other sides load when somebody starts to turn the view
+
   function place() {
     const d = st.design; if (!d) return;
-    const side = st.human ? 70 : 0, right = st.things && !st.low ? 58 : 0, top = st.things && st.low ? 40 : 0, W = d.w + side + right, H = Math.max(d.h + top, st.human ? 176 : 0), fov = Math.tan((cam.fov * Math.PI) / 360);
-    const dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), 170) / st.zoom + d.d;
-    const tx = (right - side) / 2, ty = H * .47, y = Math.max(8, ty + Math.sin(st.pitch) * dist);
-    cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, 0);
+    const small = (host.clientHeight || 600) < 420, bar = small ? 1.16 : 1;                                                                     // on a phone the buttons lie over the foot of the picture: lift the piece above them
+    const side = st.human ? 104 : 0, right = Math.max(st.things && !st.low ? 58 : 0, st.dims ? 34 : 0), top = Math.max(st.things && st.low ? 40 : 0, st.dims ? 20 : 0), W = d.w + side + right, H = Math.max(d.h + top, st.human ? 194 : 0), fov = Math.tan((cam.fov * Math.PI) / 360);
+    const dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), 170) * bar / st.zoom + d.d + Math.sin(st.yaw) ** 2 * (d.w / 2 + (st.yaw < 0 ? side : right));
+    const tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(8, ty + Math.sin(st.pitch) * dist);
+    cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, 0); turnMan();
+    const px = (2 * fov * dist) / (host.clientHeight || 600), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
     const back = -d.d / 2; floor.position.set(0, 0, back + 750); wall.position.z = back - 1.8; skirt.position.z = back - 1.1; patch.position.set(d.w * .16, Math.min(150, d.h * .72) + 30, back - 1.5); patch.scale.set(330, 270, 1); wall.visible = skirt.visible = patch.visible = cam.position.z > back + 10;
     air.children.forEach((a, i) => { a.position.set(-d.w / 2 - 40 + i * 6, 128, back + 40 + i * 34); a.scale.set(330, 220, 1); a.rotation.set(0, .12 * i, 0); });
     win.position.set(-d.w / 2 - 190, 165, 120); if (win.isRectAreaLight) win.lookAt(d.w * .1, d.h * .45, 0);
@@ -90,8 +104,10 @@ export function createScene(host, { onCell } = {}) {
     const unseen = once('unseen', () => new THREE.MeshBasicMaterial({ visible: false }));
     cells(d).forEach(c => { const m = new THREE.Mesh(new THREE.PlaneGeometry(c.w, c.h), unseen); m.position.set(c.x + c.w / 2, c.y + c.h / 2, d.d - 1); m.userData.cell = c.i; g.add(m); st.pick.push(m); });
     lamp.intensity = 0; if (st.things) { things(d, g); lampAt(d); }
-    if (st.human) { const p = person(); p.position.set(-d.w / 2 - 46, 0, 0); root.add(p); }
-    if (st.dims) { const k = Math.max(1, Math.max(d.w, d.h) / 190), a = label(`${d.w} cm`), b = label(`${d.h} cm`), c = label(`${d.d} cm`); a.position.set(0, d.h + 13, d.d / 2); b.position.set(d.w / 2 + 20, d.h / 2, d.d / 2); c.position.set(d.w / 2 + 16, 5, 0); [a, b, c].forEach(x => x.scale.multiplyScalar(k)); a.position.y += 6 * (k - 1); b.position.x += 14 * (k - 1); c.position.x += 14 * (k - 1); root.add(a, b, c); }
+    const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${n} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
+    man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54; man.g.position.x = man.x; root.add(ruler([man.x - 44, 0, 0], [man.x - 44, MAN.cm, 0], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, 0); }
+    if (st.dims) { const k = Math.max(1, Math.max(d.w, d.h) / 210), z = d.d / 2, x = d.w / 2, y = d.h + 7 * k, r2 = x + 9 * k; root.add(ruler([-x, y, z], [x, y, z], [0, 1, 0], ink, k), ruler([r2, 0, z], [r2, d.h, z], [1, 0, 0], ink, k), ruler([r2, .6, -z], [r2, .6, z], [1, 0, 0], ink, k));
+      add(label(cm(d.w)), 0, y, z); add(label(cm(d.h)), r2 + 4 * k, d.h * .56, z); add(label(cm(d.d)), r2 + 16 * k, 4, 0); }
     setOpen(); place(); st.dirty = true;
   }
   /* a lamp of the room, never a part of the piece: a globe on a low one, a floor lamp beside a tall one */
@@ -127,7 +143,7 @@ export function createScene(host, { onCell } = {}) {
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null; if (ro) ro.observe(host);
   const el = r.domElement, ptr = new Map(); let moved = 0, pinch = 0;
   const zoomBy = k => { st.zoom = Math.min(2.6, Math.max(.6, st.zoom * k)); place(); st.dirty = true; };
-  const down = e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = 0; try { el.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } el.style.cursor = 'grabbing'; };
+  const down = e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = 0; allMan(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } el.style.cursor = 'grabbing'; };
   const move = e => { const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomBy(q / pinch); pinch = q; moved = 99; return; }
     moved += Math.abs(dx) + Math.abs(dy); st.yaw = Math.min(1.35, Math.max(-1.35, st.yaw - dx * .006)); st.pitch = Math.min(.9, Math.max(-.02, st.pitch + dy * .004)); place(); st.dirty = true; };
@@ -138,9 +154,9 @@ export function createScene(host, { onCell } = {}) {
   let id = 0; const loop = () => { if (!st.alive) return; id = requestAnimationFrame(loop); if (Math.abs(st.openTo - st.open) > .002) { st.open = REDUCED() ? st.openTo : st.open + (st.openTo - st.open) * .16; setOpen(); st.dirty = true; } if (st.dirty) { st.dirty = false; look.draw(); } else look.settle(); };
   size(); loop();
   return {
-    set(design, o = {}) { st.design = design; ['human', 'dims', 'things'].forEach(k => { if (k in o) st[k] = !!o[k]; }); if ('open' in o) st.openTo = o.open ? 1 : 0; build(); },
+    set(design, o = {}) { st.design = design; ['human', 'dims', 'things'].forEach(k => { if (k in o) st[k] = !!o[k]; }); if (o.unit) st.unit = o.unit; if ('open' in o) st.openTo = o.open ? 1 : 0; build(); },
     view(yaw, pitch) { st.yaw = yaw; st.pitch = pitch; place(); st.dirty = true; },
     zoomBy, picture(type = 'image/png') { look.draw(true); return el.toDataURL(type, .9); },
-    destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },
+    destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); man.pics.forEach(p => p.t.dispose()); scene.remove(man.g); room.add(man.g); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },
   };
 }

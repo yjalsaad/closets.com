@@ -9,12 +9,12 @@ import { CELLS, FINISHES, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRan
 import { usePrice } from './store';
 
 function View({ d, on, onCell, L, api3d }) {
-  const host = useRef(null), sc = useRef(null), cb = useRef(onCell), last = useRef(null), [bad, setBad] = useState(false); cb.current = onCell; last.current = [d, on];
+  const host = useRef(null), sc = useRef(null), cb = useRef(onCell), last = useRef(null), [bad, setBad] = useState(false); cb.current = onCell; last.current = [d, { ...on, unit: B.cm[L] }];
   useEffect(() => { let alive = true;
     import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current(i) }); api3d.current = sc.current; sc.current.set(...last.current); }).catch(() => { if (alive) setBad(true); });
     return () => { alive = false; if (sc.current) sc.current.destroy(); sc.current = null; api3d.current = null; }; }, [api3d]);
   const key = encode(d);
-  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [key, on]);
+  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [key, on, L]);
   return (<div className="bl-view__stage" ref={host} role="img" aria-label={`${titleOf(d, L)}, ${sizeText(d)} ${B.cm[L]}`}>
     {bad && <div className="bl-view__flat"><Elevation d={d} /><p>{B.no3d[L]}</p></div>}</div>);
 }
@@ -37,7 +37,7 @@ function Step({ label, value, range, onChange, L }) {
 const Switch = ({ label, on, onChange }) => <div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><button type="button" role="switch" aria-checked={on} aria-label={label} className="bl-switch" onClick={() => onChange(!on)}><i /></button></div>;
 
 export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpdate, onBack }) {
-  const [on, setOn] = useState({ human: true, dims: false, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe';
+  const [on, setOn] = useState({ human: true, dims: true, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe';
   const { price, last } = usePrice(d, 350), patch = p => set(change(d, p)), f = finish(d.q), names = wardrobe ? INSIDES : CELLS, cs = useMemo(() => cells(d), [d]);
   const flip = k => setOn(o => ({ ...o, [k]: !o[k] }));
   const share = async () => { const u = `${window.location.origin}${window.location.pathname}?d=${encode(d)}`; try { await navigator.clipboard.writeText(u); toast(B.copied[L], 'success'); } catch (e) { window.prompt(B.tShare[L], u); } };
