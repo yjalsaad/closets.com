@@ -1,0 +1,751 @@
+[
+ {
+  "n": 1,
+  "id": "living-room-furniture",
+  "en": "Living Room Furniture",
+  "items": [
+   {
+    "id": "sofas",
+    "en": "Sofas"
+   },
+   {
+    "id": "sectional-sofas",
+    "en": "Sectional sofas"
+   },
+   {
+    "id": "sofa-beds",
+    "en": "Sofa beds"
+   },
+   {
+    "id": "loveseats",
+    "en": "Loveseats"
+   },
+   {
+    "id": "armchairs",
+    "en": "Armchairs"
+   },
+   {
+    "id": "recliners",
+    "en": "Recliners"
+   },
+   {
+    "id": "coffee-tables",
+    "en": "Coffee tables"
+   },
+   {
+    "id": "side-tables",
+    "en": "Side tables"
+   },
+   {
+    "id": "console-tables",
+    "en": "Console tables"
+   },
+   {
+    "id": "tv-units",
+    "en": "TV units"
+   },
+   {
+    "id": "tv-cabinets",
+    "en": "TV cabinets"
+   },
+   {
+    "id": "display-cabinets",
+    "en": "Display cabinets"
+   },
+   {
+    "id": "bookcases",
+    "en": "Bookcases"
+   },
+   {
+    "id": "wall-units",
+    "en": "Wall units"
+   },
+   {
+    "id": "ottomans",
+    "en": "Ottomans"
+   },
+   {
+    "id": "poufs",
+    "en": "Poufs"
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "id": "bedroom-furniture",
+  "en": "Bedroom Furniture",
+  "items": [
+   {
+    "id": "beds",
+    "en": "Beds"
+   },
+   {
+    "id": "bed-frames",
+    "en": "Bed frames"
+   },
+   {
+    "id": "headboards",
+    "en": "Headboards"
+   },
+   {
+    "id": "bedside-tables",
+    "en": "Bedside tables"
+   },
+   {
+    "id": "nightstands",
+    "en": "Nightstands"
+   },
+   {
+    "id": "wardrobes",
+    "en": "Wardrobes"
+   },
+   {
+    "id": "walk-in-wardrobes",
+    "en": "Walk-in wardrobes"
+   },
+   {
+    "id": "dressing-tables",
+    "en": "Dressing tables"
+   },
+   {
+    "id": "dressing-mirrors",
+    "en": "Dressing mirrors"
+   },
+   {
+    "id": "chest-of-drawers",
+    "en": "Chest of drawers"
+   },
+   {
+    "id": "bedroom-benches",
+    "en": "Bedroom benches"
+   },
+   {
+    "id": "blanket-boxes",
+    "en": "Blanket boxes"
+   },
+   {
+    "id": "bedroom-cabinets",
+    "en": "Bedroom cabinets"
+   },
+   {
+    "id": "bed-footboards",
+    "en": "Bed footboards"
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "id": "wardrobes-storage",
+  "en": "Wardrobes & Storage",
+  "items": [
+   {
+    "id": "built-in-wardrobes",
+    "en": "Built-in wardrobes"
+   },
+   {
+    "id": "sliding-door-wardrobes",
+    "en": "Sliding-door wardrobes"
+   },
+   {
+    "id": "hinged-door-wardrobes",
+    "en": "Hinged-door wardrobes"
+   },
+   {
+    "id": "walk-in-closets",
+    "en": "Walk-in closets"
+   },
+   {
+    "id": "modular-wardrobes",
+    "en": "Modular wardrobes"
+   },
+   {
+    "id": "shoe-cabinets",
+    "en": "Shoe cabinets"
+   },
+   {
+    "id": "storage-cabinets",
+    "en": "Storage cabinets"
+   },
+   {
+    "id": "linen-cabinets",
+    "en": "Linen cabinets"
+   },
+   {
+    "id": "utility-cabinets",
+    "en": "Utility cabinets"
+   },
+   {
+    "id": "wall-mounted-storage",
+    "en": "Wall-mounted storage"
+   },
+   {
+    "id": "pantry-cabinets",
+    "en": "Pantry cabinets"
+   },
+   {
+    "id": "custom-storage-units",
+    "en": "Custom storage units"
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "id": "kitchen-dining-furniture",
+  "en": "Kitchen & Dining Furniture",
+  "items": [
+   {
+    "id": "kitchen-cabinets",
+    "en": "Kitchen cabinets"
+   },
+   {
+    "id": "base-cabinets",
+    "en": "Base cabinets"
+   },
+   {
+    "id": "wall-cabinets",
+    "en": "Wall cabinets"
+   },
+   {
+    "id": "tall-cabinets",
+    "en": "Tall cabinets"
+   },
+   {
+    "id": "kitchen-islands",
+    "en": "Kitchen islands"
+   },
+   {
+    "id": "pantry-units",
+    "en": "Pantry units"
+   },
+   {
+    "id": "kitchen-countertops",
+    "en": "Kitchen countertops"
+   },
+   {
+    "id": "dining-tables",
+    "en": "Dining tables"
+   },
+   {
+    "id": "dining-chairs",
+    "en": "Dining chairs"
+   },
+   {
+    "id": "bar-stools",
+    "en": "Bar stools"
+   },
+   {
+    "id": "dining-benches",
+    "en": "Dining benches"
+   },
+   {
+    "id": "sideboards",
+    "en": "Sideboards"
+   },
+   {
+    "id": "buffets",
+    "en": "Buffets"
+   },
+   {
+    "id": "crockery-cabinets",
+    "en": "Crockery cabinets"
+   },
+   {
+    "id": "wine-cabinets",
+    "en": "Wine cabinets"
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "id": "office-furniture",
+  "en": "Office Furniture",
+  "items": [
+   {
+    "id": "executive-desks",
+    "en": "Executive desks"
+   },
+   {
+    "id": "manager-desks",
+    "en": "Manager desks"
+   },
+   {
+    "id": "workstations",
+    "en": "Workstations"
+   },
+   {
+    "id": "office-desks",
+    "en": "Office desks"
+   },
+   {
+    "id": "reception-desks",
+    "en": "Reception desks"
+   },
+   {
+    "id": "conference-tables",
+    "en": "Conference tables"
+   },
+   {
+    "id": "meeting-tables",
+    "en": "Meeting tables"
+   },
+   {
+    "id": "office-chairs",
+    "en": "Office chairs"
+   },
+   {
+    "id": "visitor-chairs",
+    "en": "Visitor chairs"
+   },
+   {
+    "id": "filing-cabinets",
+    "en": "Filing cabinets"
+   },
+   {
+    "id": "storage-cabinets",
+    "en": "Storage cabinets",
+    "same": true
+   },
+   {
+    "id": "office-partitions",
+    "en": "Office partitions"
+   },
+   {
+    "id": "office-pedestals",
+    "en": "Office pedestals"
+   },
+   {
+    "id": "credenzas",
+    "en": "Credenzas"
+   },
+   {
+    "id": "meeting-booths",
+    "en": "Meeting booths"
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "id": "hospitality-hotel-furniture",
+  "en": "Hospitality & Hotel Furniture",
+  "items": [
+   {
+    "id": "hotel-beds",
+    "en": "Hotel beds"
+   },
+   {
+    "id": "hotel-headboards",
+    "en": "Hotel headboards"
+   },
+   {
+    "id": "hotel-wardrobes",
+    "en": "Hotel wardrobes"
+   },
+   {
+    "id": "hotel-nightstands",
+    "en": "Hotel nightstands"
+   },
+   {
+    "id": "hotel-desks",
+    "en": "Hotel desks"
+   },
+   {
+    "id": "hotel-tv-units",
+    "en": "Hotel TV units"
+   },
+   {
+    "id": "hotel-luggage-racks",
+    "en": "Hotel luggage racks"
+   },
+   {
+    "id": "hotel-sofas",
+    "en": "Hotel sofas"
+   },
+   {
+    "id": "hotel-lobby-furniture",
+    "en": "Hotel lobby furniture"
+   },
+   {
+    "id": "restaurant-tables",
+    "en": "Restaurant tables"
+   },
+   {
+    "id": "restaurant-chairs",
+    "en": "Restaurant chairs"
+   },
+   {
+    "id": "banquette-seating",
+    "en": "Banquette seating"
+   },
+   {
+    "id": "bar-counters",
+    "en": "Bar counters"
+   },
+   {
+    "id": "hotel-reception-desks",
+    "en": "Hotel reception desks"
+   },
+   {
+    "id": "hotel-room-cabinets",
+    "en": "Hotel room cabinets"
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "id": "doors-joinery",
+  "en": "Doors & Joinery",
+  "items": [
+   {
+    "id": "wooden-doors",
+    "en": "Wooden doors"
+   },
+   {
+    "id": "veneer-doors",
+    "en": "Veneer doors"
+   },
+   {
+    "id": "flush-doors",
+    "en": "Flush doors"
+   },
+   {
+    "id": "solid-wood-doors",
+    "en": "Solid wood doors"
+   },
+   {
+    "id": "fire-rated-doors",
+    "en": "Fire-rated doors"
+   },
+   {
+    "id": "sliding-doors",
+    "en": "Sliding doors"
+   },
+   {
+    "id": "pocket-doors",
+    "en": "Pocket doors"
+   },
+   {
+    "id": "door-frames",
+    "en": "Door frames"
+   },
+   {
+    "id": "door-architraves",
+    "en": "Door architraves"
+   },
+   {
+    "id": "wall-cladding",
+    "en": "Wall cladding"
+   },
+   {
+    "id": "decorative-wall-panels",
+    "en": "Decorative wall panels"
+   },
+   {
+    "id": "wooden-partitions",
+    "en": "Wooden partitions"
+   },
+   {
+    "id": "skirting-boards",
+    "en": "Skirting boards"
+   },
+   {
+    "id": "custom-joinery",
+    "en": "Custom joinery"
+   }
+  ]
+ },
+ {
+  "n": 8,
+  "id": "children-s-furniture",
+  "en": "Children's Furniture",
+  "items": [
+   {
+    "id": "baby-cots",
+    "en": "Baby cots"
+   },
+   {
+    "id": "childrens-beds",
+    "en": "Children's beds"
+   },
+   {
+    "id": "bunk-beds",
+    "en": "Bunk beds"
+   },
+   {
+    "id": "study-desks",
+    "en": "Study desks"
+   },
+   {
+    "id": "childrens-chairs",
+    "en": "Children's chairs"
+   },
+   {
+    "id": "toy-storage",
+    "en": "Toy storage"
+   },
+   {
+    "id": "childrens-wardrobes",
+    "en": "Children's wardrobes"
+   },
+   {
+    "id": "nursery-cabinets",
+    "en": "Nursery cabinets"
+   },
+   {
+    "id": "changing-tables",
+    "en": "Changing tables"
+   },
+   {
+    "id": "childrens-bookshelves",
+    "en": "Children's bookshelves"
+   }
+  ]
+ },
+ {
+  "n": 9,
+  "id": "outdoor-garden-furniture",
+  "en": "Outdoor & Garden Furniture",
+  "items": [
+   {
+    "id": "outdoor-sofas",
+    "en": "Outdoor sofas"
+   },
+   {
+    "id": "garden-chairs",
+    "en": "Garden chairs"
+   },
+   {
+    "id": "outdoor-tables",
+    "en": "Outdoor tables"
+   },
+   {
+    "id": "sun-loungers",
+    "en": "Sun loungers"
+   },
+   {
+    "id": "patio-furniture",
+    "en": "Patio furniture"
+   },
+   {
+    "id": "outdoor-benches",
+    "en": "Outdoor benches"
+   },
+   {
+    "id": "pergola-seating",
+    "en": "Pergola seating"
+   },
+   {
+    "id": "outdoor-storage",
+    "en": "Outdoor storage"
+   },
+   {
+    "id": "poolside-furniture",
+    "en": "Poolside furniture"
+   }
+  ]
+ },
+ {
+  "n": 10,
+  "id": "commercial-institutional-furniture",
+  "en": "Commercial & Institutional Furniture",
+  "items": [
+   {
+    "id": "school-desks",
+    "en": "School desks"
+   },
+   {
+    "id": "school-chairs",
+    "en": "School chairs"
+   },
+   {
+    "id": "classroom-tables",
+    "en": "Classroom tables"
+   },
+   {
+    "id": "library-shelves",
+    "en": "Library shelves"
+   },
+   {
+    "id": "training-tables",
+    "en": "Training tables"
+   },
+   {
+    "id": "auditorium-seating",
+    "en": "Auditorium seating"
+   },
+   {
+    "id": "hospital-cabinets",
+    "en": "Hospital cabinets"
+   },
+   {
+    "id": "medical-reception-desks",
+    "en": "Medical reception desks"
+   },
+   {
+    "id": "laboratory-cabinets",
+    "en": "Laboratory cabinets"
+   },
+   {
+    "id": "retail-display-units",
+    "en": "Retail display units"
+   },
+   {
+    "id": "shop-counters",
+    "en": "Shop counters"
+   },
+   {
+    "id": "cashier-counters",
+    "en": "Cashier counters"
+   },
+   {
+    "id": "exhibition-stands",
+    "en": "Exhibition stands"
+   },
+   {
+    "id": "mall-kiosks",
+    "en": "Mall kiosks"
+   }
+  ]
+ },
+ {
+  "n": 11,
+  "id": "custom-special-furniture",
+  "en": "Custom & Special Furniture",
+  "items": [
+   {
+    "id": "custom-designed-furniture",
+    "en": "Custom-designed furniture"
+   },
+   {
+    "id": "bespoke-furniture-sets",
+    "en": "Bespoke furniture sets"
+   },
+   {
+    "id": "decorative-furniture",
+    "en": "Decorative furniture"
+   },
+   {
+    "id": "luxury-furniture",
+    "en": "Luxury furniture"
+   },
+   {
+    "id": "cnc-designed-furniture",
+    "en": "CNC-designed furniture"
+   },
+   {
+    "id": "curved-furniture",
+    "en": "Curved furniture"
+   },
+   {
+    "id": "upholstered-furniture",
+    "en": "Upholstered furniture"
+   },
+   {
+    "id": "built-in-furniture",
+    "en": "Built-in furniture"
+   },
+   {
+    "id": "made-to-measure-furniture",
+    "en": "Made-to-measure furniture"
+   },
+   {
+    "id": "architectural-furniture",
+    "en": "Architectural furniture"
+   }
+  ]
+ },
+ {
+  "n": 12,
+  "id": "furniture-components-accessories",
+  "en": "Furniture Components & Accessories",
+  "items": [
+   {
+    "id": "table-tops",
+    "en": "Table tops"
+   },
+   {
+    "id": "wooden-panels",
+    "en": "Wooden panels"
+   },
+   {
+    "id": "mdf-boards",
+    "en": "MDF boards"
+   },
+   {
+    "id": "plywood-panels",
+    "en": "Plywood panels"
+   },
+   {
+    "id": "veneer-panels",
+    "en": "Veneer panels"
+   },
+   {
+    "id": "solid-wood-components",
+    "en": "Solid wood components"
+   },
+   {
+    "id": "furniture-legs",
+    "en": "Furniture legs"
+   },
+   {
+    "id": "drawer-boxes",
+    "en": "Drawer boxes"
+   },
+   {
+    "id": "drawer-fronts",
+    "en": "Drawer fronts"
+   },
+   {
+    "id": "cabinet-doors",
+    "en": "Cabinet doors"
+   },
+   {
+    "id": "handles-and-knobs",
+    "en": "Handles and knobs"
+   },
+   {
+    "id": "hinges",
+    "en": "Hinges"
+   },
+   {
+    "id": "drawer-runners",
+    "en": "Drawer runners"
+   },
+   {
+    "id": "locks",
+    "en": "Locks"
+   },
+   {
+    "id": "brackets",
+    "en": "Brackets"
+   },
+   {
+    "id": "furniture-fittings",
+    "en": "Furniture fittings"
+   },
+   {
+    "id": "sofa-frames",
+    "en": "Sofa frames"
+   },
+   {
+    "id": "foam",
+    "en": "Foam"
+   },
+   {
+    "id": "upholstery-fabrics",
+    "en": "Upholstery fabrics"
+   },
+   {
+    "id": "leather",
+    "en": "Leather"
+   },
+   {
+    "id": "edge-banding",
+    "en": "Edge banding"
+   },
+   {
+    "id": "decorative-mouldings",
+    "en": "Decorative mouldings"
+   }
+  ]
+ }
+]
