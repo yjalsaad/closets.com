@@ -8,7 +8,7 @@ from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=open(HERE+'/scene.py').read()
 cutout=lambda a,b:SRC[SRC.index(a):SRC.index(b,SRC.index(a))]
 PARTS=compile(cutout('def lin(',"F=J['finish']")+cutout('def calm(','hx=calm')+cutout('black=mat(','# ── the piece')+cutout('LINEN=','T=.018'),'scene.py','exec')
-WOODS={'oak':'#c9a777','walnut':'#77523a','ash':'#dcc7a2','teak':'#a87446','birch':'#e2cfa9','smoked':'#54392a'}
+WOODS={'oak':'#c9a777','walnut':'#77523a','ash':'#dcc7a2','teak':'#a87446','birch':'#e2cfa9','smoked':'#54392a','oakd':'#b68f5b','walnutd':'#62412d','ashd':'#c9ad85','teakd':'#935f36'}
 PAINT={'sand':'#dcc7a4','sage':'#9caa94','forest':'#3c4b41','white':'#eae7e0','cream':'#e9e0cd','mist':'#9fafb3','navy':'#33465c','graphite':'#3b3a3b','clay':'#b7694c','rose':'#c98f86','apricot':'#e0ab72','grey':'#b9b8b2','plaster':'#d6ccb9','blush':'#dfc3b3'}
 CACHE={}
 def fresh(name):
@@ -327,7 +327,7 @@ def shoulder(a):return np.where(a>.8,.8+.2*(1-np.exp(-np.maximum(a-.8,0)/.2)),a)
 def unshoulder(y):return y if y<=.8 else .8-.2*math.log(1-(y-.8)/.2)
 def grade(src,dst,q=82):
     im=bpy.data.images.load(src);w,h=im.size;a=np.empty(w*h*4,'f');im.pixels.foreach_get(a);bpy.data.images.remove(im);a=a.reshape(h,w,4)[::-1,:,:3].astype('f8')
-    k=max(3,h//22);s=np.concatenate([a[:k,:k*3].reshape(-1,3),a[:k,-k*3:].reshape(-1,3),a[k*3:h//2,:k//2].reshape(-1,3),a[k*3:h//2,-k//2:].reshape(-1,3)]);g=np.array([unshoulder(t) for t in TARGET])/np.percentile(s,51,0);a*=g;a=np.clip(shoulder(a),0,1)     # the empty backdrop becomes the same warm paper in every picture
+    k=max(3,h//22);s=np.concatenate([a[:k,:k*3].reshape(-1,3),a[:k,-k*3:].reshape(-1,3),a[k*3:h//2,:k//2].reshape(-1,3),a[k*3:h//2,-k//2:].reshape(-1,3)]);b=np.median(a[:k].reshape(-1,3),0);b*=np.percentile(s.mean(1),51)/b.mean();a*=np.array([unshoulder(t) for t in TARGET])/b;a=np.clip(shoulder(a),0,1)     # the empty backdrop becomes the same warm paper in every picture
     s=np.where(a<=.0031308,a*12.92,1.055*a**(1/2.4)-.055);s=s+(s-.5)*.05*(1-abs(2*s-1));Image.fromarray((np.clip(s,0,1)*255+.5).astype('uint8')).save(dst,quality=q,method=6)
 def render(name,out,size,spp):
     f,yaw,pitch,fill,wall,lens,dof,light=PROD[name];fresh(name);f();studio(yaw,pitch,fill,wall,lens,dof,light);S.render.engine='CYCLES';C_=S.cycles;C_.device='CPU';C_.samples=spp;C_.use_adaptive_sampling=True;C_.adaptive_threshold=.08;C_.adaptive_min_samples=12;C_.use_denoising=True;C_.denoiser='OPENIMAGEDENOISE';C_.max_bounces=6;C_.diffuse_bounces=3;C_.glossy_bounces=3;C_.transmission_bounces=4;C_.transparent_max_bounces=16;C_.caustics_reflective=C_.caustics_refractive=False;C_.sample_clamp_indirect=6
@@ -1003,7 +1003,7 @@ def _():
 # parts and boards
 def staves(x,y,z,w,d,h,m,n=7):
     """edge glued: narrow boards side by side, up the panel"""
-    for i in range(n):box(x+i*w/n,y,z,w/n,d,h,m+'|z',.07)
+    for i in range(n):box(x+i*w/n,y,z,w/n,d,h,m+('d' if i in(1,4,6,9) else '')+'|z',.09)
 def lean(x,y,f,a=12,rz=0):
     with put(x,y,0,rx=-a,rz=rz):f()
 @product('wooden-panels',yaw=26,pitch=12)
@@ -1021,14 +1021,14 @@ def _():
     with put(20,62,0,rx=-7):box(0,0,0,92,1.9,74,'mdf',.05)
 @product('plywood-panels',yaw=28,pitch=18)
 def _():
-    def ply(w,d,n,t=.24,top_='birch|x'):
-        for k in range(n):box(0 if k%2 else .02,0 if k%2 else .02,k*t,w-(0 if k%2 else .04),d-(0 if k%2 else .04),t,(top_ if k in(0,n-1) else 'ply|x' if k%2==0 else 'plyd|y'),0)
+    def ply(w,d,n,t=.36,top_='birch|x'):
+        for k in range(n):box(0 if k%2 else .02,0 if k%2 else .02,k*t,w-(0 if k%2 else .04),d-(0 if k%2 else .04),t,(top_ if k in(0,n-1) else 'birch|x' if k%2==0 else 'smoked|y'),0)
         return n*t
     z=0
-    for i,n in enumerate((13,9,11,7,15)):
+    for i,n in enumerate((9,5,7,5,9)):
         with put(i*1.4-3+random.uniform(-1,1),i*1.6-2,z,rz=random.uniform(-1.4,1.4)):z+=ply(90,58,n)+.04
-    with put(30,14,z,rz=24):ply(48,32,9)
-    with put(2,72,0,rx=83):ply(88,70,11,top_='birch|y')
+    with put(30,14,z,rz=24):ply(48,32,7)
+    with put(2,72,0,rx=83):ply(88,70,7,top_='birch|y')
 @product('veneer-panels',yaw=24,pitch=26)
 def _():
     ms=['walnut','oak','ash','smoked','teak','birch','walnut','oak']
@@ -1068,7 +1068,7 @@ def _():
 def _():
     L=[('sage','shaker','knob',22),('oak','slat',None,26),('walnut','flat','bar',20),('sand','flute',None,18),('forest','flat','cup',18)];z=0
     with put(0,0,0,rx=-5):
-        box(-6,.1,0,74,1.9,109,'white',.2)
+        box(-6,.1,0,74,1.9,109,'grey',.2)
         for i,(m,st,h,H) in enumerate(L):
             with put((0,5,-2,4,0)[i],0,z):front(62,H,m,st,2.2,'x');pull(h,31,-2.2,H*.55,False,20)
             z+=H+.15
@@ -1097,7 +1097,8 @@ def _():
             for q in range(5):[turn([(.02,0),(.22,.1),(.25,.25),(.22,.4),(.02,.5)],'steel',ext*.5+4+q*1.6+12,s*1.98,.62,v=16) for s in(-1,1)]
             box(ext+22,-.5,.95,6,.9,.35,'black',.15)
     slide(20,0,0);slide(9,1,8.5);slide(0,3,-8.5)
-    [(turn([(.75,0),(.7,.25),(.35,.4)],'steel',38+i*2.6,-10+i%2*2.6,2.4,v=24),turn([(.03,0),(.3,.5),(.33,2.4)],'steel',38+i*2.6,-10+i%2*2.6,0,v=20)) for i in range(4)]
+    for i in range(4):
+        with put(37+i*2.6,-9+i%2*3,.42,rz=30+i*50,ry=90):turn([(.02,0),(.2,.5),(.24,2.2),(.42,2.5),(.46,2.6)],'steel',0,0,-1.3,v=20)
 def key(x,y,z,rz,m='brass'):
     with put(x,y,z,rz=rz):
         o=prism(arc(0,0,1.25,0,360,30)[:-1],.24,m,axis='z',bev=.04);cut(o,('c',(-.45,0,-1),(-.45,0,1),.35));prism([(1.1,-.38),(3.2,-.38),(3.4,-.1),(3.7,-.4),(4,-.05),(4.3,-.35),(4.7,-.1),(4.9,.12),(4.6,.38),(1.1,.38)],.22,m,0,0,.01,'z',.02);box(1.2,-.08,.2,3.2,.16,.06,'dark',0)
@@ -1167,7 +1168,7 @@ def _():
 @product('decorative-mouldings',yaw=26,pitch=24,fill=.88)
 def _():
     crown=[(0,0),(0,1),(1.2,1.6)]+[(1.2+5*(1-math.cos(a)),1.6+5*math.sin(a)) for a in [i/12*1.5708 for i in range(13)]]+[(7.4,7),(7.4,9),(8.4,9),(8.4,0)]
-    ogee=[(0,0),(6,0),(6,1)]+[(6-i*.42,1.4+1.1*math.sin((i/10-.5)*math.pi)) for i in range(11)]+[(1.2,3.2),(0,3.2)]
+    ogee=[(0,0),(6.4,0)]+[(6-i*.42,1.4+1.1*math.sin((i/10-.5)*math.pi)) for i in range(11)]+[(1.2,3.2),(0,3.2)]
     half=[(0,0),(5,0)]+[(2.5+2.5*math.cos(a),2.2*math.sin(a)) for a in [i/14*math.pi for i in range(1,14)]]
     dado=[(0,0),(8,0),(8,1),(7,1.2),(6.6,2.2),(5.4,3),(4,3.2),(2.6,3),(1.4,2.2),(1,1.2),(0,1)]
     reed=[(0,0),(6.6,0)]+[(6.6-(k*2.2+1.1-1.1*math.cos(a)),1+1.1*math.sin(a)) for k in range(3) for a in [i/8*math.pi for i in range(9)]]
