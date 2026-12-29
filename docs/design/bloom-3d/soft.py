@@ -518,15 +518,18 @@ def _():
     for i in range(17):x=-72+9*i;rod((x,99+1.8*(1-(x/82)**2),52),(x,106+2.8*(1-(x/82)**2),98),1.05,w)
     return dict(yaw=-32,tilt=22,fill=.82)
 
+def arch_pad(x,y,z,w,h,d,m,r=3.4,crown=2.2,n=56):
+    """an upholstered arch: rings that shrink from the back edge over a soft shoulder to the middle"""
+    R=[(0,0),(0,d*.5)]+[(r-r*math.cos(a),d-r+r*math.sin(a)) for a in np.linspace(.12,pi/2,8)]+[(r+(w/2*.78-r)*t,d) for t in np.linspace(.08,1,14)];V=[];k=n+2+24
+    for q,t in R:
+        P=arch(w-2*q,h-2*q,n);b=P[0]+(P[1]-P[0])*np.linspace(0,1,14)[:,None];s=P[1]+(P[2]-P[1])*np.linspace(0,1,7)[1:-1,None];e=P[-1]+(P[0]-P[-1])*np.linspace(0,1,7)[1:-1,None];O=np.concatenate([b,s,P[2:],e]);u=q/(w/2);c=crown*(1-(1-u/.8)**2.2) if q>r*.5 else 0;V.append(np.c_[O[:,0],np.full(len(O),-t-c),O[:,1]+q])
+    k=len(V[0]);V=np.concatenate(V);F=[(j*k+i,j*k+(i+1)%k,(j+1)*k+(i+1)%k,(j+1)*k+i) for j in range(len(R)-1) for i in range(k)]+[tuple((len(R)-1)*k+i for i in range(k))];V[:,1]+=ripple(V,.12,int(x)%97,30);o=mesh(V,F,m,(x,y,z));q=o.modifiers.new('s','SUBSURF');q.levels=0;q.render_levels=1
+    tube([(p[0]*1.002,-.2,p[1]) for p in V[:k][:,[0,2]]],.45,m,True).location=Vector((x,y,z))*.01
 @product('headboards')
 def _():
-    m=fabric('#a9957b','velvet')
-    for i,(w,h) in enumerate(((44,102),(48,122),(48,122),(44,102))):
-        x=(-71,-24.2,24.2,71)[i];o=slab(arch(w-.8,h),x,3,10,5,fabric('#8f7d66','velvet'),1,(90,0,0));a=w/2-2;R=w/2
-        def wp(P,w=w,h=h):
-            z=P[:,2];top=h/2-w/2;t=np.clip((z-top)/(w/2),0,1);return np.stack([P[:,0]*np.sqrt(np.maximum(1-t**2*.97,.03)),P[:,1],z],1)
-        cush(x,-3,10,w-1.2,10,h-1,m,r=4.4,crown=0,belly=1.8,warp=wp,rip=.2,cell=1.7)
-    box(0,5,0,190,3,11,'walnut',.4);box(0,2,8,190,8,3,'walnut',.8)
+    m=fabric('#b3a084','velvet')
+    for x,w,h in((-71.4,45.4,102),(-24.3,48,124),(24.3,48,124),(71.4,45.4,102)):arch_pad(x,3,11,w,h,8,m);slab(arch(w-2,h-1),x,6,11,3,'walnut',.5,(90,0,0))
+    box(0,3,0,188,9,11,'walnut',1)
     return dict(yaw=-24,tilt=9,fill=.8)
 
 @product('dressing-tables')
@@ -569,7 +572,7 @@ def _():
     for s in(-1,1):box(s*(W/2-1.1),0,6,2.2,D-4.4,H,w,.5)
     box(0,0,8,W-4,D-4,1.6,w,.2);box(0,0,0,W-8,D-8,7,'dark',.4)
     for s in(-1,1):box(s*W/4,-D/2-.3,11,W/2-10,.8,H-10,w,.3)
-    with grp(0,D/2+.5,0,H+7.5) as g:
+    with grp(0,D/2-.5,0,H+5.7) as g:
         box(0,-D/2-.5,0,W+2,D+2,2.4,w,.8);cush(0,-D/2-.5,2.4,W-2,D-2,5.5,fabric('#8f9a83','linen'),r=2.4,crown=1.2,pipe=fabric('#7f8a74'),both=False)
     g.p.rotation_euler=(math.radians(-68),0,0)
     folded(-26,0,24,48,38,[fabric('#e2d8c6','knit'),fabric('#a8694c','knit'),fabric('#d3c3a8','linen'),fabric('#6f7c69','knit'),fabric('#ece6da','knit')],5);folded(27,0,24,46,38,[fabric('#8a7a5f','linen'),fabric('#ece6da','linen'),fabric('#8f9a83','knit'),fabric('#d9b9a5','knit')],5)
