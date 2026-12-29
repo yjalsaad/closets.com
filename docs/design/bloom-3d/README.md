@@ -4,3 +4,4 @@
 - `scene.py` builds the piece and the room and renders: bevel, area light, bump and roughness maps, scatter, emission, depth of field; with `fog` as the last word it renders the haze alone.
 - `grade.py` adds the haze, bloom and colour grade and writes the large and the small WebP.
 - `man.py` builds and renders the man of 175 cm beside a piece (needs the MakeHuman data folder and MPFB, both CC0 assets; only the renderings are in this repo); `man-pics.py` writes his 17 WebP pictures.
+- `soft.py` builds and renders the catalogue pictures of seating, tables, beds, children's, garden and school furniture and soft materials (`public/bloom/p/<id>.webp`, 800 x 800): `python soft.py list` prints the 67 ids, `python soft.py sofas 800 40 public/bloom/p/sofas.webp` makes one (about 2 minutes on two cores). All shapes, cloth and materials are made in the code; set `SOFT_CACHE` to a folder that keeps the solved cloth between runs.
