@@ -16,13 +16,15 @@ import Designer from '../bloom/Designer';
 import Elevation from '../bloom/Elevation';
 import { AllPage, CategoryPage, Find, Pic, ProductPage, Rooms, resolve } from '../bloom/Catalogue';
 import { pages, product } from '../bloom/catalogue';
-import { addLine, choicesOf, designsOf, asksOf, readBag, readLine } from '../bloom/lines';
+import { addLine, choicesOf, designsOf, asksOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
 import { hydration } from '../hydration';
 import { applyHead } from '../seo/head';
 import { buildHead, registerPages, splitLangPath } from '../seo/routes';
 import { B, K } from '../bloom/text';
 import { FINISHES, PIECES, PRESETS, change, decode, encode, finish, preset, sizeText, titleOf } from '../bloom/model';
-import { offered, sendQuote, usePrice, useTypes } from '../bloom/store';
+import { useSubmit } from '../forms/useSubmit';
+import { msg, validateForm } from '../forms/validate';
+import { offered, sendLead, sendQuote, usePrice, useTypes } from '../bloom/store';
 import '../design/bloom.css';
 
 registerPages(pages);   // titles, descriptions and breadcrumbs of the catalogue travel with this chunk
@@ -58,23 +60,30 @@ function AskLine({ a, L, children }) {
 }
 
 function Bag({ bag, setBag, ctx, onClose }) {
-  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), later = asksOf(list).length, { price } = usePrice(designs, 150), [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false);
+  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), later = asksOf(list).length, { price } = usePrice(designs, 150), [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false), lead = useSubmit();
   const put = k => e => { setF(x => ({ ...x, [k]: e.target.value })); setErr(x => ({ ...x, [k]: '', all: '' })); };
   const send = async e => {
     e.preventDefault(); const bad = {}; if (f.name.trim().length < 2) bad.name = B.needName[L]; if (f.phone.replace(/\D/g, '').length < 8) bad.phone = B.needPhone[L];
     setErr(bad); if (bad.name || bad.phone) { const el = document.getElementById('bl-q-' + (bad.name ? 'name' : 'phone')); if (el) el.focus(); return; }
-    if (lock.current || !list.length) return; lock.current = true; setBusy(true);
+    if (!designs.length) {   // nothing to price: a lead, checked and sent like the contact form
+      if (lock.current || !list.length) return; const v = validateForm({ ...f, message: leadText(list) }, { name: { type: 'name', required: true }, phone: { type: 'phone', required: true }, email: { type: 'email' }, message: { type: 'text', max: MAX_LEAD } }, lang);
+      if (!v.ok) { setErr({ ...v.errors, all: v.errors.message || '' }); const el = document.getElementById('bl-q-' + v.first); if (el) el.focus(); return; }
+      lock.current = true; const r = await lead.run(signal => sendLead(list, v.clean, signal)); lock.current = false;
+      if (r.ok) { setDone({ designs: 0 }); setBag(() => []); } else if (!r.skipped) setErr({ all: r.offline ? msg('offline', lang) : B.fail[L] });
+      return;
+    }
+    if (lock.current) return; lock.current = true; setBusy(true);
     try { const r = await sendQuote(list, f); if (!r || !r.ok || !r.quote_no) throw new Error((r && r.error) || 'no quote'); setDone({ ...r, designs: designs.length, later }); setBag(() => []); } catch (x) { setErr({ all: B.fail[L] }); } finally { lock.current = false; setBusy(false); }
   };
-  if (done) return (<div className="bl-done" role="status"><Icon name="check" size={36} /><h3 className="bl-h3">{(done.designs ? B.doneH : K.doneH)[L]}</h3><p>{(done.designs ? B.num : K.num)[L]}</p><p className="bl-done__n"><bdi dir="ltr">{done.quote_no}</bdi></p>{done.designs && Number(done.total) > 0 ? <p className="bl-done__t">{formatBHD(done.total, lang)}</p> : null}{done.later ? <p>{K.wait(done.later)[L]}</p> : null}<p>{(done.designs ? B.doneP : K.doneP)[L]}</p>
-    <a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={`${FACTS.whatsappHref}?text=${encodeURIComponent((done.designs ? (L ? 'السلام عليكم، رقم عرض السعر: ' : 'Hello, my Bloom quotation is ') : K.waHello[L]) + done.quote_no)}`}><Icon name="chat" size={18} />{B.wa[L]}</a>{done.designs ? <p className="bl-hint">{B.incl[L]}</p> : null}</div>);
+  if (done) return (<div className="bl-done" role="status"><Icon name="check" size={36} /><h3 className="bl-h3">{(done.designs ? B.doneH : K.doneH)[L]}</h3>{done.designs ? <><p>{B.num[L]}</p><p className="bl-done__n"><bdi dir="ltr">{done.quote_no}</bdi></p></> : null}{done.designs && Number(done.total) > 0 ? <p className="bl-done__t">{formatBHD(done.total, lang)}</p> : null}{done.later ? <p>{K.wait(done.later)[L]}</p> : null}<p>{(done.designs ? B.doneP : K.doneP)[L]}</p>
+    <a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={`${FACTS.whatsappHref}?text=${encodeURIComponent(done.designs ? (L ? 'السلام عليكم، رقم عرض السعر: ' : 'Hello, my Bloom quotation is ') + done.quote_no : K.waHello[L])}`}><Icon name="chat" size={18} />{B.wa[L]}</a>{done.designs ? <p className="bl-hint">{B.incl[L]}</p> : null}</div>);
   if (!list.length) return <p className="bl-panel__empty">{B.bagNo[L]}</p>;
   const field = (k, type, more) => <div className="bl-field"><label htmlFor={'bl-q-' + k}>{B[k][L]}</label><input id={'bl-q-' + k} type={type} value={f[k]} onChange={put(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `bl-e-${k}` : undefined} {...more} />{err[k] ? <p id={`bl-e-${k}`} className="bl-err">{err[k]}</p> : null}</div>;
   return (<form className="bl-bag" onSubmit={send} noValidate>
     <ul className="bl-lines">{list.map(({ design: d, ask: a, i, key }) => { const R = d ? Line : AskLine, p = a && product(a.id); return <R key={key} d={d} a={a} L={L} lang={lang}><button type="button" onClick={() => { onClose(); setTimeout(() => (d ? go.design(d, i) : go.ask(p, i)), 0); }}>{B.edit[L]}</button><button type="button" aria-label={`${B.remove[L]}: ${d ? titleOf(d, L) : p.n[L]}`} onClick={() => setBag(b => b.filter((_, n) => n !== i))}>{B.remove[L]}</button></R>; })}</ul>
     {designs.length ? <><p className="bl-buy__t"><span>{(later ? K.sum : B.total)[L]}</span><b aria-live="polite">{price === undefined ? '…' : price === null ? B.noPrice[L] : formatBHD(price, lang)}</b></p><p className="bl-hint">{B.incl[L]}</p></> : null}{later ? <p className="bl-later">{K.wait(later)[L]}</p> : null}
     {field('name', 'text', { autoComplete: 'name', maxLength: 80 })}{field('phone', 'tel', { autoComplete: 'tel', dir: 'ltr', maxLength: 20 })}{field('email', 'email', { autoComplete: 'email', dir: 'ltr', maxLength: 120 })}
-    {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy}>{(busy ? B.sending : designs.length ? B.send : K.send)[L]}</button>
+    {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy || lead.busy}>{(busy || lead.busy ? B.sending : designs.length ? B.send : K.send)[L]}</button>
   </form>);
 }
 

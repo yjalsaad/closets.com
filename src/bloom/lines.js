@@ -1,9 +1,10 @@
 // Lines of the quotation bag. A designed piece is the text of its design (./model). A catalogue product without a price is "ask:" and its choices.
 // Pure, like the model: the bag, the request to Bonsai and a later app read the same lines.
 import { OPTIONS, category, optionText, product } from './catalogue';
+import { LIMITS } from '../forms/validate';
 import { decode, encode, spec } from './model';
 
-export const MAX_LINES = 12, MAX_NOTE = 300, MAX_TEXT = 3000;   // MAX_TEXT: what is sent to Bonsai as the note of the request
+export const MAX_LINES = 12, MAX_NOTE = 200, MAX_TEXT = 3000, MAX_LEAD = LIMITS.message;   // MAX_TEXT: the note of a quotation. MAX_LEAD: the message of a lead, the same limit as the contact form
 export const DIMS = ['w', 'h', 'd', 'l', 'a', 't'];
 const DIM_EN = { w: 'W', h: 'H', d: 'D', l: 'L', a: 'across', t: 'thickness' };
 
@@ -37,13 +38,15 @@ function askSpec(a) {
   return [`${p.n[0]} (${category(p.category).s[0]}), quantity ${a.q}${p.unit ? ' m' : ''}`, ...Object.keys(a.o).map(g => `${OPTIONS[g].n[0]}: ${optionText(g, a.o[g], 0)}`), size ? `size ${size} cm` : 'size not given', a.n ? `customer note: "${a.n}"` : ''].filter(Boolean).join(', ');
 }
 /* config_quote_submit prices sections only and has no place for a piece without a price: those pieces travel in its note, before the designs, which it also gets as sections. */
-function askPart(asks) { return asks.length ? `PRICE NEEDED for ${asks.length} catalogue ${asks.length === 1 ? 'item' : 'items'}, not in the total: ${asks.map((a, i) => `A${i + 1}) ${askSpec(a)}.`).join(' ')} ` : ''; }
+function askPart(asks, more = '') { return asks.length ? `PRICE NEEDED for ${asks.length} catalogue ${asks.length === 1 ? 'item' : 'items'}${more}: ${asks.map((a, i) => `A${i + 1}) ${askSpec(a)}.`).join(' ')} ` : ''; }
+/** a bag without a single designed piece: Bonsai refuses it as a quotation (its total is 0), so it goes in as a lead. Never cut: `fits` keeps it within MAX_LEAD */
+export const leadText = lines => `Bloom eshop. ${askPart(asksOf(lines))}`.trim();
 export function noteOf(lines) {
-  const ds = designsOf(lines), asks = askPart(asksOf(lines));
+  const ds = designsOf(lines), asks = askPart(asksOf(lines), ', not in the total');
   return (`Bloom eshop. ${asks}${asks && ds.length ? 'DESIGNED PIECES, priced in the total: ' : ''}` + ds.map((d, i) => `${i + 1}) ${spec(d)}`).join(' ')).trim().slice(0, MAX_TEXT);
 }
 /** true when a bag can be sent whole: no piece and no word of the customer is ever cut off */
-export const fits = bag => { const lines = readBag(bag); return lines.length <= MAX_LINES && `Bloom eshop. ${askPart(asksOf(lines))}`.length <= MAX_TEXT; };
+export const fits = bag => { const lines = readBag(bag); return lines.length <= MAX_LINES && leadText(lines).length <= MAX_LEAD; };
 
 /** adds a line; the same product with the same choices adds up. null when the bag is full */
 export function addLine(bag, t) {

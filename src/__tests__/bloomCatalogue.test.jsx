@@ -5,16 +5,17 @@ import App from '../App';
 import { BloomPage } from '../pages/BloomPage';
 import LIST from '../bloom/catalogue/list.json';
 import { OPTIONS, PARTS, categories, pages, product, products, search } from '../bloom/catalogue';
-import { MAX_LINES, MAX_NOTE, MAX_TEXT, addLine, askText, asksOf, designsOf, fits, noteOf, num, readBag, readLine } from '../bloom/lines';
+import { MAX_LEAD, MAX_LINES, MAX_NOTE, MAX_TEXT, addLine, askText, asksOf, designsOf, fits, leadText, noteOf, num, readBag, readLine } from '../bloom/lines';
 import { KEYS, PRESETS, decode, encode, preset } from '../bloom/model';
+import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
 import { designOf, resolve } from '../bloom/Catalogue';
 import { INDEXABLE, buildHead } from '../seo/routes';
 
 const AR = /[؀-ۿ]/;
-let sent;
-beforeEach(() => { localStorage.clear(); sent = []; global.fetch = jest.fn((u, o) => { const body = o && o.body ? JSON.parse(o.body) : {}; sent.push([String(u), body]);
-  const r = /fn_config_price/.test(u) ? { costing: { total: 250 } } : /config_quote_submit/.test(u) ? { ok: true, quote_no: 'QUO-TEST-9', total: body.p_selection.sections.length ? 250 : 0 } : []; return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(r), text: () => Promise.resolve(JSON.stringify(r)) }); }); });
+let sent, leadDown;
+beforeEach(() => { localStorage.clear(); sent = []; leadDown = false; global.fetch = jest.fn((u, o) => { const body = o && o.body ? JSON.parse(o.body) : {}; sent.push([String(u), body]);
+  const r = /fn_config_price/.test(u) ? { costing: { total: 250 } } : /config_quote_submit/.test(u) ? (body.p_selection.sections.length ? { ok: true, quote_no: 'QUO-TEST-9', total: 250 } : { ok: false, error: 'Could not price this configuration' }) : /public_lead_submit/.test(u) ? 'LEAD-TEST-9' : []; if (leadDown && /public_lead_submit/.test(u)) return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) }); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(r), text: () => Promise.resolve(JSON.stringify(r)) }); }); });
 const show = url => render(<MemoryRouter initialEntries={[url]}><BloomPage products={[]} addToCart={() => {}} setPage={() => {}} /></MemoryRouter>);
 const settle = (ms = 400) => act(() => new Promise(r => setTimeout(r, ms)));
 
@@ -69,7 +70,7 @@ describe('pieces without a price in the bag', () => {
   });
   test('the staff read every ask in full; a full bag refuses instead of dropping a piece', () => {
     let b = [], n = 0; for (const p of products) { const next = addLine(b, askText({ id: p.id, q: 3, n: String(n % 10).repeat(MAX_NOTE), o: Object.fromEntries(p.options.map(g => [g, Object.keys(OPTIONS[g].v)[0]])), s: Object.fromEntries(p.size.map(k => [k, 123.4])) })); if (!next) break; b = next; n += 1; }
-    expect(n).toBeGreaterThan(3); expect(n).toBeLessThanOrEqual(MAX_LINES); expect(fits(b)).toBe(true);
+    expect(n).toBeGreaterThan(3); expect(n).toBeLessThanOrEqual(MAX_LINES); expect(fits(b)).toBe(true); const lead = leadText(readBag(b)); expect(lead.length).toBeLessThanOrEqual(MAX_LEAD); asksOf(readBag(b)).forEach(a => expect(lead).toContain(`customer note: "${a.n}"`));
     const withDesign = readBag([...b, encode(PRESETS[0].design)]), t = noteOf(withDesign); expect(t.length).toBeLessThanOrEqual(MAX_TEXT); asksOf(withDesign).forEach(a => { expect(t).toContain(product(a.id).n[0]); expect(t).toContain(a.n); });
     let m = []; for (const p of products) { const next = addLine(m, askText({ id: p.id })); if (!next) break; m = next; } expect(m).toHaveLength(MAX_LINES);
   });
@@ -88,20 +89,28 @@ describe('on screen', () => {
     show('/bloom-eshop/all?q=drawer'); expect(screen.getByRole('heading', { level: 2, name: 'Components and materials' })).toBeTruthy(); expect(document.querySelector('.bl-items').textContent).not.toMatch(/Drawer boxes/);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'qqqq' } }); expect(screen.getByText(/Nothing matches/)).toBeTruthy(); expect(document.querySelectorAll('.bl-rooms .bl-item')).toHaveLength(11);
   });
-  test('ask for a price: one request to Bonsai, no price anywhere, the choices in the note', async () => {
+  test('only pieces without a price: one lead like the contact form, never a quotation', async () => {
     show('/bloom-eshop/living-room-furniture/sofas'); expect(document.querySelector('.bl-product__price').textContent).toBe('Price after your request');
     fireEvent.click(screen.getByRole('button', { name: '3 seats' })); fireEvent.change(screen.getByLabelText('Width'), { target: { value: '220' } }); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); await settle();
     const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(within(bag).getByText('1 item is priced after your request')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD|Total/);
-    fireEvent.change(within(bag).getByLabelText('Your name'), { target: { value: 'Test Person' } }); fireEvent.change(within(bag).getByLabelText('Mobile number'), { target: { value: '33000000' } }); fireEvent.click(within(bag).getByRole('button', { name: 'Send my request' })); await settle();
-    const q = sent.filter(x => /config_quote_submit/.test(x[0])); expect(q).toHaveLength(1); expect(q[0][1].p_selection.sections).toEqual([]); expect(q[0][1].p_notes).toContain('PRICE NEEDED for 1 catalogue item'); expect(q[0][1].p_notes).toContain('Sofas (Living room), quantity 2, Seats: 3 seats, size W 220 cm');
-    expect(within(bag).getByText('Your request is sent')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD/); expect(JSON.parse(localStorage.getItem('tc.bloom.bag.v1'))).toEqual([]);
+    fireEvent.change(within(bag).getByLabelText('Your name'), { target: { value: 'Test Person' } }); fireEvent.change(within(bag).getByLabelText('Mobile number'), { target: { value: '33000000' } }); const go = within(bag).getByRole('button', { name: 'Send my request' });
+    leadDown = true; fireEvent.click(go); await settle(); expect(within(bag).getByRole('alert').textContent).toMatch(/could not send/i); expect(bag.querySelectorAll('.bl-lines li')).toHaveLength(1); leadDown = false; sent.length = 0;
+    fireEvent.click(go); fireEvent.click(go); await settle(); const q = sent.filter(x => /_submit/.test(x[0])); expect(q).toHaveLength(1); expect(q[0][0]).toMatch(/rpc\/public_lead_submit$/);
+    expect(q[0][1]).toEqual({ p_name: 'Test Person', p_phone: '33000000', p_email: null, p_source: 'Website - Bloom eshop', p_interest: 'Furniture catalogue, 1 item', p_message: 'Bloom eshop. PRICE NEEDED for 1 catalogue item: A1) Sofas (Living room), quantity 2, Seats: 3 seats, size W 220 cm.', p_budget: null, p_meta: { page: 'bloom-eshop' } });
+    expect(within(bag).getByText('Your request is sent')).toBeTruthy(); expect(within(bag).getByText('Our team will send you the prices.')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD|LEAD|QUO|number/); expect(JSON.parse(localStorage.getItem('tc.bloom.bag.v1'))).toEqual([]);
   });
   test('a mixed bag: the total is only the designed pieces and says so', async () => {
     localStorage.setItem('tc.bloom.bag.v1', JSON.stringify([encode(PRESETS[0].design), askText({ id: 'armchairs', q: 2 }), 'ask:{"id":"gone"}']));
     show('/bloom-eshop'); await settle(50); fireEvent.click(screen.getByRole('button', { name: /^Quotation bag/ })); await settle(700); const bag = screen.getByRole('dialog', { name: /Quotation bag/ });
     expect(bag.querySelectorAll('.bl-lines li')).toHaveLength(2); expect(within(bag).getByText('Total of priced pieces')).toBeTruthy(); expect(bag.querySelector('.bl-buy__t b').textContent).toMatch(/250/);
     const priced = sent.filter(x => /fn_config_price/.test(x[0])).map(x => x[1].p_selection.sections.map(s => s.name).join()); priced.forEach(n => expect(n).not.toMatch(/Armchair/));
+  });
+  test('a mixed bag is one quotation, with the unpriced pieces in its note; a long lead also travels whole in p_meta', async () => {
+    localStorage.setItem('tc.bloom.bag.v1', JSON.stringify([encode(PRESETS[0].design), askText({ id: 'armchairs', q: 2 })])); show('/bloom-eshop'); await settle(50); fireEvent.click(screen.getByRole('button', { name: /^Quotation bag/ })); await settle(300); const bag = screen.getByRole('dialog', { name: /Quotation bag/ });
+    fireEvent.change(within(bag).getByLabelText('Your name'), { target: { value: 'Test Person' } }); fireEvent.change(within(bag).getByLabelText('Mobile number'), { target: { value: '33000000' } }); fireEvent.click(within(bag).getByRole('button', { name: 'Get my quotation' })); await settle();
+    const q = sent.filter(x => /_submit/.test(x[0])); expect(q).toHaveLength(1); expect(q[0][0]).toMatch(/config_quote_submit$/); expect(q[0][1].p_notes).toContain('PRICE NEEDED for 1 catalogue item, not in the total: A1) Armchairs'); expect(within(bag).getByText('QUO-TEST-9')).toBeTruthy();
+    sent.length = 0; const long = readBag(['sofas', 'beds', 'foam', 'locks', 'hinges'].map(id => askText({ id, n: 'x'.repeat(MAX_NOTE) }))); await sendLead(long, { name: 'A', phone: '33000000', email: '' }); expect(sent[0][1].p_message.length).toBeGreaterThan(1000); expect(sent[0][1].p_meta.full_request).toBe(sent[0][1].p_message);
   });
   test('a piece for the designer opens the designer, and can still be asked for', () => {
     show('/bloom-eshop/bedroom-furniture/wardrobes'); expect(screen.getByRole('button', { name: 'Design it in 3D' })).toBeTruthy(); expect(screen.queryByLabelText('Width')).toBe(null); fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); expect(screen.getByLabelText('Width')).toBeTruthy();
