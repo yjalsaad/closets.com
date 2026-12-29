@@ -16,8 +16,10 @@ const DESIGN = {
 const PARTS = 'furniture-components-accessories';
 const ROOT = '/bloom-eshop';
 
-const byId = {}, products = [];
-const categories = LIST.map(c => {
+let byId = {};
+const products = [];
+const categories = [];
+LIST.forEach(c => {
   const [n, s, line, icon] = C[c.id], cat = { id: c.id, no: c.n, n, s, line, icon, parts: c.id === PARTS, path: `${ROOT}/${c.id}`, items: [] };
   c.items.forEach(({ id }) => {
     if (!byId[id]) {
@@ -28,7 +30,7 @@ const categories = LIST.map(c => {
     }
     byId[id].categories.push(c.id); cat.items.push(byId[id]);
   });
-  return cat;
+  categories.push(cat);
 });
 const category = id => categories.find(c => c.id === id) || null;
 const product = id => (Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null);
@@ -38,7 +40,8 @@ const optionText = (group, value, L) => { const g = OPTIONS[group], v = g && g.v
 const fold = s => String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/['’]/g, '').replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ').trim();
 const stem = w => { const a = /^[\u0600-\u06FF]/.test(w); if (a) return w.length > 4 && w.startsWith('ال') ? w.slice(2) : w; return w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w; };
 const words = s => fold(s).split(' ').filter(Boolean).map(stem);
-const index = products.map(p => ({ p, name: words(p.n.join(' ')), rest: words([...p.words, ...p.categories.flatMap(c => [...category(c).n, ...category(c).s])].join(' ')) }));
+const reindex = () => products.map(p => ({ p, name: words(p.n.join(' ')), rest: words([...p.words, ...p.categories.flatMap(c => [...category(c).n, ...category(c).s])].join(' ')) }));
+let index = reindex();
 /** products that answer every word of the question, the best first */
 function search(text) {
   const q = words(text); if (!q.length) return [];
@@ -51,12 +54,28 @@ const page = path => path.slice(1);   // the page id App.js works out from the a
 const tail = { ask: ['Ask for a price online from The Closets Co. in Bahrain.', 'اطلب السعر من ذا كلوزتس في البحرين.'], design: ['Design it in 3D and see the price. The Closets Co., Bahrain.', 'صمّمها بالأبعاد الثلاثية وشاهد السعر. ذا كلوزتس، البحرين.'] };
 const kinds = n => (n < 11 ? `${n} أنواع` : `${n} نوعًا`);
 const both = (en, ar) => ({ en, ar });
-const pages = [
+const pagesOf = () => [
   { page: 'bloom-eshop/all', path: `${ROOT}/all`, index: true, parent: 'bloom-eshop', label: both('All furniture', 'كل الأثاث'),
     meta: both(['All furniture | Bloom eshop, The Closets Co.', 'Search the whole furniture catalogue or choose a room. Design a piece in 3D or ask for a price in Bahrain.'], ['كل الأثاث | متجر بلوم، ذا كلوزتس', 'ابحث في كتالوج الأثاث كاملًا أو اختر غرفة. صمّم قطعتك بالأبعاد الثلاثية أو اطلب السعر في البحرين.']) },
   ...categories.map(c => ({ page: page(c.path), path: c.path, index: true, parent: 'bloom-eshop', label: both(c.n[0], c.n[1]),
     meta: both([`${c.n[0]} | Bloom eshop, The Closets Co.`, `${c.line[0]} ${c.items.length} kinds to choose from. Design online or ask for a price in Bahrain.`], [`${c.n[1]} | متجر بلوم، ذا كلوزتس`, `${c.line[1]} تصفّح ${kinds(c.items.length)}، وصمّم عبر الموقع أو اطلب السعر في البحرين.`]) })),
   ...products.map(p => ({ page: page(p.path), path: p.path, index: true, parent: page(category(p.category).path), label: both(p.n[0], p.n[1]),
-    meta: both([`${p.n[0]} | Bloom eshop, The Closets Co.`, `${p.t[0]} ${tail[p.mode][0]}`], [`${p.n[1]} | متجر بلوم، ذا كلوزتس`, `${p.t[1]} ${tail[p.mode][1]}`]) })),
+    meta: both([`${p.n[0]} | Bloom eshop, The Closets Co.`, `${p.t[0]} ${tail[p.mode === 'design' ? 'design' : 'ask'][0]}`], [`${p.n[1]} | متجر بلوم، ذا كلوزتس`, `${p.t[1]} ${tail[p.mode === 'design' ? 'design' : 'ask'][1]}`]) })),
 ];
-module.exports = { OPTIONS, PARTS, categories, products, category, product, optionText, search, fold, pages };
+const pages = pagesOf();
+
+/* ---- the shop as it is written in Bonsai (../live.js). The arrays stay the same objects, so everybody who imported them sees the new shop. ---- */
+const swap = (a, b) => { a.length = 0; b.forEach(x => a.push(x)); };
+function setShop({ category: cats, product: list, option }) {
+  Object.keys(OPTIONS).forEach(k => delete OPTIONS[k]);
+  option.forEach(o => { OPTIONS[o.id] = { n: o.n, v: Object.fromEntries(o.v.map(v => [v.id, v.n])) }; });
+  const C2 = cats.map((c, i) => ({ id: c.id, no: i + 1, n: c.n, s: c.s, line: c.t || ['', ''], icon: c.icon || 'image', img: c.img || '', parts: !!c.parts, path: `${ROOT}/${c.id}`, items: [] })), by = Object.fromEntries(C2.map(c => [c.id, c])), next = {}, out = [];
+  list.forEach(x => {
+    const on = (x.cats || []).filter(c => by[c]); if (!on.length) return;      // all its categories are switched off
+    const p = next[x.id] = { id: x.id, n: x.n, t: x.t || ['', ''], options: (x.opts || []).filter(g => OPTIONS[g]), size: String(x.size || '').split(''), words: x.words || ['', ''], unit: x.unit || '', category: on[0], categories: on, parts: by[on[0]].parts,
+      mode: x.mode, design: x.mode === 'design' ? x.design : '', price: x.mode === 'price' ? Number(x.price) : 0, was: x.mode === 'price' ? Number(x.was) || 0 : 0, extra: x.extra || {}, tag: x.tag && x.tag[0] ? x.tag : null, imgs: x.imgs || [], path: `${ROOT}/${on[0]}/${x.id}` };
+    out.push(p); on.forEach(c => by[c].items.push(p));
+  });
+  byId = next; swap(categories, C2.filter(c => c.items.length)); swap(products, out); index = reindex();
+}
+module.exports = { pagesOf, setShop, OPTIONS, PARTS, categories, products, category, product, optionText, search, fold, pages };

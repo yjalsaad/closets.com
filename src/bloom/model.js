@@ -26,6 +26,8 @@ export const STYLES = { even: ['Even', 'متساوٍ'], offset: ['Offset', 'مت
 export const INSIDES = { h: ['Hanging', 'تعليق'], s: ['Shelves', 'رفوف'], m: ['Drawers and hanging', 'أدراج وتعليق'] };
 export const CELLS = { o: ['Open', 'مفتوح'], d: ['Door', 'باب'], w: ['Drawer', 'درج'] };
 export const finish = id => FINISHES.find(f => f.id === id) || FINISHES[0];
+/** the finishes to choose from; one that is switched off in Bonsai still draws a design made with it earlier */
+export const shown = () => FINISHES.filter(f => !f.off);
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const int = (v, d) => (Number.isFinite(+v) && v !== '' && v !== null ? Math.round(+v) : d);
@@ -152,3 +154,13 @@ export const PRESETS = [
   P('n1', 'bedside', 50, 55, 40, 1, 2, 'even', 'sand', 'wo', { l: 'legs' }), P('n2', 'bedside', 45, 50, 32, 1, 2, 'even', 'walnut', 'ww'),
 ];
 export const preset = id => PRESETS.find(p => p.id === id) || null;
+
+/* ---- the shop as it is written in Bonsai (./live.js): the same objects are filled again ---- */
+const FIRST = { hex: Object.fromEntries(FINISHES.map(f => [f.id, f.hex])), design: Object.fromEntries(PRESETS.map(p => [p.id, encode(p.design)])) };
+/** true while the photo made for this starting point still shows it: same design, same colour value */
+export const pictured = (p, q = p.design.q) => FIRST.design[p.id] === encode(p.design) && !!FIRST.hex[q] && FIRST.hex[q] === finish(q).hex;
+export function setModel({ finish: fs, piece, preset: ps }) {
+  if (fs.some(f => !f.off)) { FINISHES.length = 0; fs.forEach(f => FINISHES.push({ id: f.id, n: f.n, hex: f.hex, wood: f.g === 'wood', group: f.g, body: f.body, front: f.front, off: !!f.off })); }
+  piece.forEach(p => { if (PIECES[p.id]) Object.assign(PIECES[p.id], { n: p.n, p: p.p, w: p.w, h: p.h, d: p.d, off: !!p.off }); });
+  if (ps.length) { PRESETS.length = 0; ps.forEach(p => PRESETS.push({ id: p.id, design: decode(p.design), img: p.img || '' })); }
+}

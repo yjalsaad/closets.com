@@ -39,6 +39,8 @@ export const K = {
   qty: ['Quantity', 'الكمية'], metres: ['Length in metres', 'الطول بالمتر'], m: ['m', 'م'], note: ['Notes (optional)', 'ملاحظات (اختياري)'], noteP: ['Colour, place, anything we should know', 'اللون أو المكان أو أي شيء يهمّنا معرفته'],
   ask: ['Ask for a price', 'اطلب السعر'], update: ['Save changes', 'احفظ التغييرات'], full: ['Your bag is full. Send this request first, then start another.', 'السلة ممتلئة. أرسل هذا الطلب أولًا ثم ابدأ طلبًا آخر.'],
   sum: ['Total of priced pieces', 'مجموع القطع المسعّرة'], wait: n => [n === 1 ? '1 item is priced after your request' : `${n} items are priced after your request`, n === 1 ? 'صنف واحد يُسعّر بعد استلام طلبك' : n === 2 ? 'صنفان يُسعّران بعد استلام طلبك' : n < 11 ? `${n} أصناف تُسعّر بعد استلام طلبك` : `${n} صنفًا يُسعّر بعد استلام طلبك`],
+  callP: ['We will call you to confirm.', 'سنتصل بك للتأكيد.'], vat: ['With VAT', 'شامل الضريبة'], was: ['Before', 'قبل'], num: ['Request number', 'رقم الطلب'], pics: ['Pictures', 'الصور'], picture: n => [`Picture ${n}`, `الصورة ${n}`], closed: ['We are not taking requests online right now. Please call us or write on WhatsApp.', 'لا نستقبل الطلبات عبر الموقع حاليًا. اتصل بنا أو راسلنا عبر واتساب.'],
+  waNo: ['Hello, my Bloom request is ', 'السلام عليكم، رقم طلبي في بلوم: '],
   send: ['Send my request', 'أرسل طلبي'], doneH: ['Your request is sent', 'تم إرسال طلبك'], doneP: ['Our team will send you the prices.', 'سيرسل لك فريقنا الأسعار.'],
   waHello: ['Hello, I sent a price request from the Bloom eshop', 'السلام عليكم، أرسلت طلب أسعار من متجر بلوم'],
 };

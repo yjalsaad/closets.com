@@ -45,6 +45,10 @@ export function noteOf(lines) {
   const ds = designsOf(lines), asks = askPart(asksOf(lines), ', not in the total');
   return (`Bloom eshop. ${asks}${asks && ds.length ? 'DESIGNED PIECES, priced in the total: ' : ''}` + ds.map((d, i) => `${i + 1}) ${spec(d)}`).join(' ')).trim().slice(0, MAX_TEXT);
 }
+/** price of one piece with its choices, 0 when it is priced after the request */
+export const eachOf = a => { const p = product(a.id); return p && p.price ? Object.keys(a.o).reduce((t, g) => t + (Number(p.extra[`${g}:${a.o[g]}`]) || 0), p.price) : 0; };
+/** the whole bag in words, in its own order, for the request in Bonsai */
+export const fullText = lines => lines.map((x, i) => `${i + 1}) ${x.design ? spec(x.design) : askSpec(x.ask) + (eachOf(x.ask) ? '' : ', PRICE NEEDED')}`).join('\n');
 /** true when a bag can be sent whole: no piece and no word of the customer is ever cut off */
 export const fits = bag => { const lines = readBag(bag); return lines.length <= MAX_LINES && leadText(lines).length <= MAX_LEAD; };
 

@@ -16,31 +16,33 @@ import Designer from '../bloom/Designer';
 import Elevation from '../bloom/Elevation';
 import { AllPage, CategoryPage, Find, Pic, ProductPage, Rooms, resolve } from '../bloom/Catalogue';
 import { pages, product } from '../bloom/catalogue';
-import { addLine, choicesOf, designsOf, asksOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
+import { shop, shopReady, useShop } from '../bloom/live';
+import { addLine, choicesOf, designsOf, asksOf, eachOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
 import { hydration } from '../hydration';
 import { applyHead } from '../seo/head';
 import { buildHead, registerPages, splitLangPath } from '../seo/routes';
 import { B, K } from '../bloom/text';
-import { FINISHES, PIECES, PRESETS, change, decode, encode, finish, preset, sizeText, titleOf } from '../bloom/model';
+import { PIECES, PRESETS, change, decode, encode, finish, pictured, preset, shown, sizeText, titleOf } from '../bloom/model';
 import { useSubmit } from '../forms/useSubmit';
 import { msg, validateForm } from '../forms/validate';
-import { offered, sendLead, sendQuote, usePrice, useTypes } from '../bloom/store';
+import { offered, sendLead, sendQuote, sendRequest, useBag, usePrice, useTypes } from '../bloom/store';
 import '../design/bloom.css';
 
 registerPages(pages);   // titles, descriptions and breadcrumbs of the catalogue travel with this chunk
-const HERO = ['b3', 'w1', 't1', 's1'];
 const pic = id => `/bloom/${id}.webp?v=2`;   // raise v when the pictures are made again: browsers keep the old ones
 const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), ask: (p, n) => nav(`${L ? '/ar' : ''}${p.path}?line=${n}`), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base, L]); };
 
 /** the picture of a starting point; its own drawing when the photo is missing or the finish differs */
-function Shot({ id, d, alt = '', eager, sizes = '(max-width: 760px) 50vw, 310px' }) { const [bad, setBad] = useState(false); return bad || !id ? <Elevation d={d} className="bl-shot bl-shot--draw" label={alt || undefined} /> : <img className="bl-shot" src={pic(id)} srcSet={`${pic(id + '-s')} 480w, ${pic(id)} 1000w`} sizes={sizes} alt={alt} width="1000" height="1000" loading={eager ? 'eager' : 'lazy'} onError={() => setBad(true)} />; }
+const some = ids => ids.map(preset).filter(Boolean);
+const photoOf = (p, q) => (q ? (pictured(p, q) ? `${p.id}-${q}` : '') : pictured(p) ? p.id : '');
+function Shot({ id, img, d, alt = '', eager, sizes = '(max-width: 760px) 50vw, 310px' }) { const [bad, setBad] = useState(false); return img && !bad ? <img className="bl-shot" src={img} alt={alt} width="1000" height="1000" loading={eager ? 'eager' : 'lazy'} onError={() => setBad(true)} /> : bad || !id ? <Elevation d={d} className="bl-shot bl-shot--draw" label={alt || undefined} /> : <img className="bl-shot" src={pic(id)} srcSet={`${pic(id + '-s')} 480w, ${pic(id)} 1000w`} sizes={sizes} alt={alt} width="1000" height="1000" loading={eager ? 'eager' : 'lazy'} onError={() => setBad(true)} />; }
 function Price({ d, L, lang }) { const { price } = usePrice(d); return <>{price === undefined ? <span className="bl-wait" aria-label={B.pricing[L]} /> : price === null ? B.noPrice[L] : formatBHD(price, lang)}</>; }
 function useSeen() { const ref = useRef(null), [seen, set] = useState(false); useEffect(() => { if (seen || !ref.current) return undefined; if (typeof IntersectionObserver === 'undefined') { set(true); return undefined; } const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) set(true); }, { rootMargin: '300px' }); o.observe(ref.current); return () => o.disconnect(); }, [seen]); return [ref, seen]; }
 
 function Card({ p, ctx }) {
   const { L, lang, go, saved, toggle } = ctx, d = p.design, code = encode(d), on = saved.includes(code), [ref, seen] = useSeen();
   return (<article className="bl-card" ref={ref}>
-    <div className="bl-card__pic"><Shot id={p.id} d={d} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${titleOf(d, L)}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button></div>
+    <div className="bl-card__pic"><Shot id={p.id && photoOf(p)} img={p.img} d={d} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${titleOf(d, L)}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button></div>
     <button type="button" className="bl-card__open" onClick={() => go.design(d)}>{titleOf(d, L)}</button>
     <p className="bl-card__size"><bdi dir="ltr">{sizeText(d)}</bdi> {B.cm[L]}</p><p className="bl-card__price">{seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />}</p>
   </article>);
@@ -56,15 +58,22 @@ const Line = ({ d, L, lang, children }) => <li><span className="bl-line__pic"><E
 /** a catalogue piece without a price */
 function AskLine({ a, L, children }) {
   const p = product(a.id), size = Object.keys(a.s).map(k => `${K.dim[k][L]} ${a.s[k]}`).join(L ? '، ' : ', '), words = choicesOf(a, L);
-  return <li><Pic p={p} /><div><b>{p.n[L]}</b><span>{(p.unit ? K.metres : K.qty)[L]}: {a.q}</span>{words ? <span>{words}</span> : null}{size ? <span>{size} {B.cm[L]}</span> : null}{a.n ? <span className="bl-line__n" dir="auto">{a.n}</span> : null}<span className="bl-line__p">{K.later[L]}</span><div className="bl-line__a">{children}</div></div></li>;
+  return <li><Pic p={p} /><div><b>{p.n[L]}</b><span>{(p.unit ? K.metres : K.qty)[L]}: {a.q}</span>{words ? <span>{words}</span> : null}{size ? <span>{size} {B.cm[L]}</span> : null}{a.n ? <span className="bl-line__n" dir="auto">{a.n}</span> : null}<span className="bl-line__p">{eachOf(a) ? formatBHD(eachOf(a) * a.q, L ? 'ar' : 'en') : K.later[L]}</span><div className="bl-line__a">{children}</div></div></li>;
 }
 
 function Bag({ bag, setBag, ctx, onClose }) {
-  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), later = asksOf(list).length, { price } = usePrice(designs, 150), [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false), lead = useSubmit();
+  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), asks = asksOf(list), known = useBag(list), later = known && shopReady() ? known.open : asks.filter(a => !eachOf(a)).length, priced = list.length > later, price = known === undefined ? undefined : known && Number(known.total) > 0 ? Number(known.total) : null, [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false), lead = useSubmit();
   const put = k => e => { setF(x => ({ ...x, [k]: e.target.value })); setErr(x => ({ ...x, [k]: '', all: '' })); };
   const send = async e => {
     e.preventDefault(); const bad = {}; if (f.name.trim().length < 2) bad.name = B.needName[L]; if (f.phone.replace(/\D/g, '').length < 8) bad.phone = B.needPhone[L];
     setErr(bad); if (bad.name || bad.phone) { const el = document.getElementById('bl-q-' + (bad.name ? 'name' : 'phone')); if (el) el.focus(); return; }
+    if (shopReady()) {   // the shop in Bonsai: one request with its number, whatever is in the bag
+      if (lock.current || !list.length) return; const v = validateForm(f, { name: { type: 'name', required: true }, phone: { type: 'phone', required: true }, email: { type: 'email' } }, lang);
+      if (!v.ok) { setErr({ ...v.errors }); const el = document.getElementById('bl-q-' + v.first); if (el) el.focus(); return; }
+      let got = null; lock.current = true; const r = await lead.run(signal => sendRequest(list, v.clean, lang, signal).then(x => { got = x; return x; })); lock.current = false;
+      if (r.ok && got) { setDone({ no: got.no, total: got.total, later: got.open, drawn: designs.length }); setBag(() => []); } else if (!r.skipped) setErr({ all: r.offline ? msg('offline', lang) : B.fail[L] });
+      return;
+    }
     if (!designs.length) {   // nothing to price: a lead, checked and sent like the contact form
       if (lock.current || !list.length) return; const v = validateForm({ ...f, message: leadText(list) }, { name: { type: 'name', required: true }, phone: { type: 'phone', required: true }, email: { type: 'email' }, message: { type: 'text', max: MAX_LEAD } }, lang);
       if (!v.ok) { setErr({ ...v.errors, all: v.errors.message || '' }); const el = document.getElementById('bl-q-' + v.first); if (el) el.focus(); return; }
@@ -75,15 +84,16 @@ function Bag({ bag, setBag, ctx, onClose }) {
     if (lock.current) return; lock.current = true; setBusy(true);
     try { const r = await sendQuote(list, f); if (!r || !r.ok || !r.quote_no) throw new Error((r && r.error) || 'no quote'); setDone({ ...r, designs: designs.length, later }); setBag(() => []); } catch (x) { setErr({ all: B.fail[L] }); } finally { lock.current = false; setBusy(false); }
   };
-  if (done) return (<div className="bl-done" role="status"><Icon name="check" size={36} /><h3 className="bl-h3">{(done.designs ? B.doneH : K.doneH)[L]}</h3>{done.designs ? <><p>{B.num[L]}</p><p className="bl-done__n"><bdi dir="ltr">{done.quote_no}</bdi></p></> : null}{done.designs && Number(done.total) > 0 ? <p className="bl-done__t">{formatBHD(done.total, lang)}</p> : null}{done.later ? <p>{K.wait(done.later)[L]}</p> : null}<p>{(done.designs ? B.doneP : K.doneP)[L]}</p>
-    <a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={`${FACTS.whatsappHref}?text=${encodeURIComponent(done.designs ? (L ? 'السلام عليكم، رقم عرض السعر: ' : 'Hello, my Bloom quotation is ') + done.quote_no : K.waHello[L])}`}><Icon name="chat" size={18} />{B.wa[L]}</a>{done.designs ? <p className="bl-hint">{B.incl[L]}</p> : null}</div>);
+  if (done) return (<div className="bl-done" role="status"><Icon name="check" size={36} /><h3 className="bl-h3">{(done.designs ? B.doneH : K.doneH)[L]}</h3>{done.no || done.designs ? <><p>{(done.no ? K.num : B.num)[L]}</p><p className="bl-done__n"><bdi dir="ltr">{done.no || done.quote_no}</bdi></p></> : null}{(done.no || done.designs) && Number(done.total) > 0 ? <p className="bl-done__t">{formatBHD(done.total, lang)}</p> : null}{done.later ? <p>{K.wait(done.later)[L]}</p> : null}<p>{(done.designs || (done.no && done.drawn && !done.later) ? B.doneP : done.no && !done.later ? K.callP : K.doneP)[L]}</p>
+    <a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={`${FACTS.whatsappHref}?text=${encodeURIComponent(done.no ? K.waNo[L] + done.no : done.designs ? (L ? 'السلام عليكم، رقم عرض السعر: ' : 'Hello, my Bloom quotation is ') + done.quote_no : K.waHello[L])}`}><Icon name="chat" size={18} />{B.wa[L]}</a>{done.designs || Number(done.total) > 0 ? <p className="bl-hint">{(done.designs || done.drawn ? B.incl : K.vat)[L]}</p> : null}</div>);
   if (!list.length) return <p className="bl-panel__empty">{B.bagNo[L]}</p>;
   const field = (k, type, more) => <div className="bl-field"><label htmlFor={'bl-q-' + k}>{B[k][L]}</label><input id={'bl-q-' + k} type={type} value={f[k]} onChange={put(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `bl-e-${k}` : undefined} {...more} />{err[k] ? <p id={`bl-e-${k}`} className="bl-err">{err[k]}</p> : null}</div>;
   return (<form className="bl-bag" onSubmit={send} noValidate>
     <ul className="bl-lines">{list.map(({ design: d, ask: a, i, key }) => { const R = d ? Line : AskLine, p = a && product(a.id); return <R key={key} d={d} a={a} L={L} lang={lang}><button type="button" onClick={() => { onClose(); setTimeout(() => (d ? go.design(d, i) : go.ask(p, i)), 0); }}>{B.edit[L]}</button><button type="button" aria-label={`${B.remove[L]}: ${d ? titleOf(d, L) : p.n[L]}`} onClick={() => setBag(b => b.filter((_, n) => n !== i))}>{B.remove[L]}</button></R>; })}</ul>
-    {designs.length ? <><p className="bl-buy__t"><span>{(later ? K.sum : B.total)[L]}</span><b aria-live="polite">{price === undefined ? '…' : price === null ? B.noPrice[L] : formatBHD(price, lang)}</b></p><p className="bl-hint">{B.incl[L]}</p></> : null}{later ? <p className="bl-later">{K.wait(later)[L]}</p> : null}
+    {priced ? <><p className="bl-buy__t"><span>{(later ? K.sum : B.total)[L]}</span><b aria-live="polite">{price === undefined ? '…' : price === null ? B.noPrice[L] : formatBHD(price, lang)}</b></p><p className="bl-hint">{(designs.length ? B.incl : K.vat)[L]}</p></> : null}{later ? <p className="bl-later">{K.wait(later)[L]}</p> : null}
+    {shop.closed ? <><p className="bl-later" role="note">{K.closed[L]}</p><a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={FACTS.whatsappHref}><Icon name="chat" size={18} />{B.wa[L]}</a></> : <>
     {field('name', 'text', { autoComplete: 'name', maxLength: 80 })}{field('phone', 'tel', { autoComplete: 'tel', dir: 'ltr', maxLength: 20 })}{field('email', 'email', { autoComplete: 'email', dir: 'ltr', maxLength: 120 })}
-    {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy || lead.busy}>{(busy || lead.busy ? B.sending : designs.length ? B.send : K.send)[L]}</button>
+    {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy || lead.busy}>{(busy || lead.busy ? B.sending : designs.length ? B.send : K.send)[L]}</button></>}
   </form>);
 }
 
@@ -96,12 +106,12 @@ function Bar({ ctx, piece }) {
 
 function Colours({ ctx }) {
   const { L, go } = ctx;
-  return (<section className="bl-sec bl-wrap"><p className="bl-eye">{B.colE[L]}</p><h2 className="bl-h2">{B.colH[L]}</h2><div className="bl-two">{[['b3', 'sage'], ['w1', 'mist']].filter(([id]) => ctx.keys.includes(preset(id).design.k)).map(([id, q0]) => <Tone key={id} id={id} q0={q0} L={L} go={go} />)}</div></section>);
+  return (<section className="bl-sec bl-wrap"><p className="bl-eye">{B.colE[L]}</p><h2 className="bl-h2">{B.colH[L]}</h2><div className="bl-two">{some(shop.tones).filter(p => ctx.keys.includes(p.design.k)).map((p, i) => <Tone key={p.id} p={p} q0={['sage', 'mist'][i]} L={L} go={go} />)}</div></section>);
 }
-function Tone({ id, q0, L, go }) {
-  const [q, setQ] = useState(q0), d = useMemo(() => change(preset(id).design, { q }), [id, q]);
-  return (<div className="bl-tone"><Shot key={q} id={`${id}-${q}`} d={d} alt={titleOf(d, L)} sizes="(max-width: 760px) 100vw, 640px" /><p className="bl-tone__n">{PIECES[d.k].n[L]}, <b>{finish(q).n[L]}</b></p>
-    <div className="bl-swatches" role="group" aria-label={B.colE[L]}>{FINISHES.map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => setQ(x.id)} />)}</div><button type="button" className="bl-btn bl-btn--line" onClick={() => go.design(d)}>{B.explore[L]}</button></div>);
+function Tone({ p, q0, L, go }) {
+  const list = shown(), [q1, setQ] = useState(q0), q = list.some(x => x.id === q1) ? q1 : p.design.q, d = useMemo(() => change(p.design, { q }), [p, q]);
+  return (<div className="bl-tone"><Shot key={q} id={photoOf(p, q)} d={d} alt={titleOf(d, L)} sizes="(max-width: 760px) 100vw, 640px" /><p className="bl-tone__n">{PIECES[d.k].n[L]}, <b>{finish(q).n[L]}</b></p>
+    <div className="bl-swatches" role="group" aria-label={B.colE[L]}>{list.map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => setQ(x.id)} />)}</div><button type="button" className="bl-btn bl-btn--line" onClick={() => go.design(d)}>{B.explore[L]}</button></div>);
 }
 
 function Ready({ products, ctx, addToCart, setPage }) {
@@ -111,22 +121,22 @@ function Ready({ products, ctx, addToCart, setPage }) {
 }
 
 function Home({ ctx, products, addToCart, setPage }) {
-  const { L, go, keys } = ctx, slides = HERO.map(preset).filter(p => keys.includes(p.design.k)), [n, setN] = useState(0), p = slides[n % Math.max(1, slides.length)] || PRESETS[0];
+  const { L, go, keys } = ctx, slides = some(shop.hero).filter(p => keys.includes(p.design.k)), [n, setN] = useState(0), p = slides[n % Math.max(1, slides.length)] || PRESETS[0];
   return (<>
     <section className="bl-hero bl-wrap"><div><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p>
       <div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={() => go.design(p.design)}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div>
       <div className="bl-dots" role="group" aria-label={B.showing[L]}><span aria-live="polite">{PIECES[p.design.k].n[L]}</span>{slides.map((s, i) => <button key={s.id} type="button" aria-label={PIECES[s.design.k].n[L]} aria-current={s === p || undefined} onClick={() => setN(i)}><i /></button>)}</div></div>
-      <button type="button" className="bl-hero__pic" onClick={() => go.design(p.design)} aria-label={`${B.explore[L]}: ${titleOf(p.design, L)}`}><Shot key={p.id} id={p.id} d={p.design} eager sizes="(max-width: 760px) 100vw, 640px" /></button></section>
+      <button type="button" className="bl-hero__pic" onClick={() => go.design(p.design)} aria-label={`${B.explore[L]}: ${titleOf(p.design, L)}`}><Shot key={p.id} id={photoOf(p)} img={p.img} d={p.design} eager sizes="(max-width: 760px) 100vw, 640px" /></button></section>
     <section className="bl-sec bl-wrap"><p className="bl-eye">{K.eye[L]}</p><h2 className="bl-h2">{K.h[L]}</h2><p className="bl-lede">{K.lede[L]}</p><Find L={L} /><Rooms L={L} /></section>
     <section className="bl-cats"><div className="bl-wrap"><p className="bl-eye">{B.catsE[L]}</p><h2 className="bl-h2">{B.catsH[L]}</h2><div className="bl-words">{keys.map(k => <button key={k} type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}<button type="button" onClick={go.all}>{B.all[L]}</button></div></div></section>
     <Colours ctx={ctx} />
-    <section className="bl-band bl-wrap"><img src={photo(7)} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section>
+    <section className="bl-band bl-wrap"><img src={shop.band || photo(7)} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section>
     <section className="bl-sec bl-wrap"><div className="bl-headrow"><div><p className="bl-eye">{B.gridE[L]}</p><h2 className="bl-h2">{B.gridH[L]}</h2></div><button type="button" className="bl-btn bl-btn--line" onClick={go.all}>{B.browse[L]}</button></div>
-      <div className="bl-grid">{['w1', 'b1', 't1', 's1', 'c1', 'v1', 'n1', 'b3'].map(preset).filter(x => keys.includes(x.design.k)).map(x => <Card key={x.id} p={x} ctx={ctx} />)}</div></section>
+      <div className="bl-grid">{some(shop.grid).filter(x => keys.includes(x.design.k)).map(x => <Card key={x.id} p={x} ctx={ctx} />)}</div></section>
     <Ready products={products} ctx={ctx} addToCart={addToCart} setPage={setPage} />
     <section className="bl-sec bl-wrap"><p className="bl-eye">{B.howE[L]}</p><h2 className="bl-h2">{B.howH[L]}</h2><ol className="bl-how">{B.how.map(([h, t]) => <li key={h[0]}><h3 className="bl-h3">{h[L]}</h3><p>{t[L]}</p></li>)}</ol>
       <div className="bl-meas"><h3 className="bl-h3">{B.measH[L]}</h3><ol>{B.meas.map(m => <li key={m[0]}>{m[L]}</li>)}</ol></div></section>
-    <section className="bl-end"><div className="bl-wrap"><h2 className="bl-h2">{B.endH[L]}</h2><button type="button" className="bl-btn bl-btn--light" onClick={() => go.design(preset('b1').design)}>{B.start[L]}</button></div></section>
+    <section className="bl-end"><div className="bl-wrap"><h2 className="bl-h2">{B.endH[L]}</h2><button type="button" className="bl-btn bl-btn--light" onClick={() => go.design((preset('b1') || PRESETS[0]).design)}>{B.start[L]}</button></div></section>
   </>);
 }
 
@@ -139,7 +149,7 @@ function Collection({ ctx, piece, sp, setSp }) {
   const blank = piece === 'all' ? 'bookcase' : piece;
   return (<div className="bl-wrap bl-col"><h1 className="bl-h1 bl-h1--s">{piece === 'all' ? B.all[L] : PIECES[piece].p[L]}</h1><p className="bl-lede">{B.colLede[L]}</p>
     <div className="bl-tools2"><label className="bl-search"><Icon name="search" size={18} /><input type="search" value={sp.get('q') || ''} placeholder={B.search[L]} aria-label={B.search[L]} onChange={e => put('q', e.target.value)} /></label>
-      <select aria-label={B.colE[L]} value={fin} onChange={e => put('fin', e.target.value)}><option value="">{B.anyF[L]}</option>{FINISHES.map(f => <option key={f.id} value={f.id}>{f.n[L]}</option>)}</select>
+      <select aria-label={B.colE[L]} value={fin} onChange={e => put('fin', e.target.value)}><option value="">{B.anyF[L]}</option>{shown().map(f => <option key={f.id} value={f.id}>{f.n[L]}</option>)}</select>
       <select aria-label={B.sort[L]} value={sort} onChange={e => put('sort', e.target.value)}><option value="">{B.sF[L]}</option><option value="low">{L ? 'الأصغر أولًا' : 'Smallest first'}</option><option value="high">{L ? 'الأكبر أولًا' : 'Largest first'}</option></select></div>
     {list.length ? <div className="bl-grid">{list.map(p => <Card key={p.key + fin} p={p} ctx={ctx} />)}</div> : <p className="bl-panel__empty">{B.none[L]}</p>}
     <div className="bl-row bl-row--c"><button type="button" className="bl-btn bl-btn--main" onClick={() => { const P = PIECES[blank]; go.design(decode(`${blank}_${Math.round((P.w[0] + P.w[1]) / 2)}_${Math.round((P.h[0] + P.h[1]) / 2)}`)); }}><Icon name="plus" size={18} />{B.blank[L]}</button></div></div>);
@@ -150,22 +160,23 @@ const NONE = new URLSearchParams();
 function useAddress() { const [sp, setSp] = useSearchParams(), [first, set] = useState(() => hydration.active); useEffect(() => { set(false); }, []); return [first ? NONE : sp, setSp]; }
 
 export function BloomPage({ products = [], addToCart, setPage, designer }) {
-  const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useAddress(), go = useGo(L), types = useTypes(), keys = offered(types), { pathname } = useLocation(), path = splitLangPath(pathname).path.replace(/\/+$/, '').toLowerCase(), view = designer ? null : resolve(path.split('/bloom-eshop/')[1]);
+  const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useAddress(), go = useGo(L), types = useTypes(), known = useShop(), keys = offered(types), { pathname } = useLocation(), path = splitLangPath(pathname).path.replace(/\/+$/, '').toLowerCase(), view = designer ? null : resolve(path.split('/bloom-eshop/')[1]);
   const [saved, setSaved] = useStored('tc.bloom.saved.v1'), [bag, setBag] = useStored('tc.bloom.bag.v1'), [panel, open] = useState('');
   const toggle = code => { const on = saved.includes(code); setSaved(s => (on ? s.filter(x => x !== code) : [code, ...s])); if (!on) toast(B.savedT[L], 'success'); };
   const ctx = { L, lang, go, keys, saved, bag, setBag, toggle, open, view, sp, setSp };
-  useEffect(() => { if (view && !view.move) applyHead(buildHead(path.slice(1), lang)); }, [path, lang]);   // eslint-disable-line react-hooks/exhaustive-deps -- App.js writes the head before this chunk is there
-  const code = sp.get('d') || '', [d, setD] = useState(() => decode(code || encode(PRESETS[4].design)));
+  useEffect(() => { if (view && !view.move) applyHead(buildHead(path.slice(1), lang)); }, [path, lang, known]);   // eslint-disable-line react-hooks/exhaustive-deps -- App.js writes the head before this chunk is there
+  const code = sp.get('d') || '', [d, setD] = useState(() => decode(code || encode((PRESETS[4] || PRESETS[0]).design)));
   useEffect(() => { if (designer && code && code !== encode(d)) setD(decode(code)); /* only when the address itself changes */ }, [code, designer]);   // eslint-disable-line react-hooks/exhaustive-deps
   const set = x => { setD(x); const n = new URLSearchParams(sp); n.set('d', encode(x)); setSp(n, { replace: true }); };
   const old = sp.get('bag') !== null && bag[+sp.get('bag')] !== undefined ? readLine(bag[+sp.get('bag')]) : null, line = old && old.design ? +sp.get('bag') : -1, piece = keys.includes(sp.get('piece')) ? sp.get('piece') : sp.get('view') === 'all' ? 'all' : '';
   const was = useRef(piece); useEffect(() => { if (was.current !== piece) { was.current = piece; if (!hydration.active) window.scrollTo(0, 0); } }, [piece]);   // ?piece= changes the page without a new address, so App.js does not go to the top
   const add = () => { const next = addLine(bag, encode(d)); if (!next) { toast(K.full[L], 'error'); open('bag'); return; } setBag(() => next); toast(B.added[L], 'success'); open('bag'); };
   const update = () => { setBag(b => b.map((x, i) => (i === line ? encode(d) : x))); open('bag'); };
+  if (view && view.move && !known) return <div className="bl"><div className="bl-wrap bl-col" role="status"><span className="bl-wait" aria-label={L ? 'جارٍ التحميل' : 'Loading'} /></div></div>;   // perhaps a product that was added in Bonsai today
   if (view && view.move) return <Navigate to={(L ? '/ar' : '') + view.move} replace />;
   return (<div className={'bl' + (designer ? ' bl--designer' : '')}>
     {designer ? <Designer d={d} set={set} L={L} lang={lang} saved={saved.includes(encode(d))} onSave={() => toggle(encode(d))} onAdd={add} onUpdate={line >= 0 ? update : null} onBack={go.back} />
-      : <><Bar ctx={ctx} piece={piece} />{view ? (view.all ? <AllPage ctx={ctx} /> : view.c ? <CategoryPage key={view.c.id} c={view.c} ctx={ctx} /> : <ProductPage key={path + (sp.get('line') || '')} p={view.p} ctx={ctx} />) : piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} products={products} addToCart={addToCart} setPage={setPage} />}</>}
+      : <><Bar ctx={ctx} piece={piece} />{shop.notice ? <p className="bl-notice" role="note">{shop.notice[L] || shop.notice[0]}</p> : null}{view ? (view.all ? <AllPage ctx={ctx} /> : view.c ? <CategoryPage key={view.c.id} c={view.c} ctx={ctx} /> : <ProductPage key={path + (sp.get('line') || '')} p={view.p} ctx={ctx} />) : piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} products={products} addToCart={addToCart} setPage={setPage} />}</>}
     <Panel id="bl-bag-t" title={`${B.bag[L]}${bag.length ? ` (${bag.length})` : ''}`} open={panel === 'bag'} onClose={() => open('')} L={L}><Bag bag={bag} setBag={setBag} ctx={ctx} onClose={() => open('')} /></Panel>
     <Panel id="bl-saved-t" title={B.saved[L]} open={panel === 'saved'} onClose={() => open('')} L={L}>{saved.length ? <ul className="bl-lines">{saved.map(c => { const x = decode(c); return <Line key={c} d={x} L={L} lang={lang}><button type="button" onClick={() => { open(''); setTimeout(() => go.design(x), 0); }}>{B.edit[L]}</button><button type="button" onClick={() => toggle(c)}>{B.remove[L]}</button></Line>; })}</ul> : <p className="bl-panel__empty">{B.savedNo[L]}</p>}</Panel>
   </div>);

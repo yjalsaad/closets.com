@@ -5,7 +5,7 @@ import { Icon } from '../design/Icon';
 import { formatBHD } from '../i18n/format';
 import Elevation from './Elevation';
 import { B } from './text';
-import { CELLS, FINISHES, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRange, cycle, encode, finish, rowRange, sizeText, titleOf } from './model';
+import { CELLS, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRange, cycle, encode, finish, rowRange, shown, sizeText, titleOf } from './model';
 import { usePrice } from './store';
 
 function View({ d, on, onCell, L, api3d }) {
@@ -79,8 +79,8 @@ export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpda
             {wardrobe && <Switch label={B.doors[L]} on={!!d.n} onChange={v => patch({ n: v ? 1 : 0 })} />}
           </fieldset>
           <fieldset id="bl-colour"><legend>{B.step.colour[L]}</legend>
-            {Object.keys(GROUPS).map(g => <div key={g} className="bl-f" role="group" aria-label={GROUPS[g][L]}><p className="bl-f__l">{GROUPS[g][L]}{f.group === g ? <b>{f.n[L]}</b> : null}</p>
-              <div className="bl-swatches">{FINISHES.filter(x => x.group === g).map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === d.q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => patch({ q: x.id })} />)}</div></div>)}
+            {Object.keys(GROUPS).filter(g => shown().some(x => x.group === g)).map(g => <div key={g} className="bl-f" role="group" aria-label={GROUPS[g][L]}><p className="bl-f__l">{GROUPS[g][L]}{f.group === g ? <b>{f.n[L]}</b> : null}</p>
+              <div className="bl-swatches">{shown().filter(x => x.group === g).map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === d.q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => patch({ q: x.id })} />)}</div></div>)}
           </fieldset>
           <fieldset id="bl-detail"><legend>{B.step.detail[L]}</legend>
             <Switch label={B.backP[L]} on={!!d.b} onChange={v => patch({ b: v ? 1 : 0 })} />
