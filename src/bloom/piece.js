@@ -10,7 +10,7 @@ const SOFT = ['linen', 'plain', 'boucle', 'velvet', 'leather'];
 export function createPiece({ once, std, pmaps, woodMaps, ready }) {
   const g = new THREE.Group(), files = new Map(), loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); let now = null, want = null, alive = true;
   /* a photo of the real material; its colour stands in until it is there */
-  const photo = (x, rx, ry) => { const t = new THREE.TextureLoader().setCrossOrigin('anonymous').load(x.img, () => ready(null)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };   // mirrored: a photo has no matching edges
+  const photo = (x, rx, ry) => { const t = new THREE.TextureLoader().setCrossOrigin('anonymous').load(x.img, i => { const g = i.image; if (g && g.width && g.height) i.repeat.y = ry * (g.width / g.height); ready(null); }); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };   // mirrored: a photo has no matching edges
   const fit = (m, rx, ry) => { m.map.repeat.set(rx, ry); m.bump.repeat.set(rx, ry); return m; };
   /** `long` = this part keeps its texture places along the grain: 60 x 240 cm, everything else 1 x 1 m */
   function look(x, long) {

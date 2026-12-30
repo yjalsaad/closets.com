@@ -28,7 +28,7 @@ test('priced area equals the front of the piece, and staff can read the design',
   FINISHES.forEach(f => expect(f.body && f.front).toBeTruthy());
 });
 test('every picture of the shop exists, large and small', () => {
-  const fs = require('fs'); PRESETS.map(p => p.id).concat(['b3', 'w1'].flatMap(id => FINISHES.map(f => `${id}-${f.id}`))).forEach(id => ['', '-s'].forEach(x => expect(fs.existsSync(`public/bloom/${id}${x}.webp`)).toBe(true)));
+  const fs = require('fs'); PRESETS.map(p => p.id).concat(['b3', 'w1'].flatMap(id => FINISHES.filter(f => !f.img).map(f => `${id}-${f.id}`))).forEach(id => ['', '-s'].forEach(x => expect(fs.existsSync(`public/bloom/${id}${x}.webp`)).toBe(true)));
 });
 test('the man beside a piece has a picture for every side', () => {
   for (let a = -80; a <= 80; a += 10) expect(require('fs').existsSync(`public/bloom/man-${a < 0 ? 'm' : 'p'}${Math.abs(a)}.webp`)).toBe(true);

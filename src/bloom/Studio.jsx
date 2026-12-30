@@ -4,7 +4,7 @@ import { toast } from '../App';
 import { Icon } from '../design/Icon';
 import { formatBHD } from '../i18n/format';
 import { Pic } from './Catalogue';
-import { Pills, Size, Step, Swatch, Switch, View } from './Designer';
+import { Choices, Draw, Pills, Size, Step, Swatch, Switch, View } from './Designer';
 import { buildOf, builtOf, startOf } from './build';
 import { MAX_NOTE, ask, askText, eachOf } from './lines';
 import { shopReady } from './live';
@@ -17,12 +17,13 @@ import { B, K } from './text';
 export const studioCode = a => JSON.stringify({ ...(a.b ? { b: a.b } : {}), ...(Object.keys(a.o).length ? { o: a.o } : {}), ...(Object.keys(a.s).length ? { s: a.s } : {}), ...(a.m ? { m: a.m } : {}) });
 export const studioRead = (p, code) => { let x = {}; try { x = JSON.parse(code || '{}') || {}; } catch (e) { /* not ours */ } const bd = buildOf(p); return ask({ id: p.id, b: x.b || (bd ? startOf(bd) : undefined), o: x.o, s: x.s, m: x.m, q: 1 }); };
 
-export default function Studio({ p, a, set, L, lang, saved, onSave, onAdd, onUpdate, onBack }) {
+export default function Studio({ p, a, set, L, lang, saved, onSave, onAdd, onUpdate, onBack, kinds }) {
   const bd = useMemo(() => buildOf(p), [p]), { make } = bd, b = useMemo(() => builtOf(bd, a.b), [bd, a.b]), size = make.size(b), room = make.outer ? make.outer(b) : size, parts = make.parts(b, bd.id), ctl = make.controls(b), wear = Object.fromEntries(Object.entries(a.m || {}).map(([k, v]) => [k, material(v)])), [seen, setSeen] = useState(null);
   const [on, setOn] = useState({ human: true, dims: true, things: true, open: false }), api3d = useRef(null), last = useRef(0);
   const d = { url: 'build:' + bd.id, blocks: make.blocks(b), view: make.view(b), parts: make.fixed ? [...parts, ...make.fixed(b)] : parts, w: room[0], h: room[1], d: room[2], it: size, at: make.at && make.at(b), m: wear };
   const put = x => set(ask({ ...a, b: make.code(b), ...x })), dress = (k, id) => { const m = { ...a.m }; if (id) m[k] = id; else delete m[k]; put({ m, o: said(p, a.o, m) }); }, turn = (k, v) => put({ b: make.code(make.change(b, k, v)) });
-  const control = c => (c.t === 'pills' ? <Pills key={c.k} label={c.n[L]} items={c.v.map(([v, n]) => [v, n[L]])} value={b[c.k]} onChange={v => turn(c.k, v)} /> : c.t === 'step' ? <Step key={c.k} label={c.n[L]} value={b[c.k]} range={c.r} onChange={v => turn(c.k, v)} L={L} /> : c.t === 'switch' ? <Switch key={c.k} label={c.n[L]} on={!!b[c.k]} onChange={v => turn(c.k, v ? 1 : 0)} /> : <Size key={c.k} id={'bl-' + c.k} label={c.n[L]} value={b[c.k]} min={c.r[0]} max={c.r[1]} onChange={v => turn(c.k, v)} L={L} />);
+  const door = Object.values(ctl).flat().find(c => c.t === 'switch' && /open|inside/i.test(c.n[0]) && ['see', 'op'].includes(c.k));
+  const control = c => (c.t === 'map' ? <Draw key={c.k} c={c} L={L} onChange={v => turn(c.k, v)} /> : c.t === 'pills' ? <Pills key={c.k} label={c.n[L]} items={c.v.map(([v, n]) => [v, n[L]])} value={b[c.k]} onChange={v => turn(c.k, v)} /> : c.t === 'step' ? <Step key={c.k} label={c.n[L]} value={b[c.k]} range={c.r} onChange={v => turn(c.k, v)} L={L} /> : c.t === 'switch' ? <Switch key={c.k} label={c.n[L]} on={!!b[c.k]} onChange={v => turn(c.k, v ? 1 : 0)} /> : <Size key={c.k} id={'bl-' + c.k} label={c.n[L]} value={b[c.k]} min={c.r[0]} max={c.r[1]} onChange={v => turn(c.k, v)} L={L} />);
   const code = JSON.stringify([bd.id, make.code(b), a.m]), text = askText(a), lines = useMemo(() => [{ ask: JSON.parse(text.slice(4)), key: text }], [text]), known = useBag(lines, 350), local = eachOf(a) * a.q;
   const price = !p.price ? null : local || !shopReady() ? local || null : known === undefined ? undefined : known && !known.open && Number(known.total) > 0 ? Number(known.total) : null; useEffect(() => { if (price) last.current = price; }, [price]);
   const flip = k => setOn(o => ({ ...o, [k]: !o[k] })), label = `${p.n[L]}, ${size.join(' × ')} ${B.cm[L]}`;
@@ -40,7 +41,7 @@ export default function Studio({ p, a, set, L, lang, saved, onSave, onAdd, onUpd
         <div className="bl-tools" role="toolbar" aria-label="3D">
           <button type="button" className="bl-tool" aria-label={B.tOut[L]} title={B.tOut[L]} onClick={() => api3d.current && api3d.current.zoomBy(.85)}><Icon name="minus" size={20} /></button>
           <button type="button" className="bl-tool" aria-label={B.tIn[L]} title={B.tIn[L]} onClick={() => api3d.current && api3d.current.zoomBy(1.18)}><Icon name="plus" size={20} /></button>
-          {tool('dims', 'ruler', B.tDims[L])}{tool('human', 'user', B.tHuman[L])}
+          {door ? <button type="button" className="bl-tool" aria-pressed={!!b[door.k]} aria-label={B.tShut[L]} title={B.tShut[L]} onClick={() => turn(door.k, b[door.k] ? 0 : 1)}><Icon name="door" size={20} /></button> : null}{tool('dims', 'ruler', B.tDims[L])}{tool('human', 'user', B.tHuman[L])}
           <button type="button" className="bl-tool" aria-label={B.tShare[L]} title={B.tShare[L]} onClick={share}><Icon name="share" size={20} /></button>
           <button type="button" className="bl-tool bl-tool--pic" aria-label={B.tPic[L]} title={B.tPic[L]} onClick={picture}><Icon name="download" size={20} /></button>
         </div>
@@ -49,11 +50,12 @@ export default function Studio({ p, a, set, L, lang, saved, onSave, onAdd, onUpd
         <nav className="bl-steps" aria-label={B.step.sum[L]}>{steps.map(([k, n]) => <button key={k} type="button" onClick={() => go(k)}>{n[L]}</button>)}</nav>
         <div className="bl-side__body">
           <h1 className="bl-h3">{p.n[L]}</h1>
+          {kinds}
           <fieldset id="bl-shape"><legend>{K.shape[L]}</legend>{ctl.shape.map(control)}{make.NOTE ? <p className="bl-hint">{make.NOTE[L]}</p> : null}</fieldset>
           <fieldset id="bl-size"><legend>{B.step.size[L]}</legend>{ctl.size.map(control)}</fieldset>
           <fieldset id="bl-colour"><legend>{K.mat[L]}</legend>
             {parts.map(q => { const c = a.m && a.m[q.part], x = c && material(c); return (<div key={q.part} className="bl-f" role="group" aria-label={partName(q.part)[L]}><p className="bl-f__l">{partName(q.part)[L]}<b>{(x ? x.n : K.asPic)[L]}</b></p>
-              <div className="bl-swatches"><Swatch x={{ n: K.asPic, hex: q.hex }} L={L} on={!x} onClick={() => dress(q.part)} />{materialsOf(groupsOf(q.part)).map(f => <Swatch key={f.id} x={f} L={L} on={f.id === c} onClick={() => dress(q.part, f.id)} />)}</div></div>); })}
+              <Choices list={materialsOf(groupsOf(q.part))} value={c} L={L} onPick={id => dress(q.part, id)} base={<Swatch x={{ n: K.asPic, hex: q.hex }} L={L} on={!x} onClick={() => dress(q.part)} />} /></div>); })}
           </fieldset>
           <fieldset id="bl-detail"><legend>{B.step.detail[L]}</legend>
             {ctl.detail.map(control)}

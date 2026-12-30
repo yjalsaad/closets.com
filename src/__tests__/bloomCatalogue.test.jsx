@@ -12,6 +12,7 @@ import { said, standard } from '../bloom/parts';
 import * as bed from '../bloom/build/bed';
 import * as cabinet from '../bloom/build/cabinet';
 import * as chair from '../bloom/build/chair';
+import * as counter from '../bloom/build/counter';
 import * as door from '../bloom/build/door';
 import * as kitchen from '../bloom/build/kitchen';
 import * as seat from '../bloom/build/seat';
@@ -20,7 +21,7 @@ import * as table from '../bloom/build/table';
 import { BUILDS } from '../bloom/build';
 import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
-import { designOf, resolve } from '../bloom/Catalogue';
+import { carry, designOf, resolve } from '../bloom/Catalogue';
 import { INDEXABLE, buildHead } from '../seo/routes';
 
 const AR = /[؀-ۿ]/;
@@ -210,6 +211,30 @@ describe('cabinets, wardrobes, walk-in closets, boxes and racks', () => {
   test('the staff read the whole cabinet', () => { expect(leadText(readBag([askText({ id: 'pantry-cabinets', b: cabinet.START['pantry-cabinets'], q: 1, m: { front: 'navy' } })]))).toMatch(/Width: 120 cm, Height: 230 cm, Depth: 60 cm, Columns: 2, Fronts: Doors, Lower part: Drawers.*Lighting: Yes.*Fronts: Navy/); });
 });
 
+describe('sliding doors, fronts drawn by hand, the boards of YAS Wood', () => {
+  const c = x => cabinet.normal({ kind: 'c', w: 240, h: 220, d: 60, n: 4, up: 'slide', in: 'shelf', ...x }), doors = o => cabinet.blocks(o).filter(b => b.part === 'front' && b.s[1] > 100).map(b => Math.round(b.c[0]));
+  test('as many sliding doors as wanted, never one for each space; the size suggests a number', () => {
+    expect(c({}).ds).toBe(3); expect(c({ w: 120, n: 2 }).ds).toBe(2); expect(cabinet.change(c({}), 'w', 400).ds).toBe(4); [1, 2, 3, 5].forEach(ds => expect([ds, doors(c({ ds, hd: 'cut' })).length]).toEqual([ds, ds])); expect(cabinet.spec(c({ ds: 2 }), 0)).toContainEqual(['Sliding doors', '2']); expect(c({ up: 'door' }).ds).toBe(0);
+    const one = cabinet.blocks(c({ ds: 1 })); expect(one.filter(b => /^i\d/.test(b.part)).length).toBeGreaterThan(5);
+  });
+  test('opened, every door is still there and stands behind another one', () => { [1, 2, 3, 4, 6].forEach(ds => { const a = doors(c({ ds, w: 360, n: 6, hd: 'cut' })), b = doors(c({ ds, w: 360, n: 6, hd: 'cut', see: 1 })); expect(b).toHaveLength(a.length); expect(b).not.toEqual(a); if (ds > 1) expect(new Set(b.map(x => Math.round(x / 12))).size).toBeLessThan(ds); }); const w = cabinet.normal(cabinet.START['sliding-door-wardrobes']), f = o => cabinet.blocks(o).filter(b => ['front', 'mirror'].includes(b.part) && b.s[1] > 100).length; expect(f({ ...w, see: 1 })).toBe(f({ ...w, see: 0 })); });
+  test('each compartment its own front, kept when the size changes, told to the staff', () => {
+    const o = cabinet.change(c({ up: 'door', lo: 'draw' }), 'map', 'dgooowwd'); expect(o.map).toBe('dgooowwd'); expect(cabinet.normal(cabinet.code(o))).toEqual(o); expect(cabinet.spec(o, 0)).toContainEqual(['Upper row, left to right', 'Doors, Glass doors, Open ×2']); expect(cabinet.spec(o, 0)).toContainEqual(['Lower row, left to right', 'Open, Drawers ×2, Doors']); cabinet.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/));
+    const p = cabinet.change(o, 'n', 5); expect(p.map).toBe('dgoooowwdd'); expect(cabinet.change(o, 'up', 'glass').map).toBe(''); expect(cabinet.normal({ ...o, map: 'dxoo' }).map).toBe(''); const s = cabinet.normal(cabinet.START['sliding-door-wardrobes']), t = cabinet.change(s, 'map', 'lab'); expect(t.map).toBe('lab'); expect(cabinet.change(t, 'ds', 2).map).toBe('la');
+    ['s', 'h', 'n'].forEach(k => expect(cabinet.normal({ ...c({ w: 90, n: 3 }), map: `${k}dd` }).map[0]).toMatch(/[dgm]/)); expect(cabinet.blocks(o).every(b => !/null|NaN/.test(JSON.stringify(b)))).toBe(true);
+  });
+  test('kitchen runs are drawn by hand too', () => {
+    const b = kitchen.change(kitchen.normal(kitchen.START['base-cabinets']), 'map', 'sswd'); expect(b).toMatchObject({ map: 'sswd', n: 4 }); expect(b.ds).toBe(2); expect(kitchen.spec(b, 0)).toContainEqual(['Fronts, left to right', 'Sliding doors ×2, Drawers, Doors']); expect(kitchen.change(b, 'n', 3).map).toBe('ssw'); expect(kitchen.change(b, 'fr', 'door').map).toBe(''); expect(kitchen.normal(kitchen.code(b))).toEqual(b);
+    const w = kitchen.change(kitchen.normal(kitchen.START['wall-cabinets']), 'map', 'gohd'); expect(w.map).toBe('gohd'); expect(kitchen.blocks(w).some(x => x.part === 'glass')).toBe(true); [b, w].forEach(o => { expect(JSON.stringify(kitchen.blocks(o))).not.toMatch(/null|NaN/); kitchen.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); });
+  });
+  test('36 real boards with a photo, a code and both languages', () => { const y = FINISHES.filter(f => /^yas/.test(f.id)); expect(y).toHaveLength(36); expect(new Set(y.map(f => f.id)).size).toBe(36); expect(new Set(y.map(f => f.n[0])).size).toBe(36); y.forEach(f => { expect(f.n[1]).toMatch(AR); expect(f.img).toMatch(/^https:.*\.jpg$/); expect(f.id).toMatch(/^[a-z0-9]+$/); expect(['wood', 'board']).toContain(f.group); }); });
+  test('another shape of the same room keeps the size and the materials that fit', () => {
+    const o = cabinet.change(cabinet.normal(cabinet.START['bedroom-cabinets']), 'w', 200), a = readLine(askText({ id: 'bedroom-cabinets', b: cabinet.code(o), q: 1, m: { front: 'navy' } })).ask, k = carry(a, product('linen-cabinets')); expect(cabinet.normal(k.b).w).toBe(200); expect(k.m).toEqual({ front: 'navy' }); expect(carry(a, product('beds')).m).toBeUndefined();
+  });
+  test('the shapes of a room stand first in the designer; a tap changes the shape', async () => {
+    render(<MemoryRouter initialEntries={['/bloom-eshop/design?p=bedroom-cabinets']}><BloomPage designer /></MemoryRouter>); await settle(50); const kinds = screen.getByRole('group', { name: 'Choose the shape first' }); expect(within(kinds).getAllByRole('button').length).toBeGreaterThan(5); fireEvent.click(within(kinds).getByRole('button', { name: /^Beds$/ })); await settle(50); expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Beds');
+  });
+});
 describe('kitchens, islands, pantries and worktops', () => {
   const ids = Object.keys(kitchen.START), ups = ['door', 'slide', 'glass', 'gslide', 'open', 'shelf', 'none'], all = [...ids.map(id => kitchen.normal(kitchen.START[id])), ...['k', 'b', 'w', 't', 'i', 'c'].flatMap(kind => ['door', 'draw', 'mix', 'slide', 'open'].flatMap((fr, i) => ups.map((up, j) => kitchen.normal({ kind, fr, up, lay: ['i', 'l', 'u'][(i + j) % 3], w: [90, 200, 380, 520, 700][(i * 2 + j) % 5], d: [62, 200, 300, 420, 600][(i + j) % 5], uh: [40, 75, 110][j % 3], ch: 90, tt: 4, tall: j % 4, tu: ['pantry', 'oven', 'fridge', 'both'][i % 4], fc: ['flat', 'frame', 'flute', 'slat'][j % 4], hd: ['bar', 'knob', 'edge', 'cut'][(i + j) % 4], hood: ['built', 'chim', 'none'][j % 3], sp: ['none', 'low', 'full'][i % 3], st: 3, sink: 1, hob: i % 4 ? 1 : 0, oven: j % 2, dw: 1, wf: i % 2, isl: (i + j) % 2, lit: 1, see: j % 2, fill: 1, sc: 1, bin: 1, cut: 1, crn: 1 }))))];
   test('all seven products have it, each with its own start', () => { expect(ids).toHaveLength(7); ids.forEach(id => { expect(BUILDS[id]).toBe(kitchen); expect(product(id)).toBeTruthy(); expect(kitchen.code(kitchen.normal(kitchen.START[id]))).toBe(kitchen.START[id]); }); });
@@ -311,6 +336,20 @@ describe('chairs, benches, stools and outdoor seats', () => {
     all.forEach(o => { chair.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); chair.spec(o, 0).forEach(([n, v]) => expect(n + v).not.toMatch(/undefined|[\u0600-\u06ff]/)); const at = chair.code(o); Object.values(chair.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([v, n]) => { expect(n[1]).toMatch(AR); expect([at, x.k, v, chair.change(o, x.k, v)[x.k]]).toEqual([at, x.k, v, v]); }); if (x.t === 'pills') expect([at, x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([at, x.k, true]); if (x.t === 'switch') expect([at, x.k, chair.change(o, x.k, o[x.k] ? 0 : 1)[x.k]]).toEqual([at, x.k, o[x.k] ? 0 : 1]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = chair.parts(o, 'dining-chairs').map(p => p.part), extra = chair.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); chair.blocks(o).forEach(b => expect([at, b.part, [...given, ...extra].includes(b.part)]).toEqual([at, b.part, true])); });
   });
   test('the staff read the whole set', () => { expect(leadText(readBag([askText({ id: 'patio-furniture', b: chair.START['patio-furniture'], q: 1, m: {} })]))).toMatch(/Seat: Upholstered, Table shape: Round, Chairs: 4, Across: 100 cm, Table height: 74 cm, Parasol width: 270 cm, Shade: Yes, Water-resistant fabric: Yes/); });
+});
+describe('counters, stands, kiosks and booths', () => {
+  const ids = Object.keys(counter.START), sw = 'lo rs ca gl fo si sg li lk cb fl rf ct tv pc tb wl pw'.split(' ');
+  const all = [...ids.map(id => counter.normal(counter.START[id])), ...[...'rbstekm'].flatMap(kind => Array.from({ length: 16 }, (_, i) => counter.normal({ kind, w: [90, 180, 260, 420, 700][i % 5], d: [40, 70, 160, 300][i % 4], h: [80, 100, 140, 220, 300][(i * 2) % 5], lay: (kind === 'e' ? ['o', 'i', 'l', 'u'] : ['i', 'l', 'j', 'u'])[(i >> 1) % 4], l: 200 + i * 9, sh: i % 2 ? 'rd' : 'sq', fr: ['ribs', 'flat', 'panels', 'lines'][i % 4], bk: ['shelf', 'doors', 'drawers', 'open'][(i >> 2) % 4], n: [2, 4, 6][i % 3], st: i % 5, ...Object.fromEntries(sw.map((q, k) => [q, (k + i + (i >> 2)) % 2])) })))];
+  test('all nine products have it, each with its own start', () => { expect(ids).toHaveLength(9); ids.forEach(id => { expect(BUILDS[id]).toBe(counter); expect(product(id)).toBeTruthy(); expect(counter.code(counter.normal(counter.START[id]))).toBe(counter.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => { ['', 'z.9', 'r.9999.999.999.u.9999.a.b.c.9.9.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1', 'm.1.1.1.x.0.0.0.0.9', 'constructor', ...all].forEach(x => { const o = counter.normal(x), r = counter.range(o); expect(counter.normal(counter.code(o))).toEqual(o); Object.keys(r).forEach(k => expect([counter.code(o), k, r[k][0] <= r[k][1], o[k] >= r[k][0], o[k] <= r[k][1]]).toEqual([counter.code(o), k, true, true, true])); expect(counter.code(o).length).toBeLessThan(120); }); });
+  test('what is drawn stands on the floor and is as large as it says', () => {
+    const out = []; all.forEach(o => { const B = counter.blocks(o), [W, , D] = counter.size(o), at = counter.code(o), P = B.flatMap(b => (b.t === 'turn' ? b.p.flatMap(([r, y]) => [[b.c[0] - r, b.c[1] + y, b.c[2]], [b.c[0] + r, b.c[1] + y, b.c[2]]]) : points(b))), lo = i => Math.min(...P.map(p => p[i])), hi = i => Math.max(...P.map(p => p[i])); if (/null|NaN/.test(JSON.stringify(B))) out.push(`${at} broken`); if (lo(1) < -.5 || lo(1) > .5) out.push(`${at} floor ${lo(1)}`); const e = o.kind === 'e', off = (x, y, n) => (e ? x - y > n : Math.abs(x - y) > n); if (off(hi(0) - lo(0), W, 9)) out.push(`${at} wide ${hi(0) - lo(0)} ${W}`); if (off(hi(2) - lo(2), D, 13)) out.push(`${at} deep ${hi(2) - lo(2)} ${D}`); if (!'rbst'.includes(o.kind) && o.h > 100 && Math.abs(hi(1) - o.h) > 4) out.push(`${at} high ${hi(1)} ${o.h}`); }); expect(out).toEqual([]);
+  });
+  test('a choice brings what it needs with it', () => { const r = counter.normal(counter.START['reception-desks']); expect(counter.change(r, 'rs', 1)).toMatchObject({ rs: 1, sh: 'sq' }); expect(counter.change(r, 'lk', 1).bk).toBe('drawers'); expect(counter.change(r, 'lay', 'l').l).toBeGreaterThan(r.d + 59); const m = counter.normal(counter.START['meeting-booths']); expect(counter.change(m, 'rf', 1).h).toBeGreaterThan(190); expect(counter.change(m, 'n', 6).d).toBeGreaterThan(m.d); expect(counter.change(m, 'tv', 1).wl).toBe(1); });
+  test('Arabic has no English in it, every choice shown can be made, and what only stands on it is never offered', () => {
+    all.forEach(o => { counter.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); counter.spec(o, 0).forEach(([n, v]) => expect(n + v).not.toMatch(/undefined|[\u0600-\u06ff]/)); const at = counter.code(o); Object.values(counter.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([v]) => expect([at, x.k, v, counter.change(o, x.k, v)[x.k]]).toEqual([at, x.k, v, v])); if (x.t === 'pills') expect([at, x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([at, x.k, true]); if (x.t === 'switch') expect([at, x.k, counter.change(o, x.k, o[x.k] ? 0 : 1)[x.k]]).toEqual([at, x.k, o[x.k] ? 0 : 1]); if (x.r) expect([at, x.k, x.r[1] >= x.r[0]]).toEqual([at, x.k, true]); }); const given = counter.parts(o, 'reception-desks').map(p => p.part), extra = counter.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); counter.blocks(o).forEach(b => expect([at, b.part, [...given, ...extra].includes(b.part)]).toEqual([at, b.part, true])); });
+  });
+  test('the staff read the whole counter', () => { expect(leadText(readBag([askText({ id: 'bar-counters', b: counter.START['bar-counters'], q: 1, m: {} })]))).toMatch(/Layout: Straight, Shape: Square corners, Front: Framed, Width: 240 cm, Depth: 65 cm, Height: 108 cm, Staff side: Open shelves, Foot rail: Yes, Sink: Yes/); });
 });
 test('pictures: says which products still wait for theirs, never fails for it', () => {
   const fs = require('fs'), no = products.map(p => p.id).filter(id => !fs.existsSync(`public/bloom/p/${id}.webp`));

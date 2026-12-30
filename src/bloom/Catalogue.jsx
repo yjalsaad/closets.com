@@ -11,7 +11,7 @@ import { OPTIONS, categories, category, product, search } from './catalogue';
 import { MAX_NOTE, addLine, ask, askText, eachOf, fits, readLine } from './lines';
 import { decode, encode, preset, sizeText } from './model';
 import { buildOf, builtOf } from './build';
-import { designed } from './parts';
+import { choose, designed } from './parts';
 import { usePrice } from './store';
 import { Stock, stockOf } from './Stock';
 import { B, K } from './text';
@@ -49,6 +49,18 @@ export function ProductCard({ p, ctx, level: H = 'h2' }) {
     {d || three ? <button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${p.n[L]}`} onClick={() => (d ? go.design(d) : go.studio({ id: p.id }))}>{K.start[L]}</button> : <Link className="bl-btn bl-btn--card" tabIndex={-1} aria-hidden="true" to={hrefOf(p.path, L)}>{K.see[L]}</Link>}{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);
 }
 
+/** the shapes of a room side by side: choose one, keep the size and the materials that fit it */
+export function Kinds({ p, a, ctx }) {
+  const { L, keys, go } = ctx, c = p && category(p.category), ref = useRef(null), list = c ? sides(c.items, keys)[1] : [], id = p ? p.id : '';
+  useEffect(() => { const e = ref.current && ref.current.querySelector('[aria-pressed="true"]'); if (e && ref.current.scrollTo) { const box = ref.current.getBoundingClientRect(), r = e.getBoundingClientRect(); ref.current.scrollBy({ left: r.left + r.width / 2 - box.left - box.width / 2 }); } }, [id]);
+  if (list.length < 2) return null; const pick = x => { if (x.id === id) return; const d = canDesign(x, keys) ? designOf(x) : null; if (d) { go.design(d, undefined, true); return; } go.studio({ id: x.id, ...(a ? carry(a, x) : {}) }, undefined, true); };
+  return (<fieldset className="bl-kinds"><legend>{B.kinds[L]}</legend><div ref={ref}>{list.map(x => <button key={x.id} type="button" aria-pressed={x.id === id} onClick={() => pick(x)}><Pic p={x} /><span>{x.n[L]}</span></button>)}</div></fieldset>);
+}
+/** what stays when the shape changes: the measures and the materials that the new one also has */
+export function carry(a, to) {
+  const from = buildOf(product(a.id)), bd = buildOf(to); if (!from || !bd) return {}; const o = builtOf(from, a.b), same = from.make === bd.make; let b = builtOf(bd); if (same && o.kind === b.kind) ['w', 'd', 'h'].forEach(k => { const r = bd.make.range(b)[k]; if (r && Number.isFinite(o[k]) && o[k] >= r[0] && o[k] <= r[1]) b = bd.make.change(b, k, o[k]); });
+  const m = choose(to, a.m, bd.make.code(b)); return { b: bd.make.code(b), ...(Object.keys(m).length ? { m } : {}) };
+}
 /** the row above every category: search, the filters it needs, order */
 export const Shelf = ({ L, q, onQ, sort, onSort, ways, children }) => (<div className="bl-tools2"><label className="bl-search"><Icon name="search" size={18} /><input type="search" value={q} placeholder={B.search[L]} aria-label={B.search[L]} onChange={e => onQ(e.target.value)} /></label>{children}
   <select aria-label={B.sort[L]} value={sort} onChange={e => onSort(e.target.value)}><option value="">{B.sF[L]}</option>{ways.map(([k, n]) => <option key={k} value={k}>{n[L]}</option>)}</select></div>);
@@ -91,6 +103,7 @@ export function CategoryPage({ c, ctx }) {
   const [ready, yours] = sides(list, ctx.keys), stock = stockOf(ctx.products, c.id, q);
   return (<div className="bl-wrap bl-col"><Trail L={L} up={[[K.all[L], '/bloom-eshop/all']]} /><header className="bl-room"><div><h1 className="bl-h1">{c.n[L]}</h1><p className="bl-lede">{c.line[L]}</p></div>{c.items[0] ? <Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager /> : null}</header>
     <Shelf L={L} q={q} onQ={v => put('q', v)} sort={sort} onSort={v => put('sort', v)} ways={[['name', K.az], ...(c.items.some(p => p.price) ? [['low', K.cheap]] : [])]} />
+    {yours.length > 1 && !q.trim() ? <section className="bl-free"><div><h2 className="bl-h3">{B.free[L]}</h2><p className="bl-lede">{B.freeP[L]}</p></div><button type="button" className="bl-btn bl-btn--main" onClick={() => { const p = yours[0]; if (canDesign(p, ctx.keys)) ctx.go.design(designOf(p)); else ctx.go.studio({ id: p.id }); }}><Icon name="ruler" size={18} />{B.free[L]}</button></section> : null}
     {stock.length ? <><Stock ctx={ctx} id={c.id} q={q} />{ready.length ? <div className="bl-stock"><h2 className="bl-h2">{K.order[L]}</h2><p className="bl-lede">{K.orderP[L]}</p></div> : null}</> : null}
     {ready.length ? <div className="bl-items">{ready.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}<Yours list={yours} ctx={ctx} />{list.length || stock.length ? null : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
 }

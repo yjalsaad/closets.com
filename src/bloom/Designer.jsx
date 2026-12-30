@@ -36,9 +36,23 @@ export function Step({ label, value, range, onChange, L }) {
     <button type="button" aria-label={`${B.less[L]}: ${label}`} disabled={value <= range[0]} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} /></button><output>{value}</output>
     <button type="button" aria-label={`${B.more[L]}: ${label}`} disabled={value >= range[1]} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} /></button></div></div>);
 }
+/** a front drawn by hand: choose what to draw, then tap the compartments. `at` has one letter for each, the upper row first */
+export function Draw({ c, L, onChange }) {
+  const [pen, setPen] = useState(''), names = Object.fromEntries(c.v), list = [...c.at], put = i => { const k = c.v.map(x => x[0]), next = pen || k[(k.indexOf(list[i]) + 1) % k.length]; onChange(list.map((x, j) => (j === i ? next : x)).join('')); };
+  return (<div className="bl-f" role="group" aria-label={c.n[L]}><p className="bl-f__l">{c.n[L]}</p><p className="bl-hint">{B.drawP[L]}</p>
+    <div className="bl-pills bl-pens">{c.v.map(([v, n]) => <button key={v} type="button" className="bl-pill" aria-pressed={pen === v} onClick={() => setPen(pen === v ? '' : v)}>{n[L]}</button>)}</div>
+    <div className="bl-map bl-map--draw" dir="ltr" style={{ aspectRatio: `${c.wide} / ${c.high}`, gridTemplateColumns: `repeat(${c.cols}, 1fr)` }}>{list.map((v, i) => <button key={i} type="button" data-t={v} aria-label={`${i + 1}: ${names[v][L]}`} onClick={() => put(i)}><span>{names[v][L]}</span></button>)}</div>
+    <div className="bl-pills bl-pills--all"><button type="button" className="bl-pill" disabled={!pen} onClick={() => onChange(pen.repeat(list.length))}>{B.drawAll[L]}</button></div></div>);
+}
+/** the materials of one part. A long list is sorted by kind: one kind at a time */
+export function Choices({ list, value, base, L, onPick }) {
+  const gs = Object.keys(GROUPS).filter(g => list.some(x => x.group === g)), mine = list.find(x => x.id === value), [g, setG] = useState(mine ? mine.group : gs[0]), many = list.length > 14 && gs.length > 1, now = gs.includes(g) ? g : gs[0];
+  return (<>{many ? <div className="bl-pills bl-kindof">{gs.map(x => <button key={x} type="button" className="bl-pill" aria-pressed={x === now} onClick={() => setG(x)}>{GROUPS[x][L]}</button>)}</div> : null}
+    <div className="bl-swatches">{base}{list.filter(x => !many || x.group === now).map(x => <Swatch key={x.id} x={x} L={L} on={x.id === value} onClick={() => onPick(x.id)} />)}</div></>);
+}
 export const Switch = ({ label, on, onChange }) => <div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><button type="button" role="switch" aria-checked={on} aria-label={label} className="bl-switch" onClick={() => onChange(!on)}><i /></button></div>;
 
-export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpdate, onBack }) {
+export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpdate, onBack, kinds }) {
   const [on, setOn] = useState({ human: true, dims: true, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe';
   const { price, last } = usePrice(d, 350), patch = p => set(change(d, p)), f = finish(d.q), names = wardrobe ? INSIDES : CELLS, cs = useMemo(() => cells(d), [d]);
   const flip = k => setOn(o => ({ ...o, [k]: !o[k] }));
@@ -64,6 +78,7 @@ export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpda
         <nav className="bl-steps" aria-label={B.step.sum[L]}>{['size', 'layout', 'colour', 'detail', 'sum'].map(k => <button key={k} type="button" onClick={() => go(k)}>{B.step[k][L]}</button>)}</nav>
         <div className="bl-side__body" ref={panel}>
           <h1 className="bl-h3">{P.n[L]}</h1>
+          {kinds}
           <fieldset id="bl-size"><legend>{B.step.size[L]}</legend>
             <Size id="bl-w" label={B.w[L]} value={d.w} min={P.w[0]} max={P.w[1]} onChange={w => patch({ w })} L={L} />
             <Size id="bl-h" label={B.h[L]} value={d.h} min={P.h[0]} max={P.h[1]} onChange={h => patch({ h })} L={L} />

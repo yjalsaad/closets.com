@@ -21,6 +21,46 @@ export const FINISHES = [
   paint('sand', ['Sand', 'رملي'], '#dcc7a4'), paint('apricot', ['Apricot', 'مشمشي'], '#e0ab72'), paint('rose', ['Rose', 'وردي'], '#c98f86'), paint('sage', ['Sage', 'مريمية'], '#9caa94'),
   paint('mist', ['Mist', 'ضبابي'], '#93a8b4'), paint('navy', ['Navy', 'كحلي'], '#33465c'), paint('forest', ['Forest', 'أخضر داكن'], '#3c4b41'), paint('graphite', ['Graphite', 'جرافيت'], '#3b3a3b'),
 ];
+/** [BLOOM-YAS 2026-12-31] the real boards of YAS Wood, with their photo and code; the same rows are in Bonsai (bloom_shop, kind finish) and are changed there */
+const YAS = 'https://api-new.the-closets.com/storage/v1/object/public/public-assets/finishes/yas-', yas = (f, en, ar, hex, w, no) => ({ id: 'yas' + f.replace(/-/g, ''), n: [en, ar].map(t => (no ? `${t} ${no}` : t)), hex, wood: w === 'w', group: w === 'w' ? 'wood' : 'board', body: w === 'w' ? 'mat-mel-oak-18' : 'mat-mel-wht-18', front: 'mat-door-mel-18', img: `${YAS}${f}.jpg`, cm: 45 });
+[
+  ['30181-tx04', 'Abisko Ash', 'دردار أبيسكو', '#a4846e', 'w', '30181'],
+  ['13833-tx04', 'Agostino Oak', 'بلوط أغوستينو', '#382923', 'w', '13833'],
+  ['109037-tx04', 'Callahan', 'كالاهان', '#d4c3b8', 'w', '109037'],
+  ['109039-tx04', 'Callahan', 'كالاهان', '#cab4a7', 'w', '109039'],
+  ['32374-tx04', 'Celestine Oak', 'بلوط سيليستين', '#c9af8f', 'w', '32374'],
+  ['13840-tx04', 'Fribourg Oak', 'بلوط فريبورغ', '#9e876c', 'w', '13840'],
+  ['eu07b1-007-tx05', 'Brera', 'بريرا', '#7e583c', 'w', 'EU07B1'],
+  ['ss1502', 'Eskimo', 'إسكيمو', '#bbb1a7', 'w', 'SS1502'],
+  ['12146-tx04', 'Graphite Grey wood', 'رمادي جرافيت خشبي', '#464445', 'w', '12146'],
+  ['102019-tx04', 'Kaiser Walnut', 'جوز كايزر', '#684536', 'w', '102019'],
+  ['04927-002-tx05', 'Linia RO', 'لينيا', '#71452a', 'w', '04927'],
+  ['140005-tx04', 'Salt Oak', 'بلوط سولت', '#8d6f63', 'w', '140005'],
+  ['298016-tx04', 'Shelter Oak', 'بلوط شيلتر', '#946e51', 'w', '298016'],
+  ['298017-tx04', 'Shelter Oak', 'بلوط شيلتر', '#bf7d52', 'w', '298017'],
+  ['156007-tx04', 'Xaloc', 'زالوك', '#a77963', 'w', '156007'],
+  ['ss5520', 'White', 'أبيض', '#fcfcfc', 'b', 'SS5520'],
+  ['ss6017-tx01', 'Cream', 'كريمي', '#dfd6cf', 'b', 'SS6017'],
+  ['ss6519-tx01', 'Cirrus', 'سيروس', '#dbc8b7', 'b', 'SS6519'],
+  ['ss6552-tx01', 'Beige', 'بيج', '#dbbda5', 'b', 'SS6552'],
+  ['ss6027-tx01', 'Shroom', 'شروم', '#c0aa95', 'b', 'SS6027'],
+  ['ss6033', 'Granola', 'جرانولا', '#b1a398', 'b', 'SS6033'],
+  ['13600', 'Clay Grey', 'رمادي طيني', '#9f9186', 'b', '13600'],
+  ['ss6007-tx01', 'Tobacco', 'تبغي', '#987a62', 'b', 'SS6007'],
+  ['ss6577-tx01', 'Dark Grey', 'رمادي داكن', '#70635a', 'b', 'SS6577'],
+  ['charcoal', 'Charcoal', 'فحمي', '#3d3630', 'b', ''],
+  ['ss6565', 'Black', 'أسود', '#0d0d0d', 'b', 'SS6565'],
+  ['12147-tx03', 'Light Grey', 'رمادي فاتح', '#a9a09d', 'b', '12147 TX03'],
+  ['12147-tx04', 'Light Grey', 'رمادي فاتح', '#a69d9a', 'b', '12147 TX04'],
+  ['12146-tx03', 'Graphite Grey', 'رمادي جرافيت', '#333333', 'b', '12146'],
+  ['71184-tx02', 'Lino', 'لينو', '#b89e8e', 'b', '71184'],
+  ['13455-tx02', 'Lucenta', 'لوسنتا', '#b8b6b7', 'b', '13455'],
+  ['841268', 'Ordino', 'أوردينو', '#b2b1ae', 'b', '841268'],
+  ['99063-tx03', 'Cemento Serra', 'إسمنت سيرا', '#a2a8a8', 'b', '99063'],
+  ['13453-tx03', 'Pietra Grey', 'حجر بيترا رمادي', '#545354', 'b', '13453'],
+  ['18100-tx03', 'History Parlor', 'هيستوري بارلور', '#424142', 'b', '18100'],
+  ['44201-tx03', 'Volukus Marble', 'رخام فولوكوس', '#c5c3c2', 'b', '44201'],
+].forEach(r => FINISHES.push(yas(...r)));
 export const GROUPS = { board: ['Board', 'ألواح'], wood: ['Wood look', 'مظهر الخشب'], paint: ['Painted', 'مدهون'], fabric: ['Fabric', 'قماش'], leather: ['Leather', 'جلد'], stone: ['Stone', 'حجر'], metal: ['Metal', 'معدن'] };
 /** what a sofa, a table top or a leg can be made of; boards, woods and paints are the FINISHES above. `tex` is how it is drawn, `img` a photo of the real material (`cm` wide) uploaded in Bonsai */
 export const MATERIALS = [

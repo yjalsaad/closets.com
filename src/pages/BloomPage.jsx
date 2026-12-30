@@ -15,8 +15,8 @@ import Designer from '../bloom/Designer';
 import Studio, { studioCode, studioRead } from '../bloom/Studio';
 import { builtSpec, designed, partSpec } from '../bloom/parts';
 import Elevation from '../bloom/Elevation';
-import { AllPage, CategoryPage, Find, Fit, Pic, fitsIn, srcOf, Price, ProductCard, ProductPage, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
-import { categories, pages, product, products } from '../bloom/catalogue';
+import { AllPage, CategoryPage, Find, Fit, Kinds, Pic, canDesign, designOf, fitsIn, srcOf, Price, ProductCard, ProductPage, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
+import { categories, pages, product, products, products as catalogue } from '../bloom/catalogue';
 import { shop, shopReady, useShop } from '../bloom/live';
 import { addLine, askText, choicesOf, fits, designsOf, asksOf, eachOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
 import { hydration } from '../hydration';
@@ -33,7 +33,7 @@ import '../design/bloom.css';
 
 registerPages(pages);   // titles, descriptions and breadcrumbs of the catalogue travel with this chunk
 const pic = id => `/bloom/${id}.webp?v=2`;   // raise v when the pictures are made again: browsers keep the old ones
-const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), ask: (p, n) => nav(`${L ? '/ar' : ''}${p.path}${n === undefined ? '' : `?line=${n}`}`), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), studio: (a, n) => nav(`${base}/design?p=${a.id}${a.o || a.s || a.m || a.b ? '&c=' + encodeURIComponent(studioCode({ o: {}, s: {}, ...a })) : ''}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base, L]); };
+const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), ask: (p, n) => nav(`${L ? '/ar' : ''}${p.path}${n === undefined ? '' : `?line=${n}`}`), piece: k => nav(`${base}?piece=${k}`), design: (d, n, swap) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`, { replace: !!swap }), studio: (a, n, swap) => nav(`${base}/design?p=${a.id}${a.o || a.s || a.m || a.b ? '&c=' + encodeURIComponent(studioCode({ o: {}, s: {}, ...a })) : ''}${n === undefined ? '' : '&bag=' + n}`, { replace: !!swap }), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base, L]); };
 
 /** the picture of a starting point; its own drawing when the photo is missing or the finish differs */
 const some = ids => ids.map(preset).filter(Boolean);
@@ -111,7 +111,7 @@ function Colours({ ctx }) {
   return (<section className="bl-sec bl-wrap"><p className="bl-eye">{B.colE[L]}</p><h2 className="bl-h2">{B.colH[L]}</h2><div className="bl-two">{some(shop.tones).filter(p => ctx.keys.includes(p.design.k)).map((p, i) => <Tone key={p.id} p={p} q0={['sage', 'mist'][i]} L={L} go={go} />)}</div></section>);
 }
 function Tone({ p, q0, L, go }) {
-  const list = shown(), [q1, setQ] = useState(q0), q = list.some(x => x.id === q1) ? q1 : p.design.q, d = useMemo(() => change(p.design, { q }), [p, q]);
+  const list = shown().filter(f => !f.img), [q1, setQ] = useState(q0), q = list.some(x => x.id === q1) ? q1 : p.design.q, d = useMemo(() => change(p.design, { q }), [p, q]);
   return (<div className="bl-tone"><Shot key={q} id={photoOf(p, q)} d={d} alt={titleOf(d, L)} sizes="(max-width: 760px) 100vw, 640px" /><p className="bl-tone__n">{PIECES[d.k].n[L]}, <b>{finish(q).n[L]}</b></p>
     <div className="bl-swatches" role="group" aria-label={B.colE[L]}>{list.map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => setQ(x.id)} />)}</div><button type="button" className="bl-btn bl-btn--line" onClick={() => go.design(d)}>{B.explore[L]}</button></div>);
 }
@@ -172,7 +172,7 @@ function StudioRoom({ ctx, known }) {
   const set = x => { setA(x); const n = new URLSearchParams(sp); n.set('c', studioCode(x)); setSp(n, { replace: true }); }, text = askText(now), heart = askText({ ...now, q: 1, n: '' });
   const add = () => { const next = addLine(bag, text); if (!next) { toast(K.full[L], 'error'); open('bag'); return; } setBag(() => next); toast(B.added[L], 'success'); open('bag'); };
   const update = () => { const next = bag.map((x, i) => (i === at ? text : x)); if (!fits(next)) { toast(K.full[L], 'error'); return; } setBag(() => next); open('bag'); };
-  return <Studio p={p} a={now} set={set} L={L} lang={lang} saved={saved.includes(heart)} onSave={() => toggle(heart)} onAdd={add} onUpdate={mine ? update : null} onBack={go.back} />;
+  return <Studio p={p} a={now} set={set} L={L} lang={lang} saved={saved.includes(heart)} onSave={() => toggle(heart)} onAdd={add} onUpdate={mine ? update : null} onBack={go.back} kinds={mine ? null : <Kinds p={p} a={now} ctx={ctx} />} />;
 }
 
 const NONE = new URLSearchParams();
@@ -195,7 +195,7 @@ export function BloomPage({ products = [], addToCart, setPage, designer }) {
   if (view && view.move && !known) return <div className="bl"><div className="bl-wrap bl-col" role="status"><span className="bl-wait" aria-label={L ? 'جارٍ التحميل' : 'Loading'} /></div></div>;   // perhaps a product that was added in Bonsai today
   if (view && view.move) return <Navigate to={(L ? '/ar' : '') + view.move} replace />;
   return (<div className={'bl' + (designer ? ' bl--designer' : '')} data-tone={toneOf(view && (view.c ? view.c.id : view.p ? view.p.category : ''))}>
-    {designer && sp.get('p') ? <StudioRoom key={sp.get('p') + (sp.get('bag') || '')} ctx={ctx} known={known} /> : designer ? <Designer d={d} set={set} L={L} lang={lang} saved={saved.includes(encode(d))} onSave={() => toggle(encode(d))} onAdd={add} onUpdate={line >= 0 ? update : null} onBack={go.back} />
+    {designer && sp.get('p') ? <StudioRoom key={sp.get('p') + (sp.get('bag') || '')} ctx={ctx} known={known} /> : designer ? <Designer d={d} set={set} L={L} lang={lang} saved={saved.includes(encode(d))} onSave={() => toggle(encode(d))} onAdd={add} onUpdate={line >= 0 ? update : null} onBack={go.back} kinds={line >= 0 ? null : <Kinds p={catalogue.find(p => canDesign(p, keys) && designOf(p).k === d.k)} ctx={ctx} />} />
       : <><Bar ctx={ctx} piece={piece} />{shop.notice ? <p className="bl-notice" role="note">{shop.notice[L] || shop.notice[0]}</p> : null}{view ? (view.all ? <AllPage ctx={ctx} /> : view.c ? <CategoryPage key={view.c.id} c={view.c} ctx={ctx} /> : <ProductPage key={path + (sp.get('line') || '')} p={view.p} ctx={ctx} />) : piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} />}</>}
     <Panel id="bl-bag-t" title={`${B.bag[L]}${bag.length ? ` (${bag.length})` : ''}`} open={panel === 'bag'} onClose={() => open('')} L={L}><Bag bag={bag} setBag={setBag} ctx={ctx} onClose={() => open('')} /></Panel>
     <Panel id="bl-saved-t" title={B.saved[L]} open={panel === 'saved'} onClose={() => open('')} L={L}>{saved.length ? <ul className="bl-lines">{saved.map(c => { const one = readLine(c), a = one && one.ask; if (!one) return null; if (a) return <AskLine key={c} a={a} L={L} plain><button type="button" onClick={() => { open(''); setTimeout(() => (designed(product(a.id)) ? go.studio(a) : go.ask(product(a.id))), 0); }}>{B.edit[L]}</button><button type="button" onClick={() => toggle(c)}>{B.remove[L]}</button></AskLine>; const x = one.design; return <Line key={c} d={x} L={L} lang={lang}><button type="button" onClick={() => { open(''); setTimeout(() => go.design(x), 0); }}>{B.edit[L]}</button><button type="button" onClick={() => toggle(c)}>{B.remove[L]}</button></Line>; })}</ul> : <p className="bl-panel__empty">{B.savedNo[L]}</p>}</Panel>
