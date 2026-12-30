@@ -67,7 +67,7 @@ export function createScene(host, { onCell, onModel } = {}) {
     const side = st.human ? 104 : 0, sm = d.url ? Math.max(.12, Math.min(1, Math.max(d.w, d.h, d.d) / 90)) : 1, right = Math.max(st.things && !st.low && !d.url ? 58 : 0, st.dims ? 34 * sm : 0), top = Math.max(st.things && st.low && !d.url ? 40 : 0, st.dims ? 20 * sm : 0), W = d.w + side + right, H = Math.max(d.h + top, st.human ? 194 : 0), fov = Math.tan((cam.fov * Math.PI) / 360);
     const tiny = d.url && !st.human && Math.max(d.w, d.h, d.d) < 70, near = tiny ? 1 : 10; if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
     const dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), tiny ? 20 : 170) * bar / st.zoom + d.d + Math.sin(st.yaw) ** 2 * (d.w / 2 + (st.yaw < 0 ? side : right));
-    const tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(tiny ? 2 : 8, ty + Math.sin(st.pitch) * dist);
+    scene.fog.near = Math.max(900, dist * 1.35); scene.fog.far = scene.fog.near + 1700; const tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(tiny ? 2 : 8, ty + Math.sin(st.pitch) * dist);
     cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, 0); turnMan();
     const px = (2 * fov * dist) / (host.clientHeight || 600), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
     const back = -d.d / 2; floor.position.set(0, 0, back + 750); wall.position.z = back - 1.8; skirt.position.z = back - 1.1; patch.position.set(d.w * .16, Math.min(150, d.h * .72) + 30, back - 1.5); patch.scale.set(330, 270, 1); wall.visible = skirt.visible = patch.visible = cam.position.z > back + 10;
@@ -86,7 +86,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   const bar = (b, mat, shift = 0) => { const g = new THREE.Group(), up = b.h > b.w, l = up ? b.h : b.w, c = new THREE.Mesh(new THREE.CapsuleGeometry(.55, l - 1.1, 4, 14), mat); if (!up) c.rotation.z = Math.PI / 2; c.position.z = .7; g.add(c); [-.38, .38].forEach(k => { const q = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, 2, 12), mat); q.rotation.x = Math.PI / 2; q.position.set(up ? 0 : l * k, up ? l * k : 0, -.3); g.add(q); }); g.children.forEach(x => { x.castShadow = true; }); g.position.set(b.x + b.w / 2 - shift, b.y + b.h / 2, b.z + b.d / 2); return g; };
 
   function build() {
-    const d = st.design; if (!d) return; piece.g.visible = !!d.url; if (d.url) { buildPiece(d); return; } wipe(); st.hinges = []; st.slides = []; st.pick = []; cut = d.k.length; st.low = d.h < 135;
+    const d = st.design; if (!d) return; piece.g.visible = !!d.url; look.near(d.url ? Math.max(.03, Math.min(1, (Math.max(d.w, d.h, d.d) / 200) ** 1.6)) : 1); if (d.url) { buildPiece(d); return; } wipe(); st.hinges = []; st.slides = []; st.pick = []; cut = d.k.length; st.low = d.h < 135;
     const f = finish(d.q), body = once('f' + f.id + (f.img || f.hex), () => { if (f.img) { const t = new THREE.TextureLoader().setCrossOrigin('anonymous').load(f.img, () => { st.dirty = true; }); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(60 / f.cm, 240 / f.cm); t.anisotropy = 8; return std({ map: t, roughness: .6 }); } const t = f.wood ? woodMaps(f.hex) : null; return std(t ? { map: t.map, bumpMap: t.bump, bumpScale: .35, roughnessMap: t.bump, roughness: .78 } : { color: f.hex, bumpMap: f.group === 'paint' ? pmaps.paint : pmaps.board, bumpScale: .12, roughnessMap: pmaps.rough, roughness: f.group === 'paint' ? .5 : .62, envMapIntensity: f.group === 'paint' ? .3   : .22 }); }); if (!body.userData.set) { body.userData.set = true; body.color.multiplyScalar(.93); }   // the room adds a little light: take it out first, so the screen matches the swatch
     const back = once('k' + f.id + (f.img || f.hex), () => { const m = body.clone(); m.color.multiplyScalar(.93); return m; }), dark = plain('#232221', .36, { metalness: .6, envMapIntensity: .7 }), steel = plain('#c3c6c8', .28, { metalness: .9, envMapIntensity: .9 });
     const g = new THREE.Group(); g.position.set(-d.w / 2, 0, -d.d / 2); root.add(g); const leaf = {};
@@ -111,7 +111,8 @@ export function createScene(host, { onCell, onModel } = {}) {
   }
   /* a catalogue product: its 3D file, stretched to the chosen size, every part in its chosen material */
   function buildPiece(d) {
-    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; piece.show(d, st.things); measures(d);
+    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; if (st.seen !== d.url) { st.seen = d.url; st.pitch = st.human ? .13 : d.h < Math.max(d.w, d.d) * .3 ? .55 : .22; }   // something that lies flat is seen from above
+    piece.show(d, st.things); measures(d);
   }
   function measures(d) {
     const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${Math.round(n)} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };

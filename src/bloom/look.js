@@ -40,6 +40,8 @@ export function createLook(r, scene, cam) {
   return {
     size(a, b) { w = a; h = b; if (C) { C.setPixelRatio(Math.min(r.getPixelRatio(), coarse ? 1.5 : 2)); C.setSize(w, h); } },
     focus(f, on) { focus = f; blur = on; },
+    /** the contact shadow of a wardrobe is 26 cm wide; round a hinge or a roll of fabric it has to be as small as they are */
+    near(k) { if (P) P.ao.updateGtaoMaterial({ radius: 26 * k, thickness: 12 * k }); },
     draw(best) { const before = at; at = performance.now(); if (!C) { r.render(scene, cam); return; } if (best || live) { const gap = at - before; if (gap > 34 && gap < 250) slow += 1; else if (gap <= 34) slow = Math.max(0, slow - .5); if (slow > 6) live = false; rich(); } else { r.render(scene, cam); full = false; } },
     settle() { if (C && !full && performance.now() - at > 140) rich(); },
     destroy() { if (C) { C.passes.forEach(p => { if (p.dispose) p.dispose(); }); C.dispose(); } },
