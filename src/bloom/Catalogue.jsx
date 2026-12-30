@@ -9,7 +9,9 @@ import { Icon } from '../design/Icon';
 import { formatBHD } from '../i18n/format';
 import { OPTIONS, categories, category, product, search } from './catalogue';
 import { MAX_NOTE, addLine, ask, askText, eachOf, fits, readLine } from './lines';
-import { decode, preset } from './model';
+import { decode, encode, preset, sizeText } from './model';
+import { designed, modelOf } from './parts';
+import { usePrice } from './store';
 import { B, K } from './text';
 
 const hrefOf = (path, L) => (L ? '/ar' : '') + path;
@@ -28,10 +30,22 @@ export function Pic({ p, eager, alt = '', icon = 'image', src = srcOf(p) }) {
 const money = (v, L) => formatBHD(v, L ? 'ar' : 'en');
 const PriceOf = ({ p, L, v = p.price }) => <span className="bl-price"><b>{money(v, L)}</b>{p.was > p.price ? <s aria-label={`${K.was[L]} ${money(p.was + v - p.price, L)}`}>{money(p.was + v - p.price, L)}</s> : null}</span>;
 
+export function useSeen() { const ref = useRef(null), [seen, set] = useState(false); useEffect(() => { if (seen || !ref.current) return undefined; if (typeof IntersectionObserver === 'undefined') { set(true); return undefined; } const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) set(true); }, { rootMargin: '300px' }); o.observe(ref.current); return () => o.disconnect(); }, [seen]); return [ref, seen]; }
+export function Price({ d, L, lang }) { const { price } = usePrice(d); return <>{price === undefined ? <span className="bl-wait" aria-label={B.pricing[L]} /> : price === null ? B.noPrice[L] : formatBHD(price, lang)}</>; }
+
+/** one card for every category: picture, heart, name, size, price, Start designing */
 export function ProductCard({ p, ctx, level: H = 'h2' }) {
-  const { L, keys } = ctx;
-  return (<article className="bl-item"><Pic p={p} /><H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H><p>{p.price ? <PriceOf p={p} L={L} /> : (canDesign(p, keys) ? K.design : K.later)[L]}</p>{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);
+  const { L, lang, go, keys, saved = [], toggle } = ctx, d = canDesign(p, keys) ? designOf(p) : null, three = !d && designed(p), code = d ? encode(d) : askText({ id: p.id }), on = saved.includes(code), [ref, seen] = useSeen(), size = d ? sizeText(d) : three && !p.parts ? modelOf(p).size.join(' × ') : '';
+  return (<article className="bl-item" ref={ref}><Pic p={p} />{d || three ? <button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${p.n[L]}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button> : null}<H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H>
+    <p className="bl-item__s">{size ? <><bdi dir="ltr">{size}</bdi> {B.cm[L]}</> : null}</p><p className="bl-item__p">{d ? (seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />) : p.price ? <PriceOf p={p} L={L} /> : <small>{K.later[L]}</small>}</p>
+    {d || three ? <button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${p.n[L]}`} onClick={() => (d ? go.design(d) : go.studio({ id: p.id }))}>{K.start[L]}</button> : null}{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);
 }
+
+/** the row above every category: search, the filters it needs, order */
+export const Shelf = ({ L, q, onQ, sort, onSort, ways, children }) => (<div className="bl-tools2"><label className="bl-search"><Icon name="search" size={18} /><input type="search" value={q} placeholder={B.search[L]} aria-label={B.search[L]} onChange={e => onQ(e.target.value)} /></label>{children}
+  <select aria-label={B.sort[L]} value={sort} onChange={e => onSort(e.target.value)}><option value="">{B.sF[L]}</option>{ways.map(([k, n]) => <option key={k} value={k}>{n[L]}</option>)}</select></div>);
+/** the way to every other category, at the foot of each one */
+export const Others = ({ L, skip }) => <nav className="bl-others" aria-labelledby="bl-others"><h2 id="bl-others" className="bl-h3">{K.others[L]}</h2><ul>{categories.filter(x => x.id !== skip).map(x => <li key={x.id}><Link to={hrefOf(x.path, L)}>{x.s[L]}</Link></li>)}</ul></nav>;
 
 export function Find({ L, value = '', onType, autoFocus }) {
   const nav = useNavigate(), [q, setQ] = useState(value);
@@ -49,7 +63,7 @@ export function Rooms({ L, level: H = 'h3', skip }) {
     {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><H className="bl-h3"><Link to={hrefOf(c.path, L)}>{c.n[L]}</Link></H><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</>);
 }
 
-const Trail = ({ L, up = [] }) => <nav className="bl-trail" aria-label={K.trail[L]}>{[[B.home[L], '/bloom-eshop'], ...up].map(([n, path]) => <Link key={path} to={hrefOf(path, L)}>{n}</Link>)}</nav>;
+export const Trail = ({ L, up = [] }) => <nav className="bl-trail" aria-label={K.trail[L]}>{[[B.home[L], '/bloom-eshop'], ...up].map(([n, path]) => <Link key={path} to={hrefOf(path, L)}>{n}</Link>)}</nav>;
 
 export function AllPage({ ctx }) {
   const { L, sp, setSp } = ctx, q = sp.get('q') || '', list = search(q), done = list.filter(p => !p.parts), parts = list.filter(p => p.parts);
@@ -62,10 +76,11 @@ export function AllPage({ ctx }) {
 }
 
 export function CategoryPage({ c, ctx }) {
-  const { L } = ctx;
+  const { L, sp, setSp } = ctx, q = sp.get('q') || '', sort = sp.get('sort') || '', put = (k, v) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
+  const found = q.trim() ? search(q) : null, list = c.items.filter(p => !found || found.includes(p)), cost = p => p.price || Infinity; if (sort === 'name') list.sort((a, b) => a.n[L].localeCompare(b.n[L], L ? 'ar' : 'en')); if (sort === 'low') list.sort((a, b) => (cost(a) === cost(b) ? 0 : cost(a) - cost(b)));
   return (<div className="bl-wrap bl-col"><Trail L={L} up={[[K.all[L], '/bloom-eshop/all']]} /><h1 className="bl-h1 bl-h1--s">{c.n[L]}</h1><p className="bl-lede">{c.line[L]}</p>
-    <div className="bl-items">{c.items.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div>
-    <nav className="bl-others" aria-labelledby="bl-others"><h2 id="bl-others" className="bl-h3">{K.others[L]}</h2><ul>{categories.filter(x => x.id !== c.id).map(x => <li key={x.id}><Link to={hrefOf(x.path, L)}>{x.s[L]}</Link></li>)}</ul></nav></div>);
+    <Shelf L={L} q={q} onQ={v => put('q', v)} sort={sort} onSort={v => put('sort', v)} ways={[['name', K.az], ...(c.items.some(p => p.price) ? [['low', K.cheap]] : [])]} />
+    {list.length ? <div className="bl-items">{list.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
 }
 
 const EMPTY = { o: {}, s: {}, q: '1', n: '' };
@@ -90,14 +105,14 @@ function AskForm({ p, ctx, line }) {
 }
 
 export function ProductPage({ p, ctx }) {
-  const { L, keys, go, sp } = ctx, c = category(p.category), design = canDesign(p, keys), line = sp.get('line') === null ? -1 : +sp.get('line'), [more, setMore] = useState(line >= 0);
+  const { L, keys, go, sp } = ctx, c = category(p.category), design = canDesign(p, keys), studio = designed(p), line = sp.get('line') === null ? -1 : +sp.get('line'), [more, setMore] = useState(line >= 0);
   const at = c.items.indexOf(p), near = [...c.items.slice(at + 1), ...c.items.slice(0, at)].slice(0, 4), pics = p.imgs || [], [show, setShow] = useState(0);
   return (<div className="bl-wrap bl-col"><Trail L={L} up={[[c.s[L], c.path]]} />
     <div className="bl-product"><div className="bl-product__pic"><Pic p={p} src={pics[show] || srcOf(p)} eager alt={p.n[L]} />{pics.length > 1 ? <div className="bl-thumbs" role="group" aria-label={K.pics[L]}>{pics.map((u, i) => <button key={u} type="button" aria-label={K.picture(i + 1)[L]} aria-pressed={i === show} onClick={() => setShow(i)}><img src={u} alt="" loading="lazy" /></button>)}</div> : null}</div>
       <div className="bl-product__side"><h1 className="bl-h1 bl-h1--s">{p.n[L]}</h1><p className="bl-lede">{p.t[L]}</p>{p.tag ? <p className="bl-tag bl-tag--in">{p.tag[L] || p.tag[0]}</p> : null}<p className="bl-product__price">{p.price ? <PriceOf p={p} L={L} /> : (design ? K.live : K.later)[L]}</p><p className="bl-hint">{(p.price ? K.vat : design ? K.liveP : K.laterP)[L]}</p>
-        {design ? <><button type="button" className="bl-btn bl-btn--main bl-ask__go" onClick={() => go.design(designOf(p))}>{K.start[L]}</button>
+        {design || studio ? <><button type="button" className="bl-btn bl-btn--main bl-ask__go" onClick={() => (design ? go.design(designOf(p)) : go.studio({ id: p.id }))}>{K.start[L]}</button>{studio ? <p className="bl-hint">{K.change[L]}</p> : null}
           {more ? null : <p className="bl-instead">{K.instead[L]} <button type="button" onClick={() => setMore(true)}>{K.ask[L]}</button></p>}</> : null}
-        {!design || more ? <AskForm p={p} ctx={ctx} line={line} /> : null}</div></div>
+        {!(design || studio) || more ? <AskForm p={p} ctx={ctx} line={line} /> : null}</div></div>
     {near.length ? <section className="bl-group"><h2 className="bl-h3">{K.more[L]}</h2><div className="bl-items">{near.map(x => <ProductCard key={x.id} p={x} ctx={ctx} level="h3" />)}</div></section> : null}</div>);
 }
 

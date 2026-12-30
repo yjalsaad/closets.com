@@ -3,11 +3,11 @@ import * as THREE from 'three';
 
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 /* value noise that repeats every px, py cells, so a texture has no seam */
-function noise(x, y, px, py) { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), m = (a, n) => ((a % n) + n) % n, a = m(x0, px), b = m(x0 + 1, px), c = m(y0, py), e = m(y0 + 1, py), p = hash(a, c), q = hash(b, c), r = hash(a, e), s = hash(b, e); return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v; }
-function paint2(w, h, fn) { const one = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, A = one(), B = one(), a = A.getContext('2d'), b = B.getContext('2d'); if (!a || !b) return [A, B]; const ia = a.createImageData(w, h), ib = b.createImageData(w, h);
+export function noise(x, y, px, py) { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), m = (a, n) => ((a % n) + n) % n, a = m(x0, px), b = m(x0 + 1, px), c = m(y0, py), e = m(y0 + 1, py), p = hash(a, c), q = hash(b, c), r = hash(a, e), s = hash(b, e); return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v; }
+export function paint2(w, h, fn) { const one = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, A = one(), B = one(), a = A.getContext('2d'), b = B.getContext('2d'); if (!a || !b) return [A, B]; const ia = a.createImageData(w, h), ib = b.createImageData(w, h);
   for (let y = 0, i = 0; y < h; y += 1) for (let x = 0; x < w; x += 1, i += 4) { const [r, g, bl, k] = fn(x, y); ia.data[i] = r; ia.data[i + 1] = g; ia.data[i + 2] = bl; ia.data[i + 3] = 255; ib.data[i] = ib.data[i + 1] = ib.data[i + 2] = k; ib.data[i + 3] = 255; } a.putImageData(ia, 0, 0); b.putImageData(ib, 0, 0); return [A, B]; }
-function tex(c, colour, rx = 1, ry = 1) { const t = new THREE.CanvasTexture(c); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; }
-const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+export function tex(c, colour, rx = 1, ry = 1) { const t = new THREE.CanvasTexture(c); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; }
+export const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
 const grain = (x, y) => { const wide = noise(x * 5, y * 2, 5, 2) * .7 + noise(x * 11, y * 4, 11, 4) * .3, ring = Math.abs(((wide * 4.4) % 1) * 2 - 1), fine = noise(x * 150, y * 7, 150, 7), pore = noise(x * 240, y * 26, 240, 26); return [ring * .5 + fine * .36 + pore * .14, fine * .7 + pore * .3]; };
 /** 60 x 240 cm of wood in this colour, the grain running up */

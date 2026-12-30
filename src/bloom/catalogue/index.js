@@ -73,7 +73,7 @@ function setShop({ category: cats, product: list, option }) {
   list.forEach(x => {
     const on = (x.cats || []).filter(c => by[c]); if (!on.length) return;      // all its categories are switched off
     const p = next[x.id] = { id: x.id, n: x.n, t: x.t || ['', ''], options: (x.opts || []).filter(g => OPTIONS[g]), size: String(x.size || '').split(''), words: x.words || ['', ''], unit: x.unit || '', category: on[0], categories: on, parts: by[on[0]].parts,
-      mode: x.mode, design: x.mode === 'design' ? x.design : '', price: x.mode === 'price' ? Number(x.price) : 0, was: x.mode === 'price' ? Number(x.was) || 0 : 0, extra: x.extra || {}, tag: x.tag && x.tag[0] ? x.tag : null, imgs: x.imgs || [], path: `${ROOT}/${on[0]}/${x.id}` };
+      mode: x.mode, design: x.mode === 'design' ? x.design : '', price: x.mode === 'price' ? Number(x.price) : 0, was: x.mode === 'price' ? Number(x.was) || 0 : 0, extra: x.extra || {}, tag: x.tag && x.tag[0] ? x.tag : null, imgs: x.imgs || [], model: x.model || '', anysize: !!x.anysize, path: `${ROOT}/${on[0]}/${x.id}` };
     out.push(p); on.forEach(c => by[c].items.push(p));
   });
   byId = next; swap(categories, C2.filter(c => c.items.length)); swap(products, out); index = reindex();

@@ -8,28 +8,30 @@ import { B } from './text';
 import { CELLS, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRange, cycle, encode, finish, rowRange, shown, sizeText, titleOf } from './model';
 import { usePrice } from './store';
 
-function View({ d, on, onCell, L, api3d }) {
-  const host = useRef(null), sc = useRef(null), cb = useRef(onCell), last = useRef(null), [bad, setBad] = useState(false); cb.current = onCell; last.current = [d, { ...on, unit: B.cm[L] }];
+/** the 3D room. `code` changes when the picture has to change; `flat` stands in when a browser cannot draw it */
+export function View({ d, on, onCell, onModel, L, api3d, code, label, flat }) {
+  const host = useRef(null), sc = useRef(null), cb = useRef(null), last = useRef(null), [bad, setBad] = useState(false); cb.current = { onCell, onModel }; last.current = [d, { ...on, unit: B.cm[L] }];
   useEffect(() => { let alive = true;
-    import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current(i) }); api3d.current = sc.current; sc.current.set(...last.current); }).catch(() => { if (alive) setBad(true); });
+    import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current.onCell && cb.current.onCell(i), onModel: m => cb.current.onModel && cb.current.onModel(m) }); api3d.current = sc.current; sc.current.set(...last.current); }).catch(() => { if (alive) setBad(true); });
     return () => { alive = false; if (sc.current) sc.current.destroy(); sc.current = null; api3d.current = null; }; }, [api3d]);
-  const key = encode(d);
-  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [key, on, L]);
-  return (<div className="bl-view__stage" ref={host} role="img" aria-label={`${titleOf(d, L)}, ${sizeText(d)} ${B.cm[L]}`}>
-    {bad && <div className="bl-view__flat"><Elevation d={d} /><p>{B.no3d[L]}</p></div>}</div>);
+  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [code, on, L]);
+  return (<div className="bl-view__stage" ref={host} role="img" aria-label={label}>
+    {bad && <div className="bl-view__flat">{flat}<p>{B.no3d[L]}</p></div>}</div>);
 }
 
-function Size({ id, label, value, min, max, onChange, L }) {
+export function Size({ id, label, value, min, max, onChange, L }) {
   const [t, setT] = useState(String(value)); useEffect(() => { setT(String(value)); }, [value]);
-  const done = () => { const n = parseInt(t, 10); const v = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value; setT(String(v)); if (v !== value) onChange(v); };
+  const done = () => { if (t === String(value)) return; const n = parseInt(t, 10); const v = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value; setT(String(v)); if (v !== value) onChange(v); };
   return (<div className="bl-size"><label htmlFor={id + '-n'}>{label}</label>
     <input type="range" min={min} max={max} value={value} aria-label={label} onChange={e => onChange(+e.target.value)} style={{ '--at': `${((value - min) / (max - min)) * 100}%` }} />
     <span className="bl-size__n"><input id={id + '-n'} inputMode="numeric" value={t} onChange={e => setT(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); done(); } }} /><i>{B.cm[L]}</i></span></div>);
 }
-function Pills({ label, items, value, onChange }) {
+/** a colour, or a photo of the real material */
+export const Swatch = ({ x, L, on, onClick }) => <button type="button" className="bl-swatch" aria-pressed={on} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.img ? `center / cover url("${x.img}") ${x.hex}` : x.hex }} onClick={onClick} />;
+export function Pills({ label, items, value, onChange }) {
   return (<div className="bl-f" role="group" aria-label={label}><p className="bl-f__l">{label}</p><div className="bl-pills">{items.map(([v, n]) => <button key={v} type="button" className="bl-pill" aria-pressed={v === value} onClick={() => onChange(v)}>{n}</button>)}</div></div>);
 }
-function Step({ label, value, range, onChange, L }) {
+export function Step({ label, value, range, onChange, L }) {
   return (<div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><div className="bl-step" role="group" aria-label={label}>
     <button type="button" aria-label={`${B.less[L]}: ${label}`} disabled={value <= range[0]} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} /></button><output>{value}</output>
     <button type="button" aria-label={`${B.more[L]}: ${label}`} disabled={value >= range[1]} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} /></button></div></div>);
@@ -49,7 +51,7 @@ export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpda
     <div className="bl-designer">
       <section className="bl-view" aria-label="3D">
         <button type="button" className="bl-backbtn" onClick={onBack}><Icon name="arrow" size={18} className="bl-flip" />{B.back[L]}</button>
-        <View d={d} on={on} onCell={i => set(cycle(d, i))} L={L} api3d={api3d} />
+        <View d={d} on={on} onCell={i => set(cycle(d, i))} L={L} api3d={api3d} code={encode(d)} label={`${titleOf(d, L)}, ${sizeText(d)} ${B.cm[L]}`} flat={<Elevation d={d} />} />
         <div className="bl-tools" role="toolbar" aria-label="3D">
           <button type="button" className="bl-tool" aria-label={B.tOut[L]} title={B.tOut[L]} onClick={() => api3d.current && api3d.current.zoomBy(.85)}><Icon name="minus" size={20} /></button>
           <button type="button" className="bl-tool" aria-label={B.tIn[L]} title={B.tIn[L]} onClick={() => api3d.current && api3d.current.zoomBy(1.18)}><Icon name="plus" size={20} /></button>
@@ -80,7 +82,7 @@ export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpda
           </fieldset>
           <fieldset id="bl-colour"><legend>{B.step.colour[L]}</legend>
             {Object.keys(GROUPS).filter(g => shown().some(x => x.group === g)).map(g => <div key={g} className="bl-f" role="group" aria-label={GROUPS[g][L]}><p className="bl-f__l">{GROUPS[g][L]}{f.group === g ? <b>{f.n[L]}</b> : null}</p>
-              <div className="bl-swatches">{shown().filter(x => x.group === g).map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === d.q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => patch({ q: x.id })} />)}</div></div>)}
+              <div className="bl-swatches">{shown().filter(x => x.group === g).map(x => <Swatch key={x.id} x={x} L={L} on={x.id === d.q} onClick={() => patch({ q: x.id })} />)}</div></div>)}
           </fieldset>
           <fieldset id="bl-detail"><legend>{B.step.detail[L]}</legend>
             <Switch label={B.backP[L]} on={!!d.b} onChange={v => patch({ b: v ? 1 : 0 })} />

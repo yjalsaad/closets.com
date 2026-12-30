@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../App';
 import { asksOf, designsOf, fullText, leadText, noteOf } from './lines';
+import { product } from './catalogue';
+import { standard } from './parts';
 import { loadShop, onShop, shopReady, shopStamp } from './live';
 import { KEYS, PIECES, decode, encode, sections, selection } from './model';
 
@@ -15,7 +17,7 @@ export const offered = t => KEYS.filter(k => !PIECES[k].off && !(t && t.off.incl
 export function useTypes() { const [t, set] = useState(types); useEffect(() => { let on = true; loadTypes().then(x => { if (on) set(x); }); return () => { on = false; }; }, []); return t; }
 
 /* A bag as Bonsai reads it: sizes and choices, never a price. bloom_price works the price out there. */
-const itemOf = (x, t) => (x.design ? { k: x.design.k, q: x.design.q, d: encode(x.design), sections: sections(x.design, t.on) } : { id: x.ask.id, q: x.ask.q, o: x.ask.o, s: x.ask.s, n: x.ask.n });
+const itemOf = (x, t) => (x.design ? { k: x.design.k, q: x.design.q, d: encode(x.design), sections: sections(x.design, t.on) } : { id: x.ask.id, q: x.ask.q, o: x.ask.o, s: x.ask.s, n: x.ask.n, ...(x.ask.m ? { m: x.ask.m } : {}), ...(standard(product(x.ask.id), x.ask.s) ? {} : { c: true }) });
 const cache = new Map();
 /** price of bag lines with VAT: { total, open, lines: [{ total }] } */
 export function priceLines(lines, key) {

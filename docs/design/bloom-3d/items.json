@@ -1,0 +1,9 @@
+{
+ "about": "The piece that is sold, in cm (width, height, depth), where the model shows more than it: chairs round a table, a glass on it, the wall of a door. true = it does not stand in the middle, so the room draws no rulers.",
+ "side-tables": [43, 52, 43, true], "poufs": [58, 37, 58, true], "dressing-tables": [112, 73, 46, true], "bar-stools": [45, 100, 45, true], "conference-tables": [336, 75, 128], "meeting-tables": [124, 74, 124, true],
+ "classroom-tables": [140, 70, 122], "training-tables": [150, 74, 60, true], "school-desks": [72, 74, 52, true], "study-desks": [104, 97, 56, true], "childrens-chairs": [31, 58, 32, true], "school-chairs": [42, 82, 48, true],
+ "luxury-furniture": [188, 83, 72, true], "curved-furniture": [331, 72, 110, true], "upholstered-furniture": [83, 116, 80, true], "decorative-furniture": [38, 63, 38, true], "poolside-furniture": [184, 157, 184, true], "banquette-seating": [226, 110, 62, true],
+ "dining-tables": [210, 75, 98], "outdoor-tables": [196, 74, 94], "restaurant-tables": [78, 75, 78], "office-desks": [142, 75, 70], "executive-desks": [212, 75, 92], "bar-counters": [224, 107, 90], "cashier-counters": [224, 90, 68],
+ "medical-reception-desks": [267, 107, 85], "shop-counters": [172, 102, 58], "hotel-desks": [134, 76, 51], "hotel-room-cabinets": [98, 88, 48], "kitchen-islands": [186, 96, 98], "kitchen-countertops": [184, 30, 62, true], "toy-storage": [112, 80, 36, true],
+ "wooden-doors": [86, 208, 13], "veneer-doors": [86, 208, 13], "flush-doors": [86, 208, 13], "fire-rated-doors": [86, 208, 13], "solid-wood-doors": [148, 208, 13], "sliding-doors": [100, 210, 5, true], "pocket-doors": [84, 204, 5, true], "door-frames": [86, 208, 13, true]
+}

@@ -1,3 +1,4 @@
+import fs from 'fs';
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,7 +7,8 @@ import { BloomPage } from '../pages/BloomPage';
 import LIST from '../bloom/catalogue/list.json';
 import { OPTIONS, PARTS, categories, pages, product, products, search } from '../bloom/catalogue';
 import { MAX_LEAD, MAX_LINES, MAX_NOTE, MAX_TEXT, addLine, askText, asksOf, designsOf, fits, leadText, noteOf, num, readBag, readLine } from '../bloom/lines';
-import { KEYS, PRESETS, decode, encode, preset } from '../bloom/model';
+import { FINISHES, KEYS, MATERIALS, PRESETS, decode, encode, materialsOf, preset } from '../bloom/model';
+import { asked, designed, groupsOf, modelOf, partName, rangeOf, said, standard } from '../bloom/parts';
 import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
 import { designOf, resolve } from '../bloom/Catalogue';
@@ -79,7 +81,7 @@ describe('pieces without a price in the bag', () => {
 describe('on screen', () => {
   test('the home shows eleven rooms, and components on their own', () => {
     show('/bloom-eshop'); expect(document.querySelectorAll('.bl-rooms .bl-item')).toHaveLength(11); expect(document.querySelectorAll('.bl-parts')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Living room' }).getAttribute('href')).toBe('/bloom-eshop/living-room-furniture');
+    expect(screen.getAllByRole('link', { name: 'Living room' })[0].getAttribute('href')).toBe('/bloom-eshop/living-room-furniture');
   });
   test('Arabic category page: Arabic names and Arabic addresses', async () => {
     window.history.pushState({}, '', '/ar/bloom-eshop/office-furniture'); render(<App />); expect((await screen.findByRole('heading', { level: 1 }, { timeout: 4000 })).textContent).toBe('أثاث المكاتب'); expect(document.title).toMatch(/^أثاث المكاتب/); expect(document.querySelectorAll('.bl-items .bl-item')).toHaveLength(15);
@@ -91,7 +93,7 @@ describe('on screen', () => {
   });
   test('only pieces without a price: one lead like the contact form, never a quotation', async () => {
     show('/bloom-eshop/living-room-furniture/sofas'); expect(document.querySelector('.bl-product__price').textContent).toBe('Price after your request');
-    fireEvent.click(screen.getByRole('button', { name: '3 seats' })); fireEvent.change(screen.getByLabelText('Width'), { target: { value: '220' } }); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); fireEvent.click(screen.getByRole('button', { name: '3 seats' })); fireEvent.change(screen.getByLabelText('Width'), { target: { value: '220' } }); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); await settle();
     const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(within(bag).getByText('1 item is priced after your request')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD|Total/);
     fireEvent.change(within(bag).getByLabelText('Your name'), { target: { value: 'Test Person' } }); fireEvent.change(within(bag).getByLabelText('Mobile number'), { target: { value: '33000000' } }); const go = within(bag).getByRole('button', { name: 'Send my request' });
@@ -113,7 +115,26 @@ describe('on screen', () => {
     sent.length = 0; const long = readBag(['sofas', 'beds', 'foam', 'locks', 'hinges'].map(id => askText({ id, n: 'x'.repeat(MAX_NOTE) }))); await sendLead(long, { name: 'A', phone: '33000000', email: '' }); expect(sent[0][1].p_message.length).toBeGreaterThan(1000); expect(sent[0][1].p_meta.full_request).toBe(sent[0][1].p_message);
   });
   test('a piece for the designer opens the designer, and can still be asked for', () => {
-    show('/bloom-eshop/bedroom-furniture/wardrobes'); expect(screen.getByRole('button', { name: 'Design it in 3D' })).toBeTruthy(); expect(screen.queryByLabelText('Width')).toBe(null); fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); expect(screen.getByLabelText('Width')).toBeTruthy();
+    show('/bloom-eshop/bedroom-furniture/wardrobes'); expect(screen.getByRole('button', { name: 'Start designing' })).toBeTruthy(); expect(screen.queryByLabelText('Width')).toBe(null); fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); expect(screen.getByLabelText('Width')).toBeTruthy();
+  });
+});
+
+describe('start designing', () => {
+  test('every product opens in 3D: its own model, or the designer of the seven pieces', () => {
+    products.forEach(p => { expect([p.id, p.mode === 'design' || designed(p)]).toEqual([p.id, true]); if (p.mode === 'design') return; const m = modelOf(p), r = rangeOf(m.size); expect(fs.existsSync(`public${m.url}`)).toBe(true); expect(m.size.every((v, i) => v >= r[i][0] && v <= r[i][1])).toBe(true); m.parts.forEach(q => { expect(partName(q.part)[1]).toMatch(AR); expect(materialsOf(groupsOf(q.part)).length).toBeGreaterThan(3); }); });
+    MATERIALS.forEach(m => { expect(m.n[1]).toMatch(AR); expect(FINISHES.some(f => f.id === m.id)).toBe(false); });
+  });
+  test('only parts and materials that exist are kept, and the staff read them', () => {
+    const a = readLine(askText({ id: 'sofas', m: { cover: 'cognac', wood: 'gone', roof: 'oak', metal: 'brass' }, s: { w: 280 } })).ask; expect(a.m).toEqual({ cover: 'cognac' }); expect(a.s).toEqual({ w: 280 });
+    expect(leadText(readBag([askText(a)]))).toBe('Bloom eshop. PRICE NEEDED for 1 catalogue item: A1) Sofas (Living room), quantity 1, Covering: Leather cognac, size W 280 cm.'); expect(standard(product('sofas'), { w: 280 })).toBe(false); expect(standard(product('sofas'), {})).toBe(true); expect(readLine(askText({ id: 'sofas' })).ask.m).toBeUndefined();
+    const p = product('sofas'); expect(asked(p)).not.toContain('cover'); expect(asked(p)).toContain('seats'); expect(said({ ...p, extra: { 'cover:leather': 20 } }, { seats: 's3' }, { cover: 'cognac' })).toEqual({ seats: 's3', cover: 'leather' }); expect(said({ ...p, extra: { 'cover:leather': 20 } }, { cover: 'leather' }, { cover: 'linen' })).toEqual({});
+  });
+  test('size, material and quantity on the page reach the bag; saved and edited like a design', async () => {
+    render(<MemoryRouter initialEntries={['/bloom-eshop/design?p=sofas']}><BloomPage designer /></MemoryRouter>); await settle(50); expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sofas');
+    const cover = screen.getByRole('group', { name: 'Covering' }); expect(within(cover).getByRole('button', { name: 'As pictured' }).getAttribute('aria-pressed')).toBe('true'); fireEvent.click(within(cover).getByRole('button', { name: 'Leather cognac' })); const w = document.getElementById('bl-w-n'); fireEvent.change(w, { target: { value: '250' } }); fireEvent.blur(w); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' })); fireEvent.click(screen.getByRole('button', { name: 'Add to quotation' })); await settle(50); const line = JSON.parse(localStorage.getItem('tc.bloom.bag.v1')); expect(line).toEqual(['ask:{"id":"sofas","o":{},"s":{"w":250},"q":2,"n":"","m":{"cover":"cognac"}}']); expect(JSON.parse(localStorage.getItem('tc.bloom.saved.v1'))).toEqual(['ask:{"id":"sofas","o":{},"s":{"w":250},"q":1,"n":"","m":{"cover":"cognac"}}']);
+    const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(bag.textContent).toMatch(/Covering: Leather cognac/); fireEvent.click(within(bag).getByRole('button', { name: 'Edit' })); await settle(50); expect(document.querySelector('.bl-step output').textContent).toBe('2'); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' })); fireEvent.click(screen.getByRole('button', { name: 'Save changes to bag' })); await settle(50);
+    expect(readBag(JSON.parse(localStorage.getItem('tc.bloom.bag.v1'))).map(x => x.ask.q)).toEqual([3]);
   });
 });
 

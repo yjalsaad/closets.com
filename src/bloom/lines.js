@@ -3,6 +3,7 @@
 import { OPTIONS, category, optionText, product } from './catalogue';
 import { LIMITS } from '../forms/validate';
 import { decode, encode, spec } from './model';
+import { choose, designed, partSpec, standard } from './parts';
 
 export const MAX_LINES = 12, MAX_NOTE = 200, MAX_TEXT = 3000, MAX_LEAD = LIMITS.message;   // MAX_TEXT: the note of a quotation. MAX_LEAD: the message of a lead, the same limit as the contact form
 export const DIMS = ['w', 'h', 'd', 'l', 'a', 't'];
@@ -16,8 +17,8 @@ export const count = v => Math.min(9999, Math.max(1, Math.round(num(v)) || 1));
 export function ask(x) {
   const p = x && product(x.id); if (!p) return null; const o = {}, s = {};
   p.options.forEach(g => { const v = x.o && x.o[g]; if (v && Object.prototype.hasOwnProperty.call(OPTIONS[g].v, v)) o[g] = v; });
-  p.size.forEach(k => { const v = num(x.s && x.s[k]); if (v) s[k] = v; });
-  return { id: p.id, o, s, q: count(x.q), n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE) };
+  const three = designed(p); p.size.forEach(k => { const v = num(x.s && x.s[k]); if (v) s[k] = v; }); const m = three ? choose(p, x.m) : {};
+  return { id: p.id, o, s, q: count(x.q), n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE), ...(Object.keys(m).length ? { m } : {}) };
 }
 export const askText = x => 'ask:' + JSON.stringify(ask(x));
 /** bag text -> { ask } | { design } | null */
@@ -35,7 +36,7 @@ export const choicesOf = (a, L) => Object.keys(a.o).map(g => optionText(g, a.o[g
 /** one ask in words for the staff, in English like the designs; the customer's own note stays as it was written */
 function askSpec(a) {
   const p = product(a.id), size = Object.keys(a.s).map(k => `${DIM_EN[k]} ${a.s[k]}`).join(' x ');
-  return [`${p.n[0]} (${category(p.category).s[0]}), quantity ${a.q}${p.unit ? ' m' : ''}`, ...Object.keys(a.o).map(g => `${OPTIONS[g].n[0]}: ${optionText(g, a.o[g], 0)}`), size ? `size ${size} cm` : 'size not given', a.n ? `customer note: "${a.n}"` : ''].filter(Boolean).join(', ');
+  return [`${p.n[0]} (${category(p.category).s[0]}), quantity ${a.q}${p.unit ? ' m' : ''}`, ...Object.keys(a.o).map(g => `${OPTIONS[g].n[0]}: ${optionText(g, a.o[g], 0)}`), partSpec(p, a.m, 0), size ? `size ${size} cm` : 'size not given', a.n ? `customer note: "${a.n}"` : ''].filter(Boolean).join(', ');
 }
 /* config_quote_submit prices sections only and has no place for a piece without a price: those pieces travel in its note, before the designs, which it also gets as sections. */
 function askPart(asks, more = '') { return asks.length ? `PRICE NEEDED for ${asks.length} catalogue ${asks.length === 1 ? 'item' : 'items'}${more}: ${asks.map((a, i) => `A${i + 1}) ${askSpec(a)}.`).join(' ')} ` : ''; }
@@ -45,8 +46,8 @@ export function noteOf(lines) {
   const ds = designsOf(lines), asks = askPart(asksOf(lines), ', not in the total');
   return (`Bloom eshop. ${asks}${asks && ds.length ? 'DESIGNED PIECES, priced in the total: ' : ''}` + ds.map((d, i) => `${i + 1}) ${spec(d)}`).join(' ')).trim().slice(0, MAX_TEXT);
 }
-/** price of one piece with its choices, 0 when it is priced after the request */
-export const eachOf = a => { const p = product(a.id); return p && p.price ? Object.keys(a.o).reduce((t, g) => t + (Number(p.extra[`${g}:${a.o[g]}`]) || 0), p.price) : 0; };
+/** price of one piece with its choices, 0 when it is priced after the request. A changed size, or a material, is priced by Bonsai: see useBag */
+export const eachOf = a => { const p = product(a.id); return p && p.price && !(a.m && Object.keys(a.m).length) && (p.anysize || standard(p, a.s)) ? Object.keys(a.o).reduce((t, g) => t + (Number(p.extra[`${g}:${a.o[g]}`]) || 0), p.price) : 0; };
 /** the whole bag in words, in its own order, for the request in Bonsai */
 export const fullText = lines => lines.map((x, i) => `${i + 1}) ${x.design ? spec(x.design) : askSpec(x.ask) + (eachOf(x.ask) ? '' : ', PRICE NEEDED')}`).join('\n');
 /** true when a bag can be sent whole: no piece and no word of the customer is ever cut off */

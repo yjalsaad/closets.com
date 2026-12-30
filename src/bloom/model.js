@@ -21,7 +21,19 @@ export const FINISHES = [
   paint('sand', ['Sand', 'رملي'], '#dcc7a4'), paint('apricot', ['Apricot', 'مشمشي'], '#e0ab72'), paint('rose', ['Rose', 'وردي'], '#c98f86'), paint('sage', ['Sage', 'مريمية'], '#9caa94'),
   paint('mist', ['Mist', 'ضبابي'], '#93a8b4'), paint('navy', ['Navy', 'كحلي'], '#33465c'), paint('forest', ['Forest', 'أخضر داكن'], '#3c4b41'), paint('graphite', ['Graphite', 'جرافيت'], '#3b3a3b'),
 ];
-export const GROUPS = { board: ['Board', 'ألواح'], wood: ['Wood look', 'مظهر الخشب'], paint: ['Painted', 'مدهون'] };
+export const GROUPS = { board: ['Board', 'ألواح'], wood: ['Wood look', 'مظهر الخشب'], paint: ['Painted', 'مدهون'], fabric: ['Fabric', 'قماش'], leather: ['Leather', 'جلد'], stone: ['Stone', 'حجر'], metal: ['Metal', 'معدن'] };
+/** what a sofa, a table top or a leg can be made of; boards, woods and paints are the FINISHES above. `tex` is how it is drawn, `img` a photo of the real material (`cm` wide) uploaded in Bonsai */
+export const MATERIALS = [
+  ['linen', 'Linen sand', 'كتان رملي', '#d2c3a8', 'fabric', 'linen'], ['linensage', 'Linen sage', 'كتان أخضر مريمي', '#9caa94', 'fabric', 'linen'], ['linenmist', 'Linen mist', 'كتان ضبابي', '#a3b1b5', 'fabric', 'linen'], ['charcoal', 'Charcoal weave', 'نسيج فحمي', '#4a4b4c', 'fabric', 'plain'],
+  ['boucle', 'Bouclé cream', 'بوكليه كريمي', '#e6dece', 'fabric', 'boucle'], ['velvetgreen', 'Velvet forest', 'مخمل أخضر غامق', '#34513f', 'fabric', 'velvet'], ['velvetrose', 'Velvet rose', 'مخمل وردي', '#b9786f', 'fabric', 'velvet'], ['velvetnavy', 'Velvet navy', 'مخمل كحلي', '#2f415a', 'fabric', 'velvet'], ['clay', 'Clay weave', 'نسيج طيني', '#b0694e', 'fabric', 'plain'],
+  ['cognac', 'Leather cognac', 'جلد كونياك', '#95572f', 'leather', 'leather'], ['leatherblack', 'Leather black', 'جلد أسود', '#2a2725', 'leather', 'leather'], ['leathersand', 'Leather sand', 'جلد رملي', '#c4a98a', 'leather', 'leather'],
+  ['marble', 'White marble', 'رخام أبيض', '#ece8e0', 'stone', 'stone'], ['travertine', 'Travertine', 'ترافرتين', '#d8c7ab', 'stone', 'stone'], ['greenmarble', 'Green marble', 'رخام أخضر', '#43564b', 'stone', 'stone'], ['blackgranite', 'Black granite', 'جرانيت أسود', '#2c2d2c', 'stone', 'stone'],
+  ['metalblack', 'Black metal', 'معدن أسود', '#2b2926', 'metal', 'metal'], ['brass', 'Brass', 'نحاس', '#c4a26c', 'metal', 'metal'], ['steel', 'Brushed steel', 'فولاذ مصقول', '#c6c7c6', 'metal', 'metal'], ['bronze', 'Bronze', 'برونز', '#6f5a41', 'metal', 'metal'],
+].map(([id, en, ar, hex, group, tex]) => ({ id, n: [en, ar], hex, group, tex }));
+/** any material by id: a colour of the shop or one of MATERIALS; null when nobody knows it */
+export const material = id => FINISHES.find(f => f.id === id) || MATERIALS.find(f => f.id === id) || null;
+/** the materials of these kinds that can be chosen now */
+export const materialsOf = groups => [...MATERIALS, ...FINISHES].filter(f => !f.off && groups.includes(f.group));
 export const STYLES = { even: ['Even', 'متساوٍ'], offset: ['Offset', 'متبادل'], rhythm: ['Rhythm', 'إيقاع'], stepped: ['Stepped', 'متدرّج'] };
 export const INSIDES = { h: ['Hanging', 'تعليق'], s: ['Shelves', 'رفوف'], m: ['Drawers and hanging', 'أدراج وتعليق'] };
 export const CELLS = { o: ['Open', 'مفتوح'], d: ['Door', 'باب'], w: ['Drawer', 'درج'] };
@@ -159,8 +171,10 @@ export const preset = id => PRESETS.find(p => p.id === id) || null;
 const FIRST = { hex: Object.fromEntries(FINISHES.map(f => [f.id, f.hex])), design: Object.fromEntries(PRESETS.map(p => [p.id, encode(p.design)])) };
 /** true while the photo made for this starting point still shows it: same design, same colour value */
 export const pictured = (p, q = p.design.q) => FIRST.design[p.id] === encode(p.design) && !!FIRST.hex[q] && FIRST.hex[q] === finish(q).hex;
-export function setModel({ finish: fs, piece, preset: ps }) {
-  if (fs.some(f => !f.off)) { FINISHES.length = 0; fs.forEach(f => FINISHES.push({ id: f.id, n: f.n, hex: f.hex, wood: f.g === 'wood', group: f.g, body: f.body, front: f.front, off: !!f.off })); }
+const TEX = { fabric: 'plain', leather: 'leather', stone: 'stone', metal: 'metal' }, read = f => ({ id: f.id, n: f.n, hex: f.hex, wood: f.g === 'wood', group: f.g, body: f.body, front: f.front, off: !!f.off, tex: f.tex || TEX[f.g] || '', img: f.img || '', cm: Number(f.cm) || 60 });
+export function setModel({ finish: fs, piece, preset: ps, material: ms }) {
+  if (fs.some(f => !f.off)) { FINISHES.length = 0; fs.forEach(f => FINISHES.push(read(f))); }
+  if (Array.isArray(ms) && ms.length) { MATERIALS.length = 0; ms.forEach(f => MATERIALS.push(read(f))); }
   piece.forEach(p => { if (PIECES[p.id]) Object.assign(PIECES[p.id], { n: p.n, p: p.p, w: p.w, h: p.h, d: p.d, off: !!p.off }); });
   if (ps.length) { PRESETS.length = 0; ps.forEach(p => PRESETS.push({ id: p.id, design: decode(p.design), img: p.img || '' })); }
 }

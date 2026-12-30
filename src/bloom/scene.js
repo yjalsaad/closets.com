@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment';
 import { boards, cells, finish } from './model';
+import { createPiece } from './piece';
 import { createLook } from './look';
 import { woodMaps, paintMaps, floorMaps, windowLight, shaft, footShadow } from './surfaces';
 
@@ -22,7 +23,7 @@ function ruler(a, b, t, mat, k = 1) {
 /* The man beside the piece, 175 cm: pictures of one 3D figure every ten degrees (docs/design/bloom-3d/man.py). He always turns with the room. */
 export const MAN = { cm: 175, step: 10, max: 80, src: a => `/bloom/man-${a < 0 ? 'm' : 'p'}${Math.abs(a)}.webp` };
 
-export function createScene(host, { onCell } = {}) {
+export function createScene(host, { onCell, onModel } = {}) {
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping;   // the finish on screen must be the finish on the swatch
   r.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab'; host.appendChild(r.domElement);
@@ -46,6 +47,7 @@ export function createScene(host, { onCell } = {}) {
   const lamp = new THREE.PointLight('#ffc98f', 0, 260, 1.6); scene.add(lamp);
   const man = { x: 0, pics: new Map(), g: new THREE.Group(), all: false }; man.m = new THREE.Mesh(new THREE.PlaneGeometry(86.03, 186), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .02, fog: false, color: '#f6f3ee' })); man.m.position.y = 91.5; man.m.visible = false; man.m.layers.set(1);
   man.s = new THREE.Mesh(new THREE.PlaneGeometry(74, 40), new THREE.MeshBasicMaterial({ map: footShadow(), transparent: true, depthWrite: false, fog: false })); man.s.rotation.x = -Math.PI / 2; man.s.position.set(3, .25, -2); man.s.renderOrder = 1; man.g.add(man.m, man.s); man.g.visible = false; scene.add(man.g);
+  const piece = createPiece({ once, std, pmaps, woodMaps, ready: m => { if (!st.alive) return; if (onModel) onModel(m); build(); } }); scene.add(piece.g);
   const st = { yaw: -.42, pitch: .13, zoom: 1, open: 0, openTo: 0, unit: 'cm', human: false, dims: false, things: true, design: null, hinges: [], slides: [], pick: [], alive: true, dirty: true, low: false };
   const look = createLook(r, scene, cam);
   const ray = new THREE.Raycaster();
@@ -62,18 +64,19 @@ export function createScene(host, { onCell } = {}) {
   function place() {
     const d = st.design; if (!d) return;
     const small = (host.clientHeight || 600) < 420, bar = small ? 1.16 : 1;                                                                     // on a phone the buttons lie over the foot of the picture: lift the piece above them
-    const side = st.human ? 104 : 0, right = Math.max(st.things && !st.low ? 58 : 0, st.dims ? 34 : 0), top = Math.max(st.things && st.low ? 40 : 0, st.dims ? 20 : 0), W = d.w + side + right, H = Math.max(d.h + top, st.human ? 194 : 0), fov = Math.tan((cam.fov * Math.PI) / 360);
-    const dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), 170) * bar / st.zoom + d.d + Math.sin(st.yaw) ** 2 * (d.w / 2 + (st.yaw < 0 ? side : right));
-    const tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(8, ty + Math.sin(st.pitch) * dist);
+    const side = st.human ? 104 : 0, sm = d.url ? Math.max(.12, Math.min(1, Math.max(d.w, d.h, d.d) / 90)) : 1, right = Math.max(st.things && !st.low && !d.url ? 58 : 0, st.dims ? 34 * sm : 0), top = Math.max(st.things && st.low && !d.url ? 40 : 0, st.dims ? 20 * sm : 0), W = d.w + side + right, H = Math.max(d.h + top, st.human ? 194 : 0), fov = Math.tan((cam.fov * Math.PI) / 360);
+    const tiny = d.url && !st.human && Math.max(d.w, d.h, d.d) < 70, near = tiny ? 1 : 10; if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
+    const dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), tiny ? 20 : 170) * bar / st.zoom + d.d + Math.sin(st.yaw) ** 2 * (d.w / 2 + (st.yaw < 0 ? side : right));
+    const tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(tiny ? 2 : 8, ty + Math.sin(st.pitch) * dist);
     cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, 0); turnMan();
     const px = (2 * fov * dist) / (host.clientHeight || 600), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
     const back = -d.d / 2; floor.position.set(0, 0, back + 750); wall.position.z = back - 1.8; skirt.position.z = back - 1.1; patch.position.set(d.w * .16, Math.min(150, d.h * .72) + 30, back - 1.5); patch.scale.set(330, 270, 1); wall.visible = skirt.visible = patch.visible = cam.position.z > back + 10;
     air.children.forEach((a, i) => { a.position.set(-d.w / 2 - 40 + i * 6, 128, back + 40 + i * 34); a.scale.set(330, 220, 1); a.rotation.set(0, .12 * i, 0); });
     win.position.set(-d.w / 2 - 190, 165, 120); if (win.isRectAreaLight) win.lookAt(d.w * .1, d.h * .45, 0);
-    sun.position.set(-d.w * .5 - 160, d.h + 260, 330); sun.target.position.set(0, d.h * .35, 0); const e = Math.max(d.w, d.h) * .9 + 110; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 10, far: 1600 }); sun.shadow.camera.updateProjectionMatrix();
+    sun.position.set(-d.w * .5 - 160, d.h + 260, 330); sun.target.position.set(0, d.h * .35, 0); const e = tiny ? Math.max(d.w, d.h, d.d) * 1.3 + 12 : Math.max(d.w, d.h) * .9 + 110; sun.shadow.normalBias = tiny ? .08 : .6; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 10, far: 1600 }); sun.shadow.camera.updateProjectionMatrix();
     look.focus(cam.position.distanceTo(new THREE.Vector3(0, ty, d.d / 2)), !st.dims);
   }
-  const setOpen = () => { st.hinges.forEach(h => { h.g.rotation.y = h.s * st.open * 1.75; }); st.slides.forEach(s => { s.o.position.z = s.z + st.open * 16; }); };
+  const setOpen = () => { st.hinges.forEach(h => { h.g.rotation.y = h.s * st.open * 1.75; }); st.slides.forEach(s => { s.o.position.z = s.z + st.open * 16; }); piece.open(st.open); };
   /* one board: soft edges, and the grain in centimetres along its longer side, cut from another place each time */
   let cut = 0; const gap = new THREE.LineBasicMaterial({ color: '#191713', transparent: true, opacity: .55 });
   const round = (w, h, dp, rad = .18, seg = 2) => { const g = new RoundedBoxGeometry(w, h, dp, seg, Math.min(rad, w * .3, h * .3, dp * .3)), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, flat = w > h; cut += 1; const a = (cut * .377) % 1, b = (cut * .619) % 1;
@@ -83,9 +86,9 @@ export function createScene(host, { onCell } = {}) {
   const bar = (b, mat, shift = 0) => { const g = new THREE.Group(), up = b.h > b.w, l = up ? b.h : b.w, c = new THREE.Mesh(new THREE.CapsuleGeometry(.55, l - 1.1, 4, 14), mat); if (!up) c.rotation.z = Math.PI / 2; c.position.z = .7; g.add(c); [-.38, .38].forEach(k => { const q = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, 2, 12), mat); q.rotation.x = Math.PI / 2; q.position.set(up ? 0 : l * k, up ? l * k : 0, -.3); g.add(q); }); g.children.forEach(x => { x.castShadow = true; }); g.position.set(b.x + b.w / 2 - shift, b.y + b.h / 2, b.z + b.d / 2); return g; };
 
   function build() {
-    const d = st.design; if (!d) return; wipe(); st.hinges = []; st.slides = []; st.pick = []; cut = d.k.length; st.low = d.h < 135;
-    const f = finish(d.q), body = once('f' + f.id, () => { const t = f.wood ? woodMaps(f.hex) : null; return std(t ? { map: t.map, bumpMap: t.bump, bumpScale: .35, roughnessMap: t.bump, roughness: .78 } : { color: f.hex, bumpMap: f.group === 'paint' ? pmaps.paint : pmaps.board, bumpScale: .12, roughnessMap: pmaps.rough, roughness: f.group === 'paint' ? .5 : .62, envMapIntensity: f.group === 'paint' ? .3   : .22 }); }); if (!body.userData.set) { body.userData.set = true; body.color.multiplyScalar(.93); }   // the room adds a little light: take it out first, so the screen matches the swatch
-    const back = once('k' + f.id, () => { const m = body.clone(); m.color.multiplyScalar(.93); return m; }), dark = plain('#232221', .36, { metalness: .6, envMapIntensity: .7 }), steel = plain('#c3c6c8', .28, { metalness: .9, envMapIntensity: .9 });
+    const d = st.design; if (!d) return; piece.g.visible = !!d.url; if (d.url) { buildPiece(d); return; } wipe(); st.hinges = []; st.slides = []; st.pick = []; cut = d.k.length; st.low = d.h < 135;
+    const f = finish(d.q), body = once('f' + f.id + (f.img || f.hex), () => { if (f.img) { const t = new THREE.TextureLoader().setCrossOrigin('anonymous').load(f.img, () => { st.dirty = true; }); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(60 / f.cm, 240 / f.cm); t.anisotropy = 8; return std({ map: t, roughness: .6 }); } const t = f.wood ? woodMaps(f.hex) : null; return std(t ? { map: t.map, bumpMap: t.bump, bumpScale: .35, roughnessMap: t.bump, roughness: .78 } : { color: f.hex, bumpMap: f.group === 'paint' ? pmaps.paint : pmaps.board, bumpScale: .12, roughnessMap: pmaps.rough, roughness: f.group === 'paint' ? .5 : .62, envMapIntensity: f.group === 'paint' ? .3   : .22 }); }); if (!body.userData.set) { body.userData.set = true; body.color.multiplyScalar(.93); }   // the room adds a little light: take it out first, so the screen matches the swatch
+    const back = once('k' + f.id + (f.img || f.hex), () => { const m = body.clone(); m.color.multiplyScalar(.93); return m; }), dark = plain('#232221', .36, { metalness: .6, envMapIntensity: .7 }), steel = plain('#c3c6c8', .28, { metalness: .9, envMapIntensity: .9 });
     const g = new THREE.Group(); g.position.set(-d.w / 2, 0, -d.d / 2); root.add(g); const leaf = {};
     boards(d).forEach(b => {
       if (b.role === 'door' || (b.role === 'handle' && b.hinge)) {
@@ -104,10 +107,17 @@ export function createScene(host, { onCell } = {}) {
     const unseen = once('unseen', () => new THREE.MeshBasicMaterial({ visible: false }));
     cells(d).forEach(c => { const m = new THREE.Mesh(new THREE.PlaneGeometry(c.w, c.h), unseen); m.position.set(c.x + c.w / 2, c.y + c.h / 2, d.d - 1); m.userData.cell = c.i; g.add(m); st.pick.push(m); });
     lamp.intensity = 0; if (st.things) { things(d, g); lampAt(d); }
-    const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${n} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
+    measures(d);
+  }
+  /* a catalogue product: its 3D file, stretched to the chosen size, every part in its chosen material */
+  function buildPiece(d) {
+    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; piece.show(d, st.things); measures(d);
+  }
+  function measures(d) {
+    const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${Math.round(n)} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
     man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54; man.g.position.x = man.x; root.add(ruler([man.x - 44, 0, 0], [man.x - 44, MAN.cm, 0], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, 0); }
-    if (st.dims) { const k = Math.max(1, Math.max(d.w, d.h) / 210), z = d.d / 2, x = d.w / 2, y = d.h + 7 * k, r2 = x + 9 * k; root.add(ruler([-x, y, z], [x, y, z], [0, 1, 0], ink, k), ruler([r2, 0, z], [r2, d.h, z], [1, 0, 0], ink, k), ruler([r2, .6, -z], [r2, .6, z], [1, 0, 0], ink, k));
-      add(label(cm(d.w)), 0, y, z); add(label(cm(d.h)), r2 + 4 * k, d.h * .56, z); add(label(cm(d.d)), r2 + 16 * k, 4, 0); }
+    if (st.dims) { const [w, h, dp] = d.it || [d.w, d.h, d.d], k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = dp / 2, x = w / 2, y = h + 7 * k, r2 = x + 9 * k; root.add(ruler([-x, y, z], [x, y, z], [0, 1, 0], ink, k), ruler([r2, 0, z], [r2, h, z], [1, 0, 0], ink, k), ruler([r2, .6 * Math.min(1, k), -z], [r2, .6 * Math.min(1, k), z], [1, 0, 0], ink, k));
+      add(label(cm(w)), 0, y, z); add(label(cm(h)), r2 + 4 * k, h * .56, z); add(label(cm(dp)), r2 + 16 * k, 4 * Math.min(1, k), 0); }
     setOpen(); place(); st.dirty = true;
   }
   /* a lamp of the room, never a part of the piece: a globe on a low one, a floor lamp beside a tall one */
@@ -157,6 +167,6 @@ export function createScene(host, { onCell } = {}) {
     set(design, o = {}) { st.design = design; ['human', 'dims', 'things'].forEach(k => { if (k in o) st[k] = !!o[k]; }); if (o.unit) st.unit = o.unit; if ('open' in o) st.openTo = o.open ? 1 : 0; build(); },
     view(yaw, pitch) { st.yaw = yaw; st.pitch = pitch; place(); st.dirty = true; },
     zoomBy, picture(type = 'image/png') { look.draw(true); return el.toDataURL(type, .9); },
-    destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); man.pics.forEach(p => p.t.dispose()); scene.remove(man.g); room.add(man.g); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },
+    destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); piece.destroy(); man.pics.forEach(p => p.t.dispose()); scene.remove(man.g); room.add(man.g); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },
   };
 }
