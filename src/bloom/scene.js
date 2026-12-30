@@ -117,7 +117,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   }
   function measures(d) {
     const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${Math.round(n)} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
-    man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54; const mz = d.blocks && d.d < 60 ? d.d / 2 + 16 : 0; man.g.position.x = man.x; man.g.position.z = mz; root.add(ruler([man.x - 44, 0, mz], [man.x - 44, MAN.cm, mz], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, mz); }
+    man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54 - (d.blocks && d.w < 90 ? 24 : 0); const mz = d.blocks && d.d < 60 ? d.d / 2 + 16 : 0; man.g.position.x = man.x; man.g.position.z = mz; root.add(ruler([man.x - 44, 0, mz], [man.x - 44, MAN.cm, mz], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, mz); }
     if (st.dims) { const [w, h, dp] = d.it || [d.w, d.h, d.d], [ax, az] = d.at || [0, 0], k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = az + dp / 2, x = w / 2, y = h + 7 * k, r2 = ax + x + 9 * k; root.add(ruler([ax - x, y, z], [ax + x, y, z], [0, 1, 0], ink, k), ruler([r2, 0, z], [r2, h, z], [1, 0, 0], ink, k), ruler([r2, .6 * Math.min(1, k), az - dp / 2], [r2, .6 * Math.min(1, k), z], [1, 0, 0], ink, k));
       add(label(cm(w)), ax, y, z); add(label(cm(h)), r2 + 4 * k, d.view ? h + 9 : h * .56, z); add(label(cm(dp)), r2 + 16 * k, 4 * Math.min(1, k), az + (d.view ? dp * .26 : 0)); }
     setOpen(); place(); st.dirty = true;
