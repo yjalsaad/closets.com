@@ -15,7 +15,7 @@ import Designer from '../bloom/Designer';
 import Studio, { studioCode, studioRead } from '../bloom/Studio';
 import { builtSpec, designed, partSpec } from '../bloom/parts';
 import Elevation from '../bloom/Elevation';
-import { AllPage, CategoryPage, Find, Pic, srcOf, Price, ProductCard, ProductPage, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
+import { AllPage, CategoryPage, Find, Fit, Pic, fitsIn, srcOf, Price, ProductCard, ProductPage, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
 import { categories, pages, product, products } from '../bloom/catalogue';
 import { shop, shopReady, useShop } from '../bloom/live';
 import { addLine, askText, choicesOf, fits, designsOf, asksOf, eachOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
@@ -43,7 +43,7 @@ function Shot({ id, img, d, alt = '', eager, sizes = '(max-width: 760px) 50vw, 3
 function Card({ p, ctx }) {
   const { L, lang, go, saved, toggle } = ctx, d = p.design, code = encode(d), on = saved.includes(code), [ref, seen] = useSeen();
   return (<article className="bl-card" ref={ref}>
-    <div className="bl-card__pic"><Shot id={p.id && photoOf(p)} img={p.img} d={d} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${titleOf(d, L)}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button></div>
+    <div className="bl-card__pic"><Shot id={p.id && photoOf(p)} img={p.img} d={d} /><Fit L={L} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${titleOf(d, L)}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button></div>
     <button type="button" className="bl-card__open" onClick={() => go.design(d)}>{titleOf(d, L)}</button>
     <p className="bl-card__size"><bdi dir="ltr">{sizeText(d)}</bdi> {B.cm[L]}</p><p className="bl-card__price">{seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />}</p><button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${titleOf(d, L)}`} onClick={() => go.design(d)}>{K.start[L]}</button>
   </article>);
@@ -121,7 +121,7 @@ function Wall({ ctx }) {
   const { L, go, keys } = ctx, top = some(shop.hero).find(p => keys.includes(p.design.k)) || preset('b1') || PRESETS[0];
   return (<><section className="bl-open bl-wrap"><div className="bl-open__t"><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p><Find L={L} /><div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={go.all}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div></div>
     <Shot id={photoOf(top)} img={top.img} d={top.design} eager sizes="(max-width: 760px) 100vw, 640px" /></section>
-    <section className="bl-wall bl-wrap"><h2 className="bl-h2">{K.byRoom[L]}</h2><ul className="bl-wall__rooms">{categories.map((c, i) => <li key={c.id} className="bl-tile"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager={i < 4} /><h3 className="bl-tile__n"><Link to={(L ? '/ar' : '') + c.path}>{c.s[L]}</Link></h3><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul></section></>);
+    <section className="bl-wall bl-wrap"><h2 className="bl-h2">{K.byRoom[L]}</h2><ul className="bl-wall__rooms">{categories.map((c, i) => <li key={c.id} className="bl-tile"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager={i < 4}><Fit L={L} n={fitsIn(c, keys)} /></Pic><h3 className="bl-tile__n"><Link to={(L ? '/ar' : '') + c.path}>{c.s[L]}</Link></h3><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul></section></>);
 }
 /* what can be designed: the pieces with a builder and the made-to-size pieces of Bonsai's first page */
 function Yours({ ctx }) {

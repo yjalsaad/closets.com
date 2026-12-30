@@ -173,3 +173,10 @@ describe('a colour for every category, and the e-shop among the ready-made produ
     const add = jest.fn(); render(<MemoryRouter initialEntries={['/bloom-eshop/all']}><BloomPage products={S} addToCart={add} /></MemoryRouter>); fireEvent.click(screen.getByRole('button', { name: 'Add to cart: Round Dining Table' })); expect(add).toHaveBeenCalledWith(S[0]); expect(JSON.parse(localStorage.getItem('tc.bloom.bag.v1') || '[]')).toEqual([]); expect(screen.queryByRole('button', { name: 'Add to cart: Odd piece' })).toBeNull(); expect(screen.getByText('Sold out')).toBeTruthy(); expect(screen.getByRole('link', { name: 'See the product: Glass-Door Wardrobe' }).getAttribute('href')).toBe('/e-shop?p=2');
   });
 });
+
+test('the customize sign stands on every piece that can be changed, on no other, and counts them per room', () => {
+  const { fitsIn, canDesign } = require('../bloom/Catalogue'), { designed } = require('../bloom/parts'), { categories } = require('../bloom/catalogue'), { PIECES } = require('../bloom/model'); const keys = Object.keys(PIECES), living = categories.find(c => c.id === 'living-room-furniture');
+  const { unmount } = render(<MemoryRouter initialEntries={['/bloom-eshop/living-room-furniture']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>);
+  const cards = [...document.querySelectorAll('article.bl-item')]; expect(cards).toHaveLength(living.items.length); cards.forEach(c => { const p = living.items.find(x => x.n[0] === c.querySelector('h2, h3').textContent); expect(!!c.querySelector('.bl-fit')).toBe(canDesign(p, keys) || designed(p)); }); const n = fitsIn(living, keys); expect(document.querySelectorAll('article .bl-fit')).toHaveLength(n); expect(n).toBeGreaterThan(0); unmount();
+  render(<MemoryRouter initialEntries={['/bloom-eshop']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>); expect(document.querySelectorAll('.bl-wall .bl-fit')).toHaveLength(categories.filter(c => fitsIn(c, keys)).length); expect(screen.getByText(`${n} to customize`)).toBeTruthy();
+});

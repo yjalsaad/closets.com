@@ -26,10 +26,13 @@ const Yours = ({ list, ctx, level }) => (list.length ? <section className="bl-gr
 
 /** The picture of a product. The drawing behind it is always there, so a picture that has not arrived yet leaves a calm tile, with or without JavaScript. */
 export const srcOf = p => (p.imgs && p.imgs[0]) || `/bloom/p/${p.id}.webp`;
-export function Pic({ p, eager, alt = '', icon = 'image', src = srcOf(p) }) {
+/** the sign on a picture: this can be changed to your size, shape and colour. n: how many of them a room has */
+export const Fit = ({ L, n }) => (n === 0 ? null : <span className="bl-fit"><Icon name="ruler" size={16} />{(n ? K.fitN(n) : K.fit)[L]}</span>);
+export const fitsIn = (c, keys) => sides(c.items, keys)[1].length;
+export function Pic({ p, eager, alt = '', icon = 'image', src = srcOf(p), children }) {
   const ref = useRef(null), hide = () => { if (ref.current) ref.current.hidden = true; };
   useEffect(() => { const e = ref.current; if (e && e.complete && e.src && !e.naturalWidth) e.hidden = true; }, [src]);   // it failed before React was here
-  return <span className="bl-pic"><Icon name={icon} size={44} /><img key={src} ref={ref} src={src} alt={alt} width="800" height="800" loading={eager ? 'eager' : 'lazy'} onError={hide} /></span>;
+  return <span className="bl-pic"><Icon name={icon} size={44} /><img key={src} ref={ref} src={src} alt={alt} width="800" height="800" loading={eager ? 'eager' : 'lazy'} onError={hide} />{children}</span>;
 }
 
 const money = (v, L) => formatBHD(v, L ? 'ar' : 'en');
@@ -41,7 +44,7 @@ export function Price({ d, L, lang }) { const { price } = usePrice(d); return <>
 /** one card for every category: picture, heart, name, size, price, Start designing */
 export function ProductCard({ p, ctx, level: H = 'h2' }) {
   const { L, lang, go, keys, saved = [], toggle } = ctx, d = canDesign(p, keys) ? designOf(p) : null, three = !d && designed(p), code = d ? encode(d) : askText({ id: p.id }), on = saved.includes(code), [ref, seen] = useSeen(), size = d ? sizeText(d) : three && !p.parts ? (bd => bd.make.size(builtOf(bd)))(buildOf(p)).join(' × ') : '';
-  return (<article className="bl-item" ref={ref}><Pic p={p} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${p.n[L]}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button><H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H>
+  return (<article className="bl-item" ref={ref}><Pic p={p}>{d || three ? <Fit L={L} /> : null}</Pic><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${p.n[L]}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button><H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H>
     {size ? <p className="bl-item__s"><bdi dir="ltr">{size}</bdi> {B.cm[L]}</p> : null}<p className="bl-item__p">{d ? (seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />) : p.price ? <PriceOf p={p} L={L} /> : <small>{K.later[L]}</small>}</p>
     {d || three ? <button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${p.n[L]}`} onClick={() => (d ? go.design(d) : go.studio({ id: p.id }))}>{K.start[L]}</button> : <Link className="bl-btn bl-btn--card" tabIndex={-1} aria-hidden="true" to={hrefOf(p.path, L)}>{K.see[L]}</Link>}{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);
 }
@@ -62,9 +65,9 @@ export function Find({ L, value = '', onType, autoFocus }) {
 }
 
 /** the rooms as tiles, then components and materials on their own: parts are never mixed with finished furniture */
-export function Rooms({ L, level: H = 'h3', skip }) {
+export function Rooms({ L, level: H = 'h3', skip, keys = [] }) {
   const rooms = categories.filter(c => !c.parts && c.id !== skip), parts = categories.filter(c => c.parts && c.id !== skip);
-  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item bl-tile"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
+  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item bl-tile"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon}><Fit L={L} n={fitsIn(c, keys)} /></Pic><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
     {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><H className="bl-h3"><Link to={hrefOf(c.path, L)}>{c.n[L]}</Link></H><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</>);
 }
 
@@ -79,7 +82,7 @@ export function AllPage({ ctx }) {
     {done.length ? <div className="bl-items">{done.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}
     <Yours list={yours} ctx={ctx} />
     {parts.length ? <section className="bl-group"><h2 className="bl-h3">{(categories.find(c => c.parts) || { n: K.parts }).n[L]}</h2><div className="bl-items">{parts.map(p => <ProductCard key={p.id} p={p} ctx={ctx} level="h3" />)}</div></section> : null}
-    {list.length ? null : <Rooms L={L} level="h2" />}</div>);
+    {list.length ? null : <Rooms L={L} level="h2" keys={ctx.keys} />}</div>);
 }
 
 export function CategoryPage({ c, ctx }) {
