@@ -45,8 +45,13 @@ function pane({ s: [w, h, t], top = 0, bot = 0, oval }) {
 /** boards of one material become one shape: a large closet has two thousand of them, and a phone draws a handful */
 function join(list) {
   const P = [], N = [], U = [], C = [], I = []; let n = 0;
-  list.forEach(g => { const a = g.attributes, add = (to, x) => { for (let i = 0; i < x.length; i++) to.push(x[i]); }; add(P, a.position.array); add(N, a.normal.array); add(U, a.uv.array); add(C, a.color.array); const q = g.index.array; for (let i = 0; i < q.length; i++) I.push(q[i] + n); n += a.position.count; g.dispose(); });
+  list.forEach(g => { const a = g.attributes, add = (to, x) => { for (let i = 0; i < x.length; i++) to.push(x[i]); }; add(P, a.position.array); add(N, a.normal.array); add(U, a.uv.array); add(C, a.color.array); const q = g.index && g.index.array, m = q ? q.length : a.position.count; for (let i = 0; i < m; i++) I.push((q ? q[i] : i) + n); n += a.position.count; g.dispose(); });
   return put(new THREE.BufferGeometry(), P, N, U, C, I);
+}
+/** a table top: a flat plate cut to a shape, w wide, t thick, d deep, with the edge e rounded */
+function slab({ s: [w, t, d], form, rr = .6, e = .25, c }) {
+  const b = Math.min(e, t * .48), a = w / 2 - b, g = d / 2 - b, S = new THREE.Shape(); if (form === 'oval') S.absellipse(0, 0, a, g, 0, Math.PI * 2, false); else if (form === 'boat') { const q = g * .72; S.moveTo(-a, -q); S.quadraticCurveTo(0, -g * 1.28, a, -q); S.lineTo(a, q); S.quadraticCurveTo(0, g * 1.28, -a, q); S.closePath(); } else { const r = Math.max(.05, Math.min(rr, a, g) - .01); S.moveTo(-a + r, -g); S.lineTo(a - r, -g); S.absarc(a - r, -g + r, r, -Math.PI / 2, 0, false); S.lineTo(a, g - r); S.absarc(a - r, g - r, r, 0, Math.PI / 2, false); S.lineTo(-a + r, g); S.absarc(-a + r, g - r, r, Math.PI / 2, Math.PI, false); S.lineTo(-a, -g + r); S.absarc(-a + r, -g + r, r, Math.PI, Math.PI * 1.5, false); S.closePath(); }
+  const x = new THREE.ExtrudeGeometry(S, { depth: Math.max(.02, t - 2 * b), bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: b > .5 ? 5 : 1, curveSegments: form === 'soft' ? 10 : 48 }); x.translate(0, 0, -(t - 2 * b) / 2); x.rotateX(-Math.PI / 2); return grain(x, [w, t, d], c);
 }
 const UP = new THREE.Vector3(0, 1, 0);
 /** what is drawn and never chosen: glass, a mirror, a light */
@@ -64,6 +69,7 @@ export function createBuild({ look }) {
       d.blocks.forEach((b, i) => {
         const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
         if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), geo = plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), d.blocks.length > 400 ? 10 : 20), 1, 960), mid = a.clone().add(e).multiplyScalar(.5); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, e.sub(a).normalize())); geo.translate(mid.x, mid.y, mid.z); keep(mat, geo); return; }
+        if (b.t === 'slab' || b.t === 'turn') { const geo = b.t === 'slab' ? slab(b) : grain(new THREE.LatheGeometry(b.p.map(([r, y]) => new THREE.Vector2(r, y)), 40), [1, 9, 1], b.c); if (b.ry) geo.rotateY((b.ry * Math.PI) / 180); geo.translate(...b.c); keep(mat, geo); return; }
         if (b.t === 'box') { const geo = grain(new THREE.BoxGeometry(...b.s), b.s, b.c), deg = Math.PI / 180; if (b.rx) geo.rotateX(b.rx * deg); if (b.rz) geo.rotateZ(b.rz * deg); if (b.ry) geo.rotateY(b.ry * deg); geo.translate(...b.c); keep(mat, geo); return; }
         shape(b, i).forEach(geo => { const m = add(geo, false); m.position.set(...b.c); m.rotation.order = 'YXZ'; m.rotation.set(...['rx', 'ry', 'rz'].map(k => ((b[k] || 0) * Math.PI) / 180)); });
       });

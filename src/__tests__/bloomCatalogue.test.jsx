@@ -14,6 +14,7 @@ import * as cabinet from '../bloom/build/cabinet';
 import * as door from '../bloom/build/door';
 import * as kitchen from '../bloom/build/kitchen';
 import * as sofa from '../bloom/build/sofa';
+import * as table from '../bloom/build/table';
 import { BUILDS } from '../bloom/build';
 import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
@@ -245,6 +246,27 @@ describe('doors, wall panels, partitions, skirting and mirrors', () => {
     all.forEach(o => { door.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(door.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([, n]) => expect(n[1]).toMatch(AR)); if (x.t === 'pills') expect([door.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([door.code(o), x.k, true]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = door.parts(o, 'wooden-doors').map(p => p.part), extra = door.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); door.blocks(o).forEach(b => expect([door.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([door.code(o), b.part, true])); });
   });
   test('the staff read the whole door, with the fire rating as a wish of the customer', () => { expect(leadText(readBag([askText({ id: 'fire-rated-doors', b: door.START['fire-rated-doors'], q: 2, m: { leaf: 'navy' } })]))).toMatch(/quantity 2, Doors: 1, Width: 100 cm, Height: 210 cm, Wall thickness: 14 cm.*Glass: Narrow window.*Fire rating you need: 60 minutes.*Door closer: Yes, Kick plate: Yes.*Door: Navy/); });
+});
+
+describe('tables and desks', () => {
+  const ids = Object.keys(table.START), on = Object.fromEntries('sf gt ex wh pw sl bx fo mo sc aj so lit cb lk tu fill'.split(' ').map((k, i) => [k, i])), legs = 'four taper block frame tleg cross tres ped drum panel'.split(' ');
+  const all = [...ids.map(id => table.normal(table.START[id])), ...['t', 'v', 'd', 'w'].flatMap(kind => legs.flatMap((lg, i) => ['rect', 'soft', 'round', 'oval', 'boat'].map((sh, j) => table.normal({ kind, lg, sh, ed: ['flat', 'round', 'thin'][(i + j) % 3], w: [60, 110, 160, 240, 480][(i + j) % 5], d: [45, 80, 120][(i + j) % 3], h: [36, 52, 74, 75, 100][(i * 2 + j) % 5], tt: 4, lay: j % 2 ? 'l' : 'i', hand: i % 2 ? 'r' : 'l', l: 200, dn: j, pd: ['none', 'l', 'r', 'b'][(i + j) % 4], mi: ['none', 'round', 'arch', 'rect', 'three'][j], hu: ['none', 'low', 'high'][i % 3], pp: 1 + j * 2, st: i * 2, ...Object.fromEntries(Object.keys(on).map((k, n) => [k, (n + i + j) % 2])) }))))];
+  test('all eighteen products have it, each with its own start', () => { expect(ids).toHaveLength(18); ids.forEach(id => { expect(BUILDS[id]).toBe(table); expect(product(id)).toBeTruthy(); expect(table.code(table.normal(table.START[id]))).toBe(table.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => {
+    ['', 'z.9', 't.9999.9999.999.round.thin.99.tres.l.999.r.9.b.x.y.9.99.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1', 't.30.30.20', 'd.90.120.70.rect.flat.2.tleg.l.10', 'constructor', ...all].forEach(x => { const o = table.normal(x), r = table.range(o); expect(table.normal(table.code(o))).toEqual(o); Object.keys(r).forEach(k => expect([table.code(o), k, o[k] >= r[k][0], o[k] <= r[k][1]]).toEqual([table.code(o), k, true, true])); expect(table.code(o).length).toBeLessThan(120); });
+  });
+  test('what is drawn stands on the floor, has the size of its top and as many chairs as it says', () => {
+    all.forEach(o => { const B = table.blocks(o), [W, H, D] = table.size(o), at = table.code(o); expect(JSON.stringify(B)).not.toMatch(/null/); B.forEach(b => b.s && b.s.forEach(v => expect([at, v > 0]).toEqual([at, true]))); const y = B.flatMap(b => (b.a ? [b.a[1], b.b[1]] : b.s && b.t !== 'pane' ? [b.c[1] - b.s[1] / 2] : [])); expect([at, Math.min(...y) >= -.2]).toEqual([at, true]);
+      const T = B.filter(b => ['top', 'pane'].includes(b.part) && b.c[1] > H - o.tt - 2 && b.c[1] < H + .5), q = b => (Math.abs(((b.ry || 0) / 90) % 2) === 1 ? [b.s[2], b.s[1], b.s[0]] : b.s), span = i => Math.max(...T.map(b => b.c[i] + q(b)[i] / 2)) - Math.min(...T.map(b => b.c[i] - q(b)[i] / 2)); expect([at, Math.abs(span(0) - W) < 1.5, Math.abs(span(2) - D) < 3, Math.abs(Math.max(...T.map(b => b.c[1] + b.s[1] / 2)) - H) < .2]).toEqual([at, true, true, true]);
+      if (o.kind === 't') expect([at, B.filter(b => b.part === 'cover').length / 2]).toEqual([at, o.st]); });
+  });
+  test('a round table stays round, a corner desk has a return, people come in pairs', () => {
+    const d = table.normal(table.START['dining-tables']), r = table.change(d, 'sh', 'round'); expect(r.w).toBe(r.d); expect(table.change(r, 'w', 140).d).toBe(140); expect(table.change(r, 'sh', 'rect').w).toBeGreaterThan(r.w); const k = table.change(table.normal(table.START['office-desks']), 'lay', 'l'); expect(k.lay).toBe('l'); expect(k.l).toBeGreaterThan(k.d); expect(table.size(k)[2]).toBe(k.l); expect(table.normal({ kind: 'w', pp: 5 }).pp).toBe(6); expect(table.size(table.normal({ kind: 'w', w: 140, d: 70, pp: 6 }))[0]).toBe(420);
+  });
+  test('Arabic has no English in it, every choice shown can be made, and the things on the table are never offered', () => {
+    all.forEach(o => { table.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(table.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([v, n]) => { expect(n[1]).toMatch(/[\u0600-\u06ff]|^\d$/); if (x.k !== 'pd' && x.k !== 'pp') expect([table.code(o), x.k, v, table.change(o, x.k, v)[x.k]]).toEqual([table.code(o), x.k, v, v]); }); if (x.t === 'pills') expect([table.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([table.code(o), x.k, true]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = table.parts(o, 'dining-tables').map(p => p.part), extra = table.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); table.blocks(o).forEach(b => expect([table.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([table.code(o), b.part, true])); });
+  });
+  test('the staff read the whole table', () => { expect(leadText(readBag([askText({ id: 'dining-tables', b: table.START['dining-tables'], q: 1, m: { top: 'travertine' } })]))).toMatch(/Shape: Rounded corners, Width: 220 cm, Depth: 100 cm, Height: 75 cm.*Legs: Trestle, Chairs: 6.*Top: Travertine/); });
 });
 
 test('pictures: says which products still wait for theirs, never fails for it', () => {
