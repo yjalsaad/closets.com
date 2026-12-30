@@ -81,7 +81,7 @@ describe('pieces without a price in the bag', () => {
 
 describe('on screen', () => {
   test('the home shows eleven rooms, and components on their own', () => {
-    show('/bloom-eshop'); expect(document.querySelectorAll('.bl-wall .bl-tile')).toHaveLength(11); expect(document.querySelectorAll('.bl-parts')).toHaveLength(1);
+    show('/bloom-eshop'); expect(document.querySelectorAll('.bl-wall .bl-tile')).toHaveLength(12); expect(screen.getByRole('heading', { name: 'Shop by room' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Living room' })[0].getAttribute('href')).toBe('/bloom-eshop/living-room-furniture');
   });
   test('Arabic category page: Arabic names and Arabic addresses', async () => {

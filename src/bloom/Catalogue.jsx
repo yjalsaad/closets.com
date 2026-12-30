@@ -15,7 +15,6 @@ import { designed } from './parts';
 import { usePrice } from './store';
 import { Stock, stockOf } from './Stock';
 import { B, K } from './text';
-import { toneOf } from './tones';
 
 const hrefOf = (path, L) => (L ? '/ar' : '') + path;
 export const designOf = p => { const x = p.design && preset(p.design); return x ? x.design : p.design ? decode(p.design) : null; };
@@ -65,7 +64,7 @@ export function Find({ L, value = '', onType, autoFocus }) {
 /** the rooms as tiles, then components and materials on their own: parts are never mixed with finished furniture */
 export function Rooms({ L, level: H = 'h3', skip }) {
   const rooms = categories.filter(c => !c.parts && c.id !== skip), parts = categories.filter(c => c.parts && c.id !== skip);
-  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item bl-tile" data-tone={toneOf(c.id)}><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
+  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item bl-tile"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
     {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><H className="bl-h3"><Link to={hrefOf(c.path, L)}>{c.n[L]}</Link></H><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</>);
 }
 

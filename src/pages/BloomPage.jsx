@@ -116,11 +116,12 @@ function Tone({ p, q0, L, go }) {
     <div className="bl-swatches" role="group" aria-label={B.colE[L]}>{list.map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => setQ(x.id)} />)}</div><button type="button" className="bl-btn bl-btn--line" onClick={() => go.design(d)}>{B.explore[L]}</button></div>);
 }
 
-/* The first screen is the shop itself: the title and the search among the rooms, each room in its own colour. */
+/* The first screen: the title and the search beside one large photo; then every room as a clear photo with its name below. */
 function Wall({ ctx }) {
-  const { L, go } = ctx, rooms = categories.filter(c => !c.parts);
-  return (<section className="bl-wall bl-wrap"><div className="bl-wall__head"><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p><Find L={L} /><div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={go.all}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div></div>
-    <ul className="bl-wall__rooms">{rooms.map((c, i) => <li key={c.id} className="bl-tile" data-tone={toneOf(c.id)}><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager={i < 6} /><h2 className="bl-tile__n"><Link to={(L ? '/ar' : '') + c.path}>{c.s[L]}</Link></h2><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul></section>);
+  const { L, go, keys } = ctx, top = some(shop.hero).find(p => keys.includes(p.design.k)) || preset('b1') || PRESETS[0];
+  return (<><section className="bl-open bl-wrap"><div className="bl-open__t"><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p><Find L={L} /><div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={go.all}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div></div>
+    <Shot id={photoOf(top)} img={top.img} d={top.design} eager sizes="(max-width: 760px) 100vw, 640px" /></section>
+    <section className="bl-wall bl-wrap"><h2 className="bl-h2">{K.byRoom[L]}</h2><ul className="bl-wall__rooms">{categories.map((c, i) => <li key={c.id} className="bl-tile"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager={i < 4} /><h3 className="bl-tile__n"><Link to={(L ? '/ar' : '') + c.path}>{c.s[L]}</Link></h3><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul></section></>);
 }
 /* what can be designed: the pieces with a builder and the made-to-size pieces of Bonsai's first page */
 function Yours({ ctx }) {
@@ -131,7 +132,7 @@ function Yours({ ctx }) {
     <div className="bl-words">{keys.map(k => <button key={k} type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}<button type="button" onClick={go.all}>{B.all[L]}</button></div></div></section>);
 }
 function Home({ ctx }) {
-  const { L, go, keys } = ctx, parts = categories.filter(c => c.parts);
+  const { L, go, keys } = ctx;
   return (<>
     <Wall ctx={ctx} />
     <div className="bl-wrap"><Stock ctx={ctx} max={8} more /></div>
@@ -139,8 +140,7 @@ function Home({ ctx }) {
     <Colours ctx={ctx} />
     {shop.band ? <section className="bl-band bl-wrap"><img src={shop.band} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section> : null}
     <section className="bl-sec bl-wrap"><div className="bl-headrow"><div><p className="bl-eye">{B.gridE[L]}</p><h2 className="bl-h2">{B.gridH[L]}</h2></div><button type="button" className="bl-btn bl-btn--line" onClick={go.all}>{B.browse[L]}</button></div>
-      <div className="bl-grid">{some(shop.grid).filter(x => keys.includes(x.design.k)).map(x => <Card key={x.id} p={x} ctx={ctx} />)}</div>
-      {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><h2 className="bl-h3"><Link to={(L ? '/ar' : '') + c.path}>{c.n[L]}</Link></h2><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</section>
+      <div className="bl-grid">{some(shop.grid).filter(x => keys.includes(x.design.k)).map(x => <Card key={x.id} p={x} ctx={ctx} />)}</div></section>
     <section className="bl-sec bl-wrap"><p className="bl-eye">{B.howE[L]}</p><h2 className="bl-h2">{B.howH[L]}</h2><ol className="bl-how">{B.how.map(([h, t]) => <li key={h[0]}><h3 className="bl-h3">{h[L]}</h3><p>{t[L]}</p></li>)}</ol>
       <div className="bl-meas"><h3 className="bl-h3">{B.measH[L]}</h3><ol>{B.meas.map(m => <li key={m[0]}>{m[L]}</li>)}</ol></div></section>
     <section className="bl-end"><div className="bl-wrap"><h2 className="bl-h2">{B.endH[L]}</h2><button type="button" className="bl-btn bl-btn--light" onClick={() => go.design((preset('b1') || PRESETS[0]).design)}>{B.start[L]}</button></div></section>
