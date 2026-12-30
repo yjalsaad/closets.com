@@ -55,8 +55,8 @@ const tail = { ask: ['Ask for a price online from The Closets Co. in Bahrain.', 
 const kinds = n => (n < 11 ? `${n} أنواع` : `${n} نوعًا`);
 const both = (en, ar) => ({ en, ar });
 const pagesOf = () => [
-  { page: 'bloom-eshop/all', path: `${ROOT}/all`, index: true, parent: 'bloom-eshop', label: both('All furniture', 'كل الأثاث'),
-    meta: both(['All furniture | Bloom eshop, The Closets Co.', 'Search the whole furniture catalogue or choose a room. Design a piece in 3D or ask for a price in Bahrain.'], ['كل الأثاث | متجر بلوم، ذا كلوزتس', 'ابحث في كتالوج الأثاث كاملًا أو اختر غرفة. صمّم قطعتك بالأبعاد الثلاثية أو اطلب السعر في البحرين.']) },
+  { page: 'bloom-eshop/all', path: `${ROOT}/all`, index: true, parent: 'bloom-eshop', label: both('Ready-made products', 'منتجات جاهزة'),
+    meta: both(['Ready-made products | Bloom eshop, The Closets Co.', 'Search the whole furniture catalogue or choose a room. Design a piece in 3D or ask for a price in Bahrain.'], ['كل الأثاث | متجر بلوم، ذا كلوزتس', 'ابحث في كتالوج الأثاث كاملًا أو اختر غرفة. صمّم قطعتك بالأبعاد الثلاثية أو اطلب السعر في البحرين.']) },
   ...categories.map(c => ({ page: page(c.path), path: c.path, index: true, parent: 'bloom-eshop', label: both(c.n[0], c.n[1]),
     meta: both([`${c.n[0]} | Bloom eshop, The Closets Co.`, `${c.line[0]} ${c.items.length} kinds to choose from. Design online or ask for a price in Bahrain.`], [`${c.n[1]} | متجر بلوم، ذا كلوزتس`, `${c.line[1]} تصفّح ${kinds(c.items.length)}، وصمّم عبر الموقع أو اطلب السعر في البحرين.`]) })),
   ...products.map(p => ({ page: page(p.path), path: p.path, index: true, parent: page(category(p.category).path), label: both(p.n[0], p.n[1]),

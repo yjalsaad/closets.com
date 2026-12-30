@@ -24,8 +24,10 @@ export const slides = p => (p.parts || !modelOf(p) || (p.size.includes('l') && p
 /** the size of the piece with the measures a visitor has chosen */
 export function sizeOf(p, s, size) { const out = [...size]; slides(p).forEach(k => { if (s && s[k]) SIDES[k].forEach(i => { out[i] = s[k]; }); }); return out; }
 export const sideOf = k => SIDES[k][0];
-/** it opens in the product designer; the seven made-to-size pieces have a designer of their own */
-export const designed = p => !!p && p.mode !== 'design' && !!modelOf(p);
+/** [BLOOM-TWO 2026-12-30] The shop has two sides: "Design your product" and "Ready-made products". A catalogue product crosses over when its model really changes like the seven made-to-size pieces
+    (parts added and removed, not only stretched and coloured). Its model id goes in here then, one by one; until then it is sold as it is pictured. */
+export const FINISHED = new Set([]);
+export const designed = p => !!p && p.mode !== 'design' && !!modelOf(p) && FINISHED.has(p.model || p.id);
 /** the sizes a visitor may choose, around the size of the model */
 export const rangeOf = size => size.map((v, i) => { const [a, b] = [[.7, 1.5], [.85, 1.2], [.8, 1.25]][i]; return [Math.max(1, Math.round(v * a)), Math.max(2, Math.round(v * b))]; });
 /** part -> material for the 3D view */
@@ -36,7 +38,7 @@ export function choose(p, m) {
   Object.keys(m).slice(0, 8).forEach(k => { const x = material(m[k]); if (x && /^[\w .-]{1,40}$/.test(k) && md.parts.some(q => q.part === k) && groupsOf(k).includes(x.group)) out[k] = x.id; }); return out;
 }
 /** true while the piece has the size it was priced in */
-export function standard(p, s) { const md = modelOf(p); return !md || !s || slides(p).every(k => !s[k] || Math.abs(s[k] - md.size[sideOf(k)]) < 1); }
+export function standard(p, s) { const md = modelOf(p); return !md || !s || !designed(p) || slides(p).every(k => !s[k] || Math.abs(s[k] - md.size[sideOf(k)]) < 1); }
 /** the word lists that the materials of a part replace: a covering or a colour is chosen on the piece itself */
 const SAID = { cover: ['cover'], colour: ['cover', 'wood', 'paint'], wood: ['wood', 'paint'], tone: ['wood'], top: ['stone'], metal: ['metal'] };
 export const asked = p => { const md = modelOf(p); return p.options.filter(g => !(SAID[g] && md && md.parts.some(q => SAID[g].includes(q.part)))); };

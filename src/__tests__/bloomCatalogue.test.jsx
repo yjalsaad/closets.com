@@ -8,7 +8,7 @@ import LIST from '../bloom/catalogue/list.json';
 import { OPTIONS, PARTS, categories, pages, product, products, search } from '../bloom/catalogue';
 import { MAX_LEAD, MAX_LINES, MAX_NOTE, MAX_TEXT, addLine, askText, asksOf, designsOf, fits, leadText, noteOf, num, readBag, readLine } from '../bloom/lines';
 import { FINISHES, KEYS, MATERIALS, PRESETS, decode, encode, materialsOf, preset } from '../bloom/model';
-import { asked, designed, groupsOf, modelOf, partName, rangeOf, said, standard } from '../bloom/parts';
+import { FINISHED, asked, designed, groupsOf, modelOf, partName, rangeOf, said, standard } from '../bloom/parts';
 import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
 import { designOf, resolve } from '../bloom/Catalogue';
@@ -93,7 +93,7 @@ describe('on screen', () => {
   });
   test('only pieces without a price: one lead like the contact form, never a quotation', async () => {
     show('/bloom-eshop/living-room-furniture/sofas'); expect(document.querySelector('.bl-product__price').textContent).toBe('Price after your request');
-    fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); fireEvent.click(screen.getByRole('button', { name: '3 seats' })); fireEvent.change(screen.getByLabelText('Width'), { target: { value: '220' } }); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
+    fireEvent.click(screen.getByRole('button', { name: '3 seats' })); fireEvent.change(screen.getByLabelText('Width'), { target: { value: '220' } }); fireEvent.click(screen.getByRole('button', { name: 'More: Quantity' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ask for a price' })); await settle();
     const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(within(bag).getByText('1 item is priced after your request')).toBeTruthy(); expect(bag.textContent).not.toMatch(/BD|Total/);
     fireEvent.change(within(bag).getByLabelText('Your name'), { target: { value: 'Test Person' } }); fireEvent.change(within(bag).getByLabelText('Mobile number'), { target: { value: '33000000' } }); const go = within(bag).getByRole('button', { name: 'Send my request' });
@@ -119,7 +119,13 @@ describe('on screen', () => {
   });
 });
 
+test('two sides: what is designed and what is ready-made never mix', () => {
+  expect(FINISHED.size).toBe(0); show('/bloom-eshop/living-room-furniture'); const g = document.querySelectorAll('.bl-items'); expect(g).toHaveLength(2); expect(g[0].textContent).toContain('Sofas'); expect(g[0].textContent).not.toMatch(/Start designing|Bookcases/); expect(g[1].textContent).toContain('Bookcases'); expect(g[1].querySelectorAll('button.bl-btn--card')).toHaveLength(g[1].children.length);
+  expect(within(document.querySelector('.bl-group')).getByRole('heading', { level: 2 }).textContent).toBe('Design your product');
+});
+
 describe('start designing', () => {
+  beforeAll(() => products.forEach(p => FINISHED.add(p.id))); afterAll(() => FINISHED.clear());   // every model is ready for the day it is finished
   test('every product opens in 3D: its own model, or the designer of the seven pieces', () => {
     products.forEach(p => { expect([p.id, p.mode === 'design' || designed(p)]).toEqual([p.id, true]); if (p.mode === 'design') return; const m = modelOf(p), r = rangeOf(m.size); expect(fs.existsSync(`public${m.url}`)).toBe(true); expect(m.size.every((v, i) => v >= r[i][0] && v <= r[i][1])).toBe(true); m.parts.forEach(q => { expect(partName(q.part)[1]).toMatch(AR); expect(materialsOf(groupsOf(q.part)).length).toBeGreaterThan(3); }); });
     MATERIALS.forEach(m => { expect(m.n[1]).toMatch(AR); expect(FINISHES.some(f => f.id === m.id)).toBe(false); });

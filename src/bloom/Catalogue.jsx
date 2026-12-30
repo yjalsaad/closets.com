@@ -18,6 +18,9 @@ const hrefOf = (path, L) => (L ? '/ar' : '') + path;
 export const designOf = p => { const x = p.design && preset(p.design); return x ? x.design : p.design ? decode(p.design) : null; };
 /** a product is designed in 3D only while Bonsai offers that kind of piece */
 export const canDesign = (p, keys) => p.mode === 'design' && keys.includes(designOf(p).k);
+/** the two sides of the shop: what a visitor designs, and what is sold as it is pictured */
+const sides = (list, keys) => { const mine = p => canDesign(p, keys) || designed(p); return [list.filter(p => !mine(p)), list.filter(mine)]; };
+const Yours = ({ list, ctx, level }) => (list.length ? <section className="bl-group"><h2 className="bl-h3">{K.pieces[ctx.L]}</h2><p className="bl-lede">{K.piecesP[ctx.L]}</p><div className="bl-items">{list.map(p => <ProductCard key={p.id} p={p} ctx={ctx} level={level || 'h3'} />)}</div></section> : null);
 
 /** The picture of a product. The drawing behind it is always there, so a picture that has not arrived yet leaves a calm tile, with or without JavaScript. */
 export const srcOf = p => (p.imgs && p.imgs[0]) || `/bloom/p/${p.id}.webp`;
@@ -36,9 +39,9 @@ export function Price({ d, L, lang }) { const { price } = usePrice(d); return <>
 /** one card for every category: picture, heart, name, size, price, Start designing */
 export function ProductCard({ p, ctx, level: H = 'h2' }) {
   const { L, lang, go, keys, saved = [], toggle } = ctx, d = canDesign(p, keys) ? designOf(p) : null, three = !d && designed(p), code = d ? encode(d) : askText({ id: p.id }), on = saved.includes(code), [ref, seen] = useSeen(), size = d ? sizeText(d) : three && !p.parts ? modelOf(p).size.join(' × ') : '';
-  return (<article className="bl-item" ref={ref}><Pic p={p} />{d || three ? <button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${p.n[L]}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button> : null}<H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H>
-    <p className="bl-item__s">{size ? <><bdi dir="ltr">{size}</bdi> {B.cm[L]}</> : null}</p><p className="bl-item__p">{d ? (seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />) : p.price ? <PriceOf p={p} L={L} /> : <small>{K.later[L]}</small>}</p>
-    {d || three ? <button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${p.n[L]}`} onClick={() => (d ? go.design(d) : go.studio({ id: p.id }))}>{K.start[L]}</button> : null}{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);
+  return (<article className="bl-item" ref={ref}><Pic p={p} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${p.n[L]}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button><H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H>
+    {size ? <p className="bl-item__s"><bdi dir="ltr">{size}</bdi> {B.cm[L]}</p> : null}<p className="bl-item__p">{d ? (seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />) : p.price ? <PriceOf p={p} L={L} /> : <small>{K.later[L]}</small>}</p>
+    {d || three ? <button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${p.n[L]}`} onClick={() => (d ? go.design(d) : go.studio({ id: p.id }))}>{K.start[L]}</button> : <Link className="bl-btn bl-btn--card" tabIndex={-1} aria-hidden="true" to={hrefOf(p.path, L)}>{K.see[L]}</Link>}{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);
 }
 
 /** the row above every category: search, the filters it needs, order */
@@ -66,11 +69,12 @@ export function Rooms({ L, level: H = 'h3', skip }) {
 export const Trail = ({ L, up = [] }) => <nav className="bl-trail" aria-label={K.trail[L]}>{[[B.home[L], '/bloom-eshop'], ...up].map(([n, path]) => <Link key={path} to={hrefOf(path, L)}>{n}</Link>)}</nav>;
 
 export function AllPage({ ctx }) {
-  const { L, sp, setSp } = ctx, q = sp.get('q') || '', list = search(q), done = list.filter(p => !p.parts), parts = list.filter(p => p.parts);
+  const { L, sp, setSp } = ctx, q = sp.get('q') || '', list = search(q), [done, yours] = sides(list.filter(p => !p.parts), ctx.keys), parts = list.filter(p => p.parts);
   const put = v => { const n = new URLSearchParams(sp); if (v) n.set('q', v); else n.delete('q'); setSp(n, { replace: true }); };
-  return (<div className="bl-wrap bl-col"><Trail L={L} /><h1 className="bl-h1 bl-h1--s">{K.all[L]}</h1><p className="bl-lede">{K.lede[L]}</p><Find L={L} value={q} onType={put} />
+  return (<div className="bl-wrap bl-col"><Trail L={L} /><h1 className="bl-h1 bl-h1--s">{K.all[L]}</h1><p className="bl-lede">{K.allP[L]}</p><Find L={L} value={q} onType={put} />
     <p className="bl-found" role="status">{q.trim() ? (list.length ? K.found(list.length)[L] : K.none[L]) : ''}</p>
     {done.length ? <div className="bl-items">{done.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}
+    <Yours list={yours} ctx={ctx} />
     {parts.length ? <section className="bl-group"><h2 className="bl-h3">{(categories.find(c => c.parts) || { n: K.parts }).n[L]}</h2><div className="bl-items">{parts.map(p => <ProductCard key={p.id} p={p} ctx={ctx} level="h3" />)}</div></section> : null}
     {list.length ? null : <Rooms L={L} level="h2" />}</div>);
 }
@@ -78,9 +82,10 @@ export function AllPage({ ctx }) {
 export function CategoryPage({ c, ctx }) {
   const { L, sp, setSp } = ctx, q = sp.get('q') || '', sort = sp.get('sort') || '', put = (k, v) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
   const found = q.trim() ? search(q) : null, list = c.items.filter(p => !found || found.includes(p)), cost = p => p.price || Infinity; if (sort === 'name') list.sort((a, b) => a.n[L].localeCompare(b.n[L], L ? 'ar' : 'en')); if (sort === 'low') list.sort((a, b) => (cost(a) === cost(b) ? 0 : cost(a) - cost(b)));
+  const [ready, yours] = sides(list, ctx.keys);
   return (<div className="bl-wrap bl-col"><Trail L={L} up={[[K.all[L], '/bloom-eshop/all']]} /><h1 className="bl-h1 bl-h1--s">{c.n[L]}</h1><p className="bl-lede">{c.line[L]}</p>
     <Shelf L={L} q={q} onQ={v => put('q', v)} sort={sort} onSort={v => put('sort', v)} ways={[['name', K.az], ...(c.items.some(p => p.price) ? [['low', K.cheap]] : [])]} />
-    {list.length ? <div className="bl-items">{list.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
+    {ready.length ? <div className="bl-items">{ready.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}<Yours list={yours} ctx={ctx} />{list.length ? null : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
 }
 
 const EMPTY = { o: {}, s: {}, q: '1', n: '' };
