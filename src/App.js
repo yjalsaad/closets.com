@@ -10,6 +10,7 @@ import { formatBHD } from './i18n/format';
 import { SkipLink, RouteAnnouncer } from './a11y/RouteA11y'; // [A11Y] skip link + route-change focus/announce
 import { ModalPanel, useDialog } from './a11y/dialog'; // [A11Y] real modals: role=dialog, focus trap, Esc, focus return
 import { useAutoAdvance } from './a11y/motion';
+import { useNavFit } from './design/useNavFit'; // [NAV-FIT] the menu always fits the screen
 import SectionBoundary from './safety/SectionBoundary'; // [RESILIENCE] granular error boundaries
 import { sanitizeProducts, sanitizeBanners, sanitizeTestimonials, sanitizeProjects, sanitizeRows, cmsValue, str as safeStr } from './safety/sanitize';
 import ConsentBanner from './privacy/ConsentBanner'; // [PRIVACY] consent that gates non-essential processing
@@ -2481,6 +2482,7 @@ const NAV_GROUPS = [
 // Flat top-level links that have no dropdown.
 const NAV_FLAT = [['E-shop', 'e-shop'], ['Bloom eshop', 'bloom-eshop'], ['Offers', 'offers'], ['Showrooms', 'showrooms']];
 // Priority + More layout: only these 4 mega groups render as top-level buttons, in order.
+const NAV_DROP = [7, 6, 2, 3, 1, 0, 4, 5]; // [NAV-FIT] on a small screen these move into More first: Campaign, Showrooms, Doors, Design studio; the two shops stay longest
 const NAV_PRIMARY_KEYS = ['kitchens', 'wardrobes', 'doors', 'studio'];
 // "More ▾" dropdown — a simple 3-column mega grouping the demoted groups + utility pages.
 // Column labels reuse existing NAV_LABEL_KEY entries; leaf labels reuse existing keys where possible.
@@ -2681,12 +2683,16 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
   const groups = NAV_PRIMARY_KEYS.map(k => (k === 'studio' ? studioG : NAV_GROUPS.find(x => x.key === k))).filter(Boolean);
   const labelFor = (l) => (l === 'Design your own' ? tr('navDesignYourOwn') : l === 'AI YAS' ? tr('navAiYas') : l === 'Design Lab' ? tr('navDesignLab') : L(l));
   const colTitle = (t) => (t === aiCol.title ? t : L(t));
+  // [NAV-FIT 2026-12-30] items that do not fit the screen move into "More" (src/design/useNavFit.js); the current page stays marked there
+  const links = [['e-shop', '/e-shop', L('E-shop'), page==='e-shop'], ['bloom-eshop', '/bloom-eshop', lang==='ar' ? 'متجر بلوم' : 'Bloom eshop', /^bloom-/.test(page)], ['showrooms', '/showrooms', L('Showrooms'), page==='showrooms'], ['campaign', '/campaign', L('Campaign'), page==='campaign']];
+  const bar = useRef(null); const { out, compact } = useNavFit(bar, NAV_DROP, 4, lang + page + !!user); const over = (i) => out.includes(i) || undefined;
+  const hiddenLinks = [...groups.map(g => [g.key, navToPath(g.feature || g.columns[0].items[0][1]), L(g.label)]), ...links].filter((x, i) => over(i));
   const activeMega = openMega === 'more' ? MORE_GROUP : groups.find(x => x.key === openMega);
   const phone = FACTS.phoneHref;
 
   return (<>
     <header className="site-header" data-scrolled={scrolled ? 'true' : 'false'}>
-      <nav aria-label={lang==='ar' ? 'التنقل الرئيسي' : 'Main'} onMouseLeave={scheduleClose} className="site-header__bar">
+      <nav aria-label={lang==='ar' ? 'التنقل الرئيسي' : 'Main'} onMouseLeave={scheduleClose} ref={bar} data-compact={compact || undefined} className="site-header__bar">
         <Link to="/" className="brand hit44" onClick={()=>{ setMenuOpen(false); }} aria-label="The Closets, home">
           {(cms('header.logo', '') || siteLogo)
             ? <img src={cms('header.logo', '') || siteLogo} alt="The Closets" />
@@ -2694,10 +2700,10 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
         </Link>
 
         <div className="nav-desk" onMouseLeave={scheduleClose}>
-          {groups.map(g => {
+          {groups.map((g, gi) => {
             const on = openMega === g.key;
             return (
-              <div key={g.key} onMouseEnter={()=>openMenu(g.key)}>
+              <div key={g.key} data-over={over(gi)} onMouseEnter={()=>openMenu(g.key)}>
                 <NavTop to={g.feature ? navToPath(g.feature) : null} className="nav-link"
                   onClick={()=> g.feature ? (setOpenMega(null), setMenuOpen(false)) : setOpenMega(on?null:g.key)}
                   aria-expanded={on} aria-haspopup="true" aria-controls={on ? 'mega-panel' : undefined} data-mega-trigger={g.key} onKeyDown={(e)=>onTriggerKey(e, g.key)}
@@ -2707,10 +2713,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
               </div>
             );
           })}
-          <Link to="/e-shop" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='e-shop' ? 'page' : undefined}>{L('E-shop')}</Link>
-          <Link to="/bloom-eshop" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={/^bloom-/.test(page) ? 'page' : undefined}>{lang==='ar' ? 'متجر بلوم' : 'Bloom eshop'}</Link>
-          <Link to="/showrooms" className="nav-link" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='showrooms' ? 'page' : undefined}>{L('Showrooms')}</Link>
-          <Link to="/campaign" className="nav-link nav-link--wide" onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={page==='campaign' ? 'page' : undefined}>{L('Campaign')}</Link>{/* [CAMPAIGN-MENU] the live reward campaign */}
+          {links.map(([k, to, label, here], i) => <Link key={k} to={to} className="nav-link" data-over={over(groups.length + i)} onMouseEnter={()=>setOpenMega(null)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} aria-current={here ? 'page' : undefined}>{label}</Link>)}
           <div onMouseEnter={()=>openMenu('more')}>
             <button type="button" className="nav-link" onClick={()=>setOpenMega(openMega==='more'?null:'more')} aria-expanded={openMega==='more'} aria-haspopup="true" aria-controls={openMega==='more' ? 'mega-panel' : undefined} data-mega-trigger="more" onKeyDown={(e)=>onTriggerKey(e, 'more')}>
               {tr('navMore')}<Icon name="chevron-down" />
@@ -2735,7 +2738,8 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
     {/* Desktop mega panel — fixed under the header */}
     {activeMega && (
       <div id="mega-panel" className="mega hide-mobile" role="group" aria-label={L(activeMega.label)} onKeyDown={onPanelKey} onBlur={onPanelBlur} onMouseEnter={()=>openMenu(openMega)} onMouseLeave={scheduleClose}>
-        <div className="mega__inner" style={{ gridTemplateColumns: (activeMega.feature ? '1.3fr ' : '') + 'repeat(' + activeMega.columns.length + ', 1fr)' }}>
+        <div className="mega__inner" style={{ gridTemplateColumns: (activeMega.feature ? '1.3fr ' : '') + 'repeat(' + (activeMega.columns.length + (openMega === 'more' && hiddenLinks.length ? 1 : 0)) + ', 1fr)' }}>
+          {openMega === 'more' && hiddenLinks.length ? <div className="mega__col is-accent"><h3>{tr('menu')}</h3>{hiddenLinks.map(([k, to, label, here]) => <Link key={k} to={to} aria-current={here ? 'page' : undefined} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }}>{label}</Link>)}</div> : null}
           {activeMega.feature && (
             <Link to={navToPath(activeMega.feature)} onClick={()=>{ setOpenMega(null); setMenuOpen(false); }} className="mega__feature tile-zoom">
               <Photo src={activeMega.feature==='kitchen'?HOME_IMG.kitchen:HOME_IMG.walkin} alt="" imgClass="tz" style={{ position:'absolute', inset:0 }} />

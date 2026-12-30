@@ -23,7 +23,7 @@
 /* second bar: pieces, saved, bag */
 .bl-bar { position: sticky; top: var(--nav-h); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-4); padding: 6px max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); background: var(--bl-green); color: var(--bl-paper); }
 .bl .bl-bar__name { min-height: 44px; font-family: var(--font-head); font-weight: var(--fw-display-strong); font-size: var(--fs-md); white-space: nowrap; }
-.bl-bar nav { flex: 1; min-width: 0; display: flex; gap: var(--space-4); overflow-x: auto; scrollbar-width: none; } .bl-bar nav::-webkit-scrollbar { display: none; }
+.bl-bar nav { flex: 1; min-width: 0; display: flex; gap: var(--space-4); overflow-x: auto; scrollbar-width: none; } .bl-bar nav::-webkit-scrollbar { display: none; } .bl-bar nav { padding-inline-end: 40px; --bl-fade: to right; -webkit-mask-image: linear-gradient(var(--bl-fade), black calc(100% - 40px), transparent); mask-image: linear-gradient(var(--bl-fade), black calc(100% - 40px), transparent); } [dir="rtl"] .bl-bar nav { --bl-fade: to left; }
 .bl .bl-bar nav button { min-height: 44px; white-space: nowrap; font-size: var(--fs-sm); opacity: .82; } .bl .bl-bar nav button:hover, .bl .bl-bar nav button[aria-current] { opacity: 1; text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; }
 .bl-bar__a { display: flex; } .bl .bl-bar .bl-round:hover { background: var(--bl-green-2); } .bl-bar :focus-visible { outline-color: var(--bl-paper); }
 

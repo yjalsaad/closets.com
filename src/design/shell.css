@@ -195,3 +195,12 @@ html[lang="ar"] .footer__legal { font-size: var(--fs-sm); }
   .site-header, .dock, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 }
 @media (prefers-reduced-motion: reduce) { .appcard, .appstep__card { animation: none; } }
+
+/* ---------- [NAV-FIT 2026-12-30] the menu always fits (src/design/useNavFit.js) ----------
+   Items never shrink or get cut: what has no room goes into "More"; below four items the menu button takes over. Before it is measured, a second line is simply not seen. */
+.nav-desk { flex-wrap: wrap; row-gap: var(--space-8); height: 54px; overflow: hidden; } .nav-desk > * { flex: none; white-space: nowrap; } .nav-desk > [data-over] { display: none; }
+.site-header__bar > .brand { flex: none; } .site-header__bar[data-measure] > .nav-desk { flex-wrap: nowrap; } .site-header__bar[data-measure] > .nav-desk > [data-over] { display: block; } .site-header__bar[data-measure] > .nav-desk > a[data-over] { display: inline-flex; }
+@media (min-width: 1080px) { .site-header__bar[data-compact] > .nav-desk { visibility: hidden; position: absolute; } .site-header__bar[data-compact]:not([data-measure]) .nav-burger { display: inline-flex; } .site-header__bar[data-compact] > .nav-actions { margin-inline-start: auto; } }
+@media (min-width: 1600px) { .site-header__bar { max-width: 1720px; } .nav-cta .full { display: none; } .nav-cta .short { display: inline; } }
+@media (max-width: 400px) { .site-header__bar { gap: var(--space-2); padding-inline: var(--space-2); } .site-header__bar > .brand { padding-inline: var(--space-3); min-width: 0; flex: 0 1 auto; } .site-header__bar > .brand .brand__word { font-size: 15px; letter-spacing: .06em; white-space: nowrap; } .site-header__bar > .nav-actions { padding-inline: 0; gap: 0; } }
+@media (max-width: 345px) { .site-header__bar > .brand .brand__word { font-size: 13px; letter-spacing: .02em; } .site-header__bar > .nav-actions .nav-iconbtn { min-width: 40px; padding-inline: var(--space-1); } }
