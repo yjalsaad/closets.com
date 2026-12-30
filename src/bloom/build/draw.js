@@ -43,22 +43,25 @@ function pane({ s: [w, h, t], top = 0 }) {
   const g = new THREE.ExtrudeGeometry(S, { depth: t - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 5, curveSegments: 28 }); g.translate(0, 0, -(t - 2 * e) / 2); return [plain(g)];
 }
 const UP = new THREE.Vector3(0, 1, 0);
+/** what is drawn and never chosen: glass, a mirror, a light */
+const CLEAR = { glass: () => new THREE.MeshStandardMaterial({ color: '#dfe8e6', transparent: true, opacity: .2, roughness: .06, metalness: .1, envMapIntensity: 1, depthWrite: false }), mirror: () => new THREE.MeshStandardMaterial({ color: '#c9d2d3', roughness: .07, metalness: .95, envMapIntensity: 1.25 }), glow: () => new THREE.MeshStandardMaterial({ color: '#fff3df', emissive: '#ffe3b8', emissiveIntensity: .9, roughness: .9 }) };
 export function createBuild({ look }) {
+  const own = {}, clear = k => own[k] || (own[k] = CLEAR[k]());
   const g = new THREE.Group(), kept = new Map(); let round = 0;
   /* a shape that did not change is not made again: a slider moves only what it changes */
   const shape = (b, i) => { const key = JSON.stringify([b.t, b.s, b.r, b.crown, b.belly, b.flat, b.axis, b.soft, b.pipe, b.t === 'pillow' ? b.seed : b.t === 'pane' ? b.top : i % 4]); let x = kept.get(key); if (!x) { x = { m: b.t === 'pad' ? pad(b, i % 4) : b.t === 'pane' ? pane(b) : pillow(b, b.seed || 0) }; kept.set(key, x); } x.round = round; return x.m; };
   return {
     g,
     show(d) {
-      round += 1; g.children.forEach(m => { if (m.userData.own) m.geometry.dispose(); }); g.clear(); const made = Object.fromEntries(d.parts.map(p => [p.part, look((d.m && d.m[p.part]) || { hex: p.hex, tex: p.tex, group: p.kind === 'cover' ? 'fabric' : p.kind }, p.kind === 'wood')]));
+      round += 1; g.children.forEach(m => { if (m.userData.own) m.geometry.dispose(); }); g.clear(); const made = Object.fromEntries(d.parts.map(p => [p.part, CLEAR[p.kind] ? clear(p.kind) : look((d.m && d.m[p.part]) || { hex: p.hex, tex: p.tex, group: p.kind === 'cover' ? 'fabric' : p.kind }, p.kind === 'wood')]));
       d.blocks.forEach((b, i) => {
-        const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
+        const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
         if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), m = add(plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), 20), 1, 960), true); m.position.copy(a).add(e).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, e.sub(a).normalize()); return; }
         if (b.t === 'box') { add(grain(new THREE.BoxGeometry(...b.s), b.s), true).position.set(...b.c); return; }
         shape(b, i).forEach(geo => { const m = add(geo, false); m.position.set(...b.c); m.rotation.order = 'YXZ'; m.rotation.set(...['rx', 'ry', 'rz'].map(k => ((b[k] || 0) * Math.PI) / 180)); });
       });
       kept.forEach((x, k) => { if (x.round < round - 40) { x.m.forEach(q => q.dispose()); kept.delete(k); } });
     },
-    destroy() { g.children.forEach(m => m.geometry.dispose()); kept.forEach(x => x.m.forEach(q => q.dispose())); g.clear(); },
+    destroy() { Object.values(own).forEach(m => m.dispose()); g.children.forEach(m => m.geometry.dispose()); kept.forEach(x => x.m.forEach(q => q.dispose())); g.clear(); },
   };
 }

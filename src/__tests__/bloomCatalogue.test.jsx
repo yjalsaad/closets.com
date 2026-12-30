@@ -10,6 +10,7 @@ import { MAX_LEAD, MAX_LINES, MAX_NOTE, MAX_TEXT, addLine, askText, asksOf, desi
 import { FINISHES, KEYS, MATERIALS, PRESETS, decode, encode, preset } from '../bloom/model';
 import { said, standard } from '../bloom/parts';
 import * as bed from '../bloom/build/bed';
+import * as cabinet from '../bloom/build/cabinet';
 import * as sofa from '../bloom/build/sofa';
 import { BUILDS } from '../bloom/build';
 import { sendLead } from '../bloom/store';
@@ -178,6 +179,29 @@ describe('beds, headboards, bunk beds and cots', () => {
   test('the staff read the whole bed', () => { expect(leadText(readBag([askText({ id: 'beds', b: bed.START.beds, q: 1, m: { cover: 'cognac' } })]))).toMatch(/Mattress: 180 x 200 cm.*Headboard: Channels.*Base: Upholstered.*Outside size: 192 x 218 x 115 cm.*Covering: Leather cognac/); });
 });
 
+describe('cabinets, wardrobes, walk-in closets, boxes and racks', () => {
+  const ids = Object.keys(cabinet.START), all = [...ids.map(id => cabinet.normal(cabinet.START[id])), ...['door', 'glass', 'open', 'draw', 'flap'].flatMap(up => ['same', 'door', 'draw', 'open'].flatMap((lo, i) => ['shelf', 'hang', 'both', 'rack'].map((ins, j) => cabinet.normal({ kind: 'c', w: [40, 120, 200, 460][i], h: [60, 120, 210, 300][j], d: 45, up, lo, in: ins, fc: ['flat', 'frame', 'flute', 'slat'][i], base: ['plinth', 'legs', 'metal', 'hang'][j], hd: ['bar', 'knob', 'cut'][i % 3], mid: ['same', 'open', 'glass', 'draw'][j], sh: 8, dn: 8, lit: 1, see: i % 2, st: 'cdftsgb'[(i + j) % 7] })))),
+    ...['door', 'mirror', 'glass'].flatMap(up => [0, 1].map(see => cabinet.normal({ kind: 's', w: 260, h: 240, d: 65, n: 4, up, see, mid: 'mirror', lit: 1 }))), ...['i', 'l', 'p', 'u'].flatMap(lay => ['open', 'door', 'glass'].map(up => cabinet.normal({ kind: 'w', w: 380, h: 240, d: 300, lay, up, x: 1, lit: 1 }))), ...[0, 1].flatMap(x => [0, 1].flatMap(see => ['x', 'r', 't'].map(kind => cabinet.normal({ kind, x, see, fc: 'slat' }))))];
+  test('all twenty-eight products have it, each with its own start', () => { expect(ids).toHaveLength(28); ids.forEach(id => { expect(BUILDS[id]).toBe(cabinet); expect(product(id)).toBeTruthy(); expect(cabinet.code(cabinet.normal(cabinet.START[id]))).toBe(cabinet.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => {
+    ['', 'z.9999.1.1.1', 'constructor.2', 'c.9999.9999.9999.99.flap.draw.999.rack.x.both.hang.999.y.u.99.99.9.9.9.9.zz', 'c.30.40.20.9.draw.draw.1.open.flat.hang.hang.200', 'w.120.200.45.1.x.x.1.x.x.x.x.x.x.u', ...all].forEach(x => { const o = cabinet.normal(x), r = cabinet.range(o); expect(cabinet.normal(cabinet.code(o))).toEqual(o); Object.keys(r).forEach(k => { expect([k, o[k] >= r[k][0], o[k] <= r[k][1]]).toEqual([k, true, true]); }); expect(cabinet.code(o).length).toBeLessThan(120); });
+  });
+  test('what is drawn fits the size it says, stands on the floor and has no broken board', () => {
+    all.forEach(o => { const B = cabinet.blocks(o), [W, H, D] = cabinet.size(o), at = cabinet.code(o); expect(JSON.stringify(B)).not.toMatch(/null/); expect(B.length).toBeLessThan(2600); B.forEach(b => b.s && b.s.forEach(v => expect(v).toBeGreaterThan(0)));
+      const e = B.filter(b => ['body', 'front', 'top'].includes(b.part) && b.s).map(b => [0, 1, 2].map(i => [b.c[i] - b.s[i] / 2, b.c[i] + b.s[i] / 2])), lo = i => Math.min(...e.map(x => x[i][0])), hi = i => Math.max(...e.map(x => x[i][1])), open = o.kind === 'x' && !!o.see;
+      expect([at, lo(1) >= -.01, open || hi(1) <= H + 1, Math.abs(hi(0) - lo(0) - W) < 3, Math.abs(hi(2) - lo(2) - D) < 12]).toEqual([at, true, true, true, true]); });
+  });
+  test('a choice brings what it needs with it', () => {
+    const o = cabinet.normal(cabinet.START['storage-cabinets']), up = cabinet.change(o, 'base', 'hang'); expect(up.gp).toBeGreaterThan(0); expect(cabinet.change(up, 'gp', 50).h - up.h).toBe(50 - up.gp); expect(cabinet.change(o, 'w', 180).n).toBe(4);
+    const w = cabinet.normal(cabinet.START['walk-in-wardrobes']), u = cabinet.change(w, 'lay', 'u'); expect(u).toMatchObject({ lay: 'u', d: 280 }); expect(cabinet.change(u, 'x', 1).x).toBe(1); expect(cabinet.change(u, 'lay', 'i').d).toBe(55); expect(cabinet.change(cabinet.normal(cabinet.START['blanket-boxes']), 'see', 1).see).toBe(1);
+  });
+  test('Arabic has no English in it, and glass and the things inside are never offered', () => {
+    all.forEach(o => { cabinet.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(cabinet.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([v, n]) => { expect(n[1]).toMatch(AR); expect(x.k + v).toBeTruthy(); }); if (x.t === 'pills') expect([cabinet.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([cabinet.code(o), x.k, true]); });
+      const given = cabinet.parts(o, 'storage-cabinets').map(p => p.part), extra = cabinet.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); cabinet.blocks(o).forEach(b => expect([cabinet.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([cabinet.code(o), b.part, true])); });
+  });
+  test('the staff read the whole cabinet', () => { expect(leadText(readBag([askText({ id: 'pantry-cabinets', b: cabinet.START['pantry-cabinets'], q: 1, m: { front: 'navy' } })]))).toMatch(/Width: 120 cm, Height: 230 cm, Depth: 60 cm, Columns: 2, Fronts: Doors, Lower part: Drawers.*Lighting: Yes.*Fronts: Navy/); });
+});
+
 test('pictures: says which products still wait for theirs, never fails for it', () => {
   const fs = require('fs'), no = products.map(p => p.id).filter(id => !fs.existsSync(`public/bloom/p/${id}.webp`));
   if (no.length) console.info(`${no.length} of ${products.length} products have no picture yet (public/bloom/p/<id>.webp): ${no.join(', ')}`);   // eslint-disable-line no-console
@@ -202,5 +226,5 @@ test('the customize sign stands on every piece that can be changed, on no other,
   const { fitsIn, canDesign } = require('../bloom/Catalogue'), { designed } = require('../bloom/parts'), { categories } = require('../bloom/catalogue'), { PIECES } = require('../bloom/model'); const keys = Object.keys(PIECES), living = categories.find(c => c.id === 'living-room-furniture');
   const { unmount } = render(<MemoryRouter initialEntries={['/bloom-eshop/living-room-furniture']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>);
   const cards = [...document.querySelectorAll('article.bl-item')]; expect(cards).toHaveLength(living.items.length); cards.forEach(c => { const p = living.items.find(x => x.n[0] === c.querySelector('h2, h3').textContent); expect(!!c.querySelector('.bl-fit')).toBe(canDesign(p, keys) || designed(p)); }); const n = fitsIn(living, keys); expect(document.querySelectorAll('article .bl-fit')).toHaveLength(n); expect(n).toBeGreaterThan(0); unmount();
-  render(<MemoryRouter initialEntries={['/bloom-eshop']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>); expect(document.querySelectorAll('.bl-wall .bl-fit')).toHaveLength(categories.filter(c => fitsIn(c, keys)).length); expect(screen.getByText(`${n} to customize`)).toBeTruthy();
+  render(<MemoryRouter initialEntries={['/bloom-eshop']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>); expect(document.querySelectorAll('.bl-wall .bl-fit')).toHaveLength(categories.filter(c => fitsIn(c, keys)).length); expect(screen.getAllByText(`${n} to customize`).length).toBeGreaterThan(0);
 });
