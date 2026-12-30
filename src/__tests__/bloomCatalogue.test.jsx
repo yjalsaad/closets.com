@@ -13,6 +13,7 @@ import * as bed from '../bloom/build/bed';
 import * as cabinet from '../bloom/build/cabinet';
 import * as door from '../bloom/build/door';
 import * as kitchen from '../bloom/build/kitchen';
+import * as seat from '../bloom/build/seat';
 import * as sofa from '../bloom/build/sofa';
 import * as table from '../bloom/build/table';
 import { BUILDS } from '../bloom/build';
@@ -128,7 +129,7 @@ describe('on screen', () => {
 });
 
 test('two sides: what is designed and what is ready-made never mix', () => {
-  show('/bloom-eshop/living-room-furniture'); const g = document.querySelectorAll('.bl-items'); expect(g).toHaveLength(2); expect(g[0].textContent).toContain('Armchairs'); expect(g[0].textContent).not.toMatch(/Start designing|Bookcases|Sectional/); expect(g[1].textContent).toContain('Sectional sofas'); expect(g[1].textContent).toContain('Bookcases'); expect(g[1].querySelectorAll('button.bl-btn--card')).toHaveLength(g[1].children.length);
+  show('/bloom-eshop/doors-joinery'); const g = document.querySelectorAll('.bl-items'); expect(g).toHaveLength(2); expect(g[0].textContent).toContain('Custom joinery'); expect(g[0].textContent).not.toMatch(/Start designing|Wooden doors|Pocket/); expect(g[1].textContent).toContain('Wooden doors'); expect(g[1].textContent).toContain('Pocket doors'); expect(g[1].querySelectorAll('button.bl-btn--card')).toHaveLength(g[1].children.length);
   expect(within(document.querySelector('.bl-group')).getByRole('heading', { level: 2 }).textContent).toBe('Design your product');
 });
 
@@ -149,7 +150,7 @@ describe('start designing: products with a builder', () => {
   });
   test('only parts and materials that exist are kept, and the staff read the whole sofa', () => {
     const a = readLine(askText({ id: 'sofas', b: sofa.START.sofas, m: { cover: 'cognac', wood: 'gone', roof: 'oak', metal: 'brass' } })).ask; expect(a.m).toEqual({ cover: 'cognac' }); expect(a.b).toBe(sofa.START.sofas); expect(leadText(readBag([askText(a)]))).toMatch(/quantity 1, Shape: Straight, Seats: 2, Width: 219 cm, Depth: 94 cm.*Arms: Wide.*Covering: Leather cognac/);
-    const p = { ...product('sofas'), extra: { 'cover:leather': 20 } }; expect(said(p, { seats: 's3' }, { cover: 'cognac' })).toEqual({ seats: 's3', cover: 'leather' }); expect(standard(p, a)).toBe(true); expect(standard(p, { ...a, b: sofa.code(sofa.change(sofa.normal(a.b), 'n', 3)) })).toBe(false); expect(readLine(askText({ id: 'armchairs', b: sofa.START.sofas })).ask.b).toBeUndefined();
+    const p = { ...product('sofas'), extra: { 'cover:leather': 20 } }; expect(said(p, { seats: 's3' }, { cover: 'cognac' })).toEqual({ seats: 's3', cover: 'leather' }); expect(standard(p, a)).toBe(true); expect(standard(p, { ...a, b: sofa.code(sofa.change(sofa.normal(a.b), 'n', 3)) })).toBe(false); expect(readLine(askText({ id: 'custom-joinery', b: sofa.START.sofas })).ask.b).toBeUndefined();
     MATERIALS.forEach(m => { expect(m.n[1]).toMatch(AR); expect(FINISHES.some(f => f.id === m.id)).toBe(false); });
   });
   test('shape, size, material and quantity on the page reach the bag; saved and edited like a design', async () => {
@@ -269,6 +270,27 @@ describe('tables and desks', () => {
   test('the staff read the whole table', () => { expect(leadText(readBag([askText({ id: 'dining-tables', b: table.START['dining-tables'], q: 1, m: { top: 'travertine' } })]))).toMatch(/Shape: Rounded corners, Width: 220 cm, Depth: 100 cm, Height: 75 cm.*Legs: Trestle, Chairs: 6.*Top: Travertine/); });
 });
 
+describe('armchairs, recliners, poufs, banquettes and curved sofas', () => {
+  const ids = Object.keys(seat.START), sw = 'op ott el cu sg tr pl rl wp'.split(' '), all = [...ids.map(id => seat.normal(seat.START[id])), ...[...'arpbocls'].flatMap(kind => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => seat.normal({ kind, w: [60, 90, 150, 240, 420, 700][i % 6], d: [40, 85, 110][i % 3], h: [30, 70, 90, 140][i % 4], sh: [38, 44, 50][i % 3], st: { a: ['tub', 'classic', 'wing', 'frame'], p: ['plain', 'tuft', 'ribs'], o: ['slat', 'pipe'], s: ['pull', 'fold', 'click'] }[kind]?.[i % 3 + (kind === 'a' && i > 8 ? 1 : 0)], back: ['tight', 'channel', 'tuft', 'loose'][(i >> 1) % 4], arm: ['slim', 'wide', 'round', 'none'][i % 4], legs: ['wood', 'metal', 'base', 'turn', 'rock'][i % 5], lay: ['i', 'l', 'u'][i % 3], l: 220, n: 1 + i % 5 + (kind === 'l' ? 4 : 0), ang: 20 + i * 15, pc: i % 7, tb: i % 3, ...Object.fromEntries(sw.map((k, n) => [k, (n + i) % 2])) })))];
+  /* every corner of every block, bent and turned as it is drawn */
+  const points = b => { if (b.a) return [b.a, b.b]; if (b.p) return b.p.map(q => [b.c[0], b.c[1] + q[1], b.c[2]]); if (!b.s) return []; const t = [-.5, -.25, 0, .25, .5], c = (b.ry || 0) * Math.PI / 180, x = (b.rx || 0) * Math.PI / 180; return t.flatMap(i => [-.5, .5].flatMap(j => [-.5, .5].map(k => { let p = [i * b.s[0], j * b.s[1], k * b.s[2]]; if (b.bend) { const a = p[0] / b.bend, r = b.bend - p[2]; p = [Math.sin(a) * r, p[1], b.bend - Math.cos(a) * r]; } p = [p[0], p[1] * Math.cos(x) - p[2] * Math.sin(x), p[1] * Math.sin(x) + p[2] * Math.cos(x)]; return [b.c[0] + p[0] * Math.cos(c) + p[2] * Math.sin(c), b.c[1] + p[1], b.c[2] + p[2] * Math.cos(c) - p[0] * Math.sin(c)]; }))); };
+  test('all twelve products have it, each with its own start', () => { expect(ids).toHaveLength(11); expect(BUILDS.loveseats).toBe(sofa); expect(product('loveseats')).toBeTruthy(); expect(sofa.code(sofa.normal(sofa.START.loveseats))).toBe(sofa.START.loveseats); ids.forEach(id => { expect(BUILDS[id]).toBe(seat); expect(product(id)).toBeTruthy(); expect(seat.code(seat.normal(seat.START[id]))).toBe(seat.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => {
+    ['', 'z.9', 'c.9999.999.999.99.x.y.z.q.w.9999.99.999.99.9.1.1.1.1.1.1.1.1.1', 'c.10.10.10.10.a.a.a.a.a.1.1.360', 'constructor', ...all].forEach(x => { const o = seat.normal(x), r = seat.range(o); expect(seat.normal(seat.code(o))).toEqual(o); Object.keys(r).forEach(k => expect([seat.code(o), k, r[k][0] <= r[k][1], o[k] >= r[k][0], o[k] <= r[k][1]]).toEqual([seat.code(o), k, true, true, true])); expect(seat.code(o).length).toBeLessThan(120); });
+  });
+  test('what is drawn stands on the floor and is as large as it says, open or closed', () => {
+    all.forEach(o => { const B = seat.blocks(o), [W, H, D] = seat.outer(o), at = seat.code(o), P = B.filter(b => !['leafy', 'cushion', 'cushion2'].includes(b.part)).flatMap(points), hi = i => Math.max(...P.map(p => p[i])), lo = i => Math.min(...P.map(p => p[i])); expect(JSON.stringify(B)).not.toMatch(/null/); B.forEach(b => b.s && b.s.forEach(v => expect([at, v > 0]).toEqual([at, true])));
+      expect([at, 'floor', lo(1) >= -1, lo(1) < 5]).toEqual([at, 'floor', true, true]); expect([at, 'wide', Math.round(hi(0) - lo(0)), Math.abs(hi(0) - lo(0) - W) < 14]).toEqual([at, 'wide', expect.any(Number), true]); expect([at, 'deep', Math.round(hi(2) - lo(2)), Math.abs(hi(2) - lo(2) - D) < 14]).toEqual([at, 'deep', expect.any(Number), true]); if (o.kind !== 'p' && !(o.kind === 'r' && o.op)) expect([at, 'high', o.h, Math.abs(Math.max(...B.filter(b => ['cover', 'trim'].includes(b.part)).flatMap(points).map(p => p[1])) - o.h) < 9]).toEqual([at, 'high', o.h, true]); });
+  });
+  test('a tub stays round enough, a corner has a side, a curve never bends tighter than the sofa allows, the bed needs room', () => {
+    const a = seat.normal(seat.START.armchairs); expect(seat.change(a, 'w', 100).d).toBeGreaterThanOrEqual(88); expect(seat.change(a, 'st', 'wing').h).toBeGreaterThan(100); const b = seat.change(seat.normal(seat.START['banquette-seating']), 'lay', 'u'); expect(b.l).toBeGreaterThan(b.d); expect(seat.size(b)[2]).toBe(b.l); expect(seat.change(b, 'lay', 'i').l).toBe(0);
+    const c = seat.normal(seat.START['curved-furniture']); expect(seat.change(c, 'w', 150).ang).toBeLessThan(c.ang); const s = seat.normal(seat.START['sofa-beds']); expect(seat.outer(s)[2]).toBeGreaterThan(200); expect(seat.outer(seat.change(s, 'op', 0))[2]).toBe(s.d); expect(seat.spec(s, 0)).toContainEqual(['Bed size', '194 x 200 cm']); expect(seat.change(s, 'n', 2).w).toBeLessThan(s.w);
+  });
+  test('Arabic has no English in it, every choice shown can be made, and what only stands around is never offered', () => {
+    all.forEach(o => { seat.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(seat.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([v, n]) => { expect(n[1]).toMatch(AR); expect([seat.code(o), x.k, v, seat.change(o, x.k, v)[x.k]]).toEqual([seat.code(o), x.k, v, v]); }); if (x.t === 'pills' && x.k !== 'ang') expect([seat.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([seat.code(o), x.k, true]); if (x.t === 'switch') expect([seat.code(o), x.k, seat.change(o, x.k, o[x.k] ? 0 : 1)[x.k]]).toEqual([seat.code(o), x.k, o[x.k] ? 0 : 1]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = seat.parts(o, 'armchairs').map(p => p.part), extra = seat.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); const drawn = seat.blocks(o); drawn.forEach(b => expect([seat.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([seat.code(o), b.part, true])); given.filter(p => !/cushion/.test(p)).forEach(p => expect([seat.code(o), p, drawn.some(b => b.part === p)]).toEqual([seat.code(o), p, true])); });
+  });
+  test('the staff read the whole chair', () => { expect(leadText(readBag([askText({ id: 'recliners', b: seat.START.recliners, q: 1, m: { cover: 'cognac' } })]))).toMatch(/Seats: 1, Width: 98 cm, Depth: 96 cm, Height: 104 cm, Seat height: 46 cm, Depth when open: 1\d\d cm, Electric: Yes, Cup holders: Yes.*Covering: Leather cognac/); });
+});
 test('pictures: says which products still wait for theirs, never fails for it', () => {
   const fs = require('fs'), no = products.map(p => p.id).filter(id => !fs.existsSync(`public/bloom/p/${id}.webp`));
   if (no.length) console.info(`${no.length} of ${products.length} products have no picture yet (public/bloom/p/<id>.webp): ${no.join(', ')}`);   // eslint-disable-line no-console

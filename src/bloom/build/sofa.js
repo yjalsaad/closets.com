@@ -8,7 +8,7 @@ const AW = { wide: 19, slim: 10, round: 22, none: 0 }, LH = { wood: 13, metal: 1
 const corner = o => o.shape[0] === 'c', chaise = o => o.shape[0] === 'h', left = o => o.shape[1] === 'l', has = (T, k, d) => (Object.prototype.hasOwnProperty.call(T, k) ? k : d);
 /* what is not seat: both arms, or one arm and the whole side of a corner */
 const fixed = o => (corner(o) ? AW[o.arm] + o.d : 2 * AW[o.arm]);
-export const START = { sofas: 'i.2.0.219.0.94.87.44.wide.loose.each.wood.2.0', 'sectional-sofas': 'hr.3.0.300.170.98.84.43.wide.loose.each.block.3.0' };
+export const START = { sofas: 'i.2.0.219.0.94.87.44.wide.loose.each.wood.2.0', 'sectional-sofas': 'hr.3.0.300.170.98.84.43.wide.loose.each.block.3.0', loveseats: 'i.2.0.176.0.86.84.44.round.channel.one.metal.1.0' };
 export const range = o => ({ n: corner(o) ? [1, 4] : [1, 5], m: [1, 3], w: [Math.round(fixed(o) + o.n * 55), Math.min(480, Math.round(fixed(o) + o.n * 110))], z: corner(o) ? [o.d + AW[o.arm] + o.m * 55, o.d + AW[o.arm] + o.m * 110] : [140, 200], d: [80, 110], h: [Math.max(66, o.sh + 26), 110], sh: [38, 50], pc: [0, 6] });
 /** any text or object -> a sofa the workshop can make */
 export function normal(x) {
@@ -29,7 +29,7 @@ export const NOTE = ['Left and right as you stand in front of the sofa, facing i
 /** where the camera stands first: in front of the open side, higher when the piece goes round a corner */
 export const view = o => ({ yaw: left(o) ? .5 : corner(o) || chaise(o) ? -.5 : -.42, pitch: corner(o) || chaise(o) ? .34 : .24 });
 /** the parts that take a material, with the one it has at the start */
-const LOOK = { sofas: { cover: ['#9b9f8d', 'linen'], cushion: ['#e4dbc9', 'boucle'], cushion2: ['#a8694c', 'linen'] }, 'sectional-sofas': { cover: ['#c9b697', 'linen'], cushion: ['#a8694c', 'linen'], cushion2: ['#e4dbc9', 'boucle'] } };
+const LOOK = { sofas: { cover: ['#9b9f8d', 'linen'], cushion: ['#e4dbc9', 'boucle'], cushion2: ['#a8694c', 'linen'] }, 'sectional-sofas': { cover: ['#c9b697', 'linen'], cushion: ['#a8694c', 'linen'], cushion2: ['#e4dbc9', 'boucle'] }, loveseats: { cover: ['#2f4a3d', 'velvet'], cushion: ['#d9c39b', 'linen'], cushion2: ['#a8694c', 'linen'] } };
 export function parts(o, id) {
   const S = LOOK[id] || LOOK.sofas, p = (part, [hex, tex], kind) => ({ part, hex, tex, kind });
   return [p('cover', S.cover, 'cover'), o.pc ? p('cushion', S.cushion, 'cover') : null, o.pc > 1 ? p('cushion2', S.cushion2, 'cover') : null, o.legs === 'metal' ? p('metal', ['#2b2926', 'metal'], 'metal') : o.legs === 'base' ? null : p('wood', ['#5b3d2b', ''], 'wood')].filter(Boolean);

@@ -7,19 +7,23 @@ function axis(a, r, cell) { const n = Math.max(2, Math.ceil((2 * (a - r)) / cell
 const put = (g, P, N, U, C, I) => { g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; };
 
 /** a padded block; returns [skin, seam] */
-function pad({ s, r = 4, crown = 0, belly, flat = .15, axis: up = 1, soft = 0, pipe }, seed) {
+function pad({ s, r = 4, crown = 0, belly, flat = .15, axis: up = 1, soft = 0, pipe, bend, disc, ribs, tuft, tuftUp = 0 }, seed) {
   const A = s.map(v => v / 2), rr = Math.min(r, Math.min(...A) * .96), cell = Math.max(3, Math.min(6, Math.max(...s) / 26)), X = A.map(a => axis(a, rr, cell)), ids = new Map(), P = [], Q = [], f = t => Math.max(0, 1 - Math.abs(t) ** 2.6), bel = belly === undefined ? crown * .5 : belly, W = sines(seed + 1), big = Math.max(14, Math.max(...s) * .28), amp = .22 + soft * .5, [u, v] = [0, 1, 2].filter(i => i !== up);
   const vert = q => {
     const k = q.map(x => Math.round(x * 100)).join(','); if (ids.has(k)) return ids.get(k);
     const core = q.map((x, i) => Math.max(-(A[i] - rr), Math.min(A[i] - rr, x))), n = q.map((x, i) => x - core[i]), l = Math.hypot(...n) || 1, p = core.map((x, i) => x + (n[i] / l) * rr), U = p.map((x, i) => x / A[i]), o = [...p];
     [u, v].forEach(i => { o[i] += Math.sign(U[i]) * f(U[up]) * f(U[i === u ? v : u]) * U[i] ** 4 * bel; }); o[up] += (U[up] > 0 ? 1 : -flat) * f(U[u]) * f(U[v]) * U[up] ** 4 * crown * (up === 2 && soft ? 1.15 - .35 * U[1] : 1);
     if (soft && U[up] > .4) [u, v].forEach((i, j) => { const e = A[i] - Math.abs(p[i]), t = p[i === u ? v : u]; o[up] += .32 * soft * Math.sin(t * .95 + W[j][3] + 1.7 * Math.sin(t * .31 + W[j + 2][3])) * Math.exp(-Math.max(e - 1, 0) / 4) * Math.min(1, Math.max(0, e / 2)); });
+    if (tuft && U[up] > .4) { const [a, b] = up === 1 ? [0, 2] : [0, 1], cx = (2 * A[a] - 8) / tuft[0], cy = (2 * A[b] - 8 - Math.abs(tuftUp) * 2) / tuft[1], qx = ((p[a] / cx + tuft[0] / 2) % 1 + 1) % 1 - .5, qy = (((p[b] - tuftUp) / cy + tuft[1] / 2) % 1 + 1) % 1 - .5; o[up] -= 2.6 * Math.exp(-((qx * cx) ** 2 + (qy * cy) ** 2) / 16) * f(U[a]) ** .3; }
     const w = W.reduce((t, [a, b, c, d, m]) => t + Math.sin(((a * p[0] + b * p[1] + c * p[2]) * 6.28) / (big * m) + d), 0) / 6; o.forEach((_, i) => { o[i] += (n[i] / l) * w * amp * 1.6; });
     ids.set(k, P.length); P.push(o); Q.push(q); return P.length - 1;
   };
   const at = [], tex = [], tri = [], shade = [];
   [0, 1, 2].forEach(ax => [-1, 1].forEach(sg => { const [i1, i2] = [0, 1, 2].filter(i => i !== ax), Xa = X[i1], Xb = X[i2], first = at.length; Xa.forEach(p1 => Xb.forEach(p2 => { const q = []; q[ax] = sg * A[ax]; q[i1] = p1; q[i2] = p2; at.push(vert(q)); const [tu, tv] = ax === 0 ? [p2, p1] : [p1, p2]; tex.push(tu / 1600 + .5, tv / 1600 + .5); })); const nb = Xb.length, turn = (sg > 0) === (ax === 1);
     for (let i = 0; i < Xa.length - 1; i++) for (let j = 0; j < nb - 1; j++) { const a = first + i * nb + j, b = a + nb, c = b + 1, d = a + 1; tri.push(...(turn ? [a, c, b, a, d, c] : [a, b, c, a, c, d])); } }));
+  /* a square pad pressed into a round one; ribs like a pumpkin; a straight pad bent around a centre in front of it (behind it when negative) */
+  if (disc) P.forEach(p => { const a = p[0] / A[0], b = p[2] / A[2], th = Math.atan2(b, a), k = ribs ? 1 - .075 * (1 - Math.abs(Math.sin((th * ribs) / 2)) ** .7) : 1, m = Math.min(1, Math.max(a * a, b * b)); const x = a * Math.sqrt(Math.max(0, 1 - (b * b) / 2)), z = b * Math.sqrt(Math.max(0, 1 - (a * a) / 2)); p[0] = x * A[0] * k; p[2] = z * A[2] * k; if (ribs) p[1] *= 1 - .16 * (1 - Math.abs(Math.sin((th * ribs) / 2)) ** .7) * m; });
+  if (bend) P.forEach(p => { const t = p[0] / bend, r = bend - p[2]; p[0] = Math.sin(t) * r; p[2] = bend - Math.cos(t) * r; });
   const N = P.map(() => [0, 0, 0]); for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [at[tri[i]], at[tri[i + 1]], at[tri[i + 2]]], x = P[a], y = P[b], z = P[c], p = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], q = [z[0] - x[0], z[1] - x[1], z[2] - x[2]], n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; [a, b, c].forEach(k => { N[k][0] += n[0]; N[k][1] += n[1]; N[k][2] += n[2]; }); }
   const pos = [], nor = []; at.forEach(k => { const n = N[k], l = Math.hypot(...n) || 1, c = .84 + .16 * Math.min(1, Math.max(0, (P[k][1] / A[1] + 1) * .8)); pos.push(...P[k]); nor.push(n[0] / l, n[1] / l, n[2] / l); shade.push(c, c, c); });
   const skin = put(new THREE.BufferGeometry(), pos, nor, tex, shade, tri); if (!pipe) return [skin];
@@ -60,7 +64,7 @@ export function createBuild({ look }) {
   const own = {}, clear = k => own[k] || (own[k] = CLEAR[k]());
   const g = new THREE.Group(), kept = new Map(); let round = 0;
   /* a shape that did not change is not made again: a slider moves only what it changes */
-  const shape = (b, i) => { const key = JSON.stringify([b.t, b.s, b.r, b.crown, b.belly, b.flat, b.axis, b.soft, b.pipe, b.t === 'pillow' ? b.seed : b.t === 'pane' ? [b.top, b.bot, b.oval] : i % 4]); let x = kept.get(key); if (!x) { x = { m: b.t === 'pad' ? pad(b, i % 4) : b.t === 'pane' ? pane(b) : pillow(b, b.seed || 0) }; kept.set(key, x); } x.round = round; return x.m; };
+  const shape = (b, i) => { const key = JSON.stringify([b.t, b.s, b.r, b.crown, b.belly, b.flat, b.axis, b.soft, b.pipe, b.bend, b.disc, b.ribs, b.tuft, b.tuftUp, b.t === 'pillow' ? b.seed : b.t === 'pane' ? [b.top, b.bot, b.oval] : i % 4]); let x = kept.get(key); if (!x) { x = { m: b.t === 'pad' ? pad(b, i % 4) : b.t === 'pane' ? pane(b) : pillow(b, b.seed || 0) }; kept.set(key, x); } x.round = round; return x.m; };
   return {
     g,
     show(d) {
