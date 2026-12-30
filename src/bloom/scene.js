@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment';
 import { boards, cells, finish } from './model';
 import { createPiece } from './piece';
+import { createBuild } from './build/draw';
 import { createLook } from './look';
 import { woodMaps, paintMaps, floorMaps, windowLight, shaft, footShadow } from './surfaces';
 
@@ -47,7 +48,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   const lamp = new THREE.PointLight('#ffc98f', 0, 260, 1.6); scene.add(lamp);
   const man = { x: 0, pics: new Map(), g: new THREE.Group(), all: false }; man.m = new THREE.Mesh(new THREE.PlaneGeometry(86.03, 186), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .02, fog: false, color: '#f6f3ee' })); man.m.position.y = 91.5; man.m.visible = false; man.m.layers.set(1);
   man.s = new THREE.Mesh(new THREE.PlaneGeometry(74, 40), new THREE.MeshBasicMaterial({ map: footShadow(), transparent: true, depthWrite: false, fog: false })); man.s.rotation.x = -Math.PI / 2; man.s.position.set(3, .25, -2); man.s.renderOrder = 1; man.g.add(man.m, man.s); man.g.visible = false; scene.add(man.g);
-  const piece = createPiece({ once, std, pmaps, woodMaps, ready: m => { if (!st.alive) return; if (onModel) onModel(m); build(); } }); scene.add(piece.g);
+  const piece = createPiece({ once, std, pmaps, woodMaps, ready: m => { if (!st.alive) return; if (onModel) onModel(m); build(); } }); scene.add(piece.g); const built = createBuild({ look: piece.look }); scene.add(built.g);
   const st = { yaw: -.42, pitch: .13, zoom: 1, open: 0, openTo: 0, unit: 'cm', human: false, dims: false, things: true, design: null, hinges: [], slides: [], pick: [], alive: true, dirty: true, low: false };
   const look = createLook(r, scene, cam);
   const ray = new THREE.Raycaster();
@@ -86,7 +87,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   const bar = (b, mat, shift = 0) => { const g = new THREE.Group(), up = b.h > b.w, l = up ? b.h : b.w, c = new THREE.Mesh(new THREE.CapsuleGeometry(.55, l - 1.1, 4, 14), mat); if (!up) c.rotation.z = Math.PI / 2; c.position.z = .7; g.add(c); [-.38, .38].forEach(k => { const q = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, 2, 12), mat); q.rotation.x = Math.PI / 2; q.position.set(up ? 0 : l * k, up ? l * k : 0, -.3); g.add(q); }); g.children.forEach(x => { x.castShadow = true; }); g.position.set(b.x + b.w / 2 - shift, b.y + b.h / 2, b.z + b.d / 2); return g; };
 
   function build() {
-    const d = st.design; if (!d) return; piece.g.visible = !!d.url; look.near(d.url ? Math.max(.03, Math.min(1, (Math.max(d.w, d.h, d.d) / 200) ** 1.6)) : 1); if (d.url) { buildPiece(d); return; } wipe(); st.hinges = []; st.slides = []; st.pick = []; cut = d.k.length; st.low = d.h < 135;
+    const d = st.design; if (!d) return; piece.g.visible = !!d.url && !d.blocks; built.g.visible = !!d.blocks; look.near(d.url ? Math.max(.03, Math.min(1, (Math.max(d.w, d.h, d.d) / 200) ** 1.6)) : 1); if (d.url) { buildPiece(d); return; } wipe(); st.hinges = []; st.slides = []; st.pick = []; cut = d.k.length; st.low = d.h < 135;
     const f = finish(d.q), body = once('f' + f.id + (f.img || f.hex), () => { if (f.img) { const t = new THREE.TextureLoader().setCrossOrigin('anonymous').load(f.img, () => { st.dirty = true; }); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(60 / f.cm, 240 / f.cm); t.anisotropy = 8; return std({ map: t, roughness: .6 }); } const t = f.wood ? woodMaps(f.hex) : null; return std(t ? { map: t.map, bumpMap: t.bump, bumpScale: .35, roughnessMap: t.bump, roughness: .78 } : { color: f.hex, bumpMap: f.group === 'paint' ? pmaps.paint : pmaps.board, bumpScale: .12, roughnessMap: pmaps.rough, roughness: f.group === 'paint' ? .5 : .62, envMapIntensity: f.group === 'paint' ? .3   : .22 }); }); if (!body.userData.set) { body.userData.set = true; body.color.multiplyScalar(.93); }   // the room adds a little light: take it out first, so the screen matches the swatch
     const back = once('k' + f.id + (f.img || f.hex), () => { const m = body.clone(); m.color.multiplyScalar(.93); return m; }), dark = plain('#232221', .36, { metalness: .6, envMapIntensity: .7 }), steel = plain('#c3c6c8', .28, { metalness: .9, envMapIntensity: .9 });
     const g = new THREE.Group(); g.position.set(-d.w / 2, 0, -d.d / 2); root.add(g); const leaf = {};
@@ -111,14 +112,14 @@ export function createScene(host, { onCell, onModel } = {}) {
   }
   /* a catalogue product: its 3D file, stretched to the chosen size, every part in its chosen material */
   function buildPiece(d) {
-    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; if (st.seen !== d.url) { st.seen = d.url; st.pitch = st.human ? .13 : d.h < Math.max(d.w, d.d) * .3 ? .55 : .22; }   // something that lies flat is seen from above
-    piece.show(d, st.things); measures(d);
+    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; const at = d.view ? JSON.stringify(d.view) : d.url; if (d.view && st.seen !== at) { st.seen = at; st.yaw = d.view.yaw; st.pitch = d.view.pitch; } else if (st.seen !== at) { st.seen = d.url; st.pitch = st.human ? .13 : d.h < Math.max(d.w, d.d) * .3 ? .55 : .22; }   // something that lies flat is seen from above
+    if (d.blocks) built.show(d); else piece.show(d, st.things); measures(d);
   }
   function measures(d) {
     const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${Math.round(n)} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
     man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54; man.g.position.x = man.x; root.add(ruler([man.x - 44, 0, 0], [man.x - 44, MAN.cm, 0], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, 0); }
     if (st.dims) { const [w, h, dp] = d.it || [d.w, d.h, d.d], k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = dp / 2, x = w / 2, y = h + 7 * k, r2 = x + 9 * k; root.add(ruler([-x, y, z], [x, y, z], [0, 1, 0], ink, k), ruler([r2, 0, z], [r2, h, z], [1, 0, 0], ink, k), ruler([r2, .6 * Math.min(1, k), -z], [r2, .6 * Math.min(1, k), z], [1, 0, 0], ink, k));
-      add(label(cm(w)), 0, y, z); add(label(cm(h)), r2 + 4 * k, h * .56, z); add(label(cm(dp)), r2 + 16 * k, 4 * Math.min(1, k), 0); }
+      add(label(cm(w)), 0, y, z); add(label(cm(h)), r2 + 4 * k, d.view ? h + 9 : h * .56, z); add(label(cm(dp)), r2 + 16 * k, 4 * Math.min(1, k), d.view ? dp * .26 : 0); }
     setOpen(); place(); st.dirty = true;
   }
   /* a lamp of the room, never a part of the piece: a globe on a low one, a floor lamp beside a tall one */
@@ -168,6 +169,6 @@ export function createScene(host, { onCell, onModel } = {}) {
     set(design, o = {}) { st.design = design; ['human', 'dims', 'things'].forEach(k => { if (k in o) st[k] = !!o[k]; }); if (o.unit) st.unit = o.unit; if ('open' in o) st.openTo = o.open ? 1 : 0; build(); },
     view(yaw, pitch) { st.yaw = yaw; st.pitch = pitch; place(); st.dirty = true; },
     zoomBy, picture(type = 'image/png') { look.draw(true); return el.toDataURL(type, .9); },
-    destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); piece.destroy(); man.pics.forEach(p => p.t.dispose()); scene.remove(man.g); room.add(man.g); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },
+    destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); piece.destroy(); built.destroy(); man.pics.forEach(p => p.t.dispose()); scene.remove(man.g); room.add(man.g); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },
   };
 }

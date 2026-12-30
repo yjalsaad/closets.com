@@ -1,0 +1,57 @@
+// Draws the blocks of a builder: upholstered pads, loose cushions, legs. The same rounding, crown and creases as the pictures of the catalogue (docs/design/bloom-3d/soft.py).
+import * as THREE from 'three';
+
+const sines = seed => { let s = seed * 9301 + 49297; const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; return Array.from({ length: 6 }, () => [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() * 6.3, .6 + r()]); };
+/** steps across half a side: fine at the rounding, wide in the middle */
+function axis(a, r, cell) { const n = Math.max(2, Math.ceil((2 * (a - r)) / cell)), e = 4, out = []; for (let i = 0; i < e; i++) out.push(-a + (r * i) / e); for (let i = 0; i <= n; i++) out.push(-(a - r) + (2 * (a - r) * i) / n); for (let i = e - 1; i >= 0; i--) out.push(a - (r * i) / e); return out; }
+const put = (g, P, N, U, C, I) => { g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; };
+
+/** a padded block; returns [skin, seam] */
+function pad({ s, r = 4, crown = 0, belly, flat = .15, axis: up = 1, soft = 0, pipe }, seed) {
+  const A = s.map(v => v / 2), rr = Math.min(r, Math.min(...A) * .96), cell = Math.max(3, Math.min(6, Math.max(...s) / 26)), X = A.map(a => axis(a, rr, cell)), ids = new Map(), P = [], Q = [], f = t => Math.max(0, 1 - Math.abs(t) ** 2.6), bel = belly === undefined ? crown * .5 : belly, W = sines(seed + 1), big = Math.max(14, Math.max(...s) * .28), amp = .22 + soft * .5, [u, v] = [0, 1, 2].filter(i => i !== up);
+  const vert = q => {
+    const k = q.map(x => Math.round(x * 100)).join(','); if (ids.has(k)) return ids.get(k);
+    const core = q.map((x, i) => Math.max(-(A[i] - rr), Math.min(A[i] - rr, x))), n = q.map((x, i) => x - core[i]), l = Math.hypot(...n) || 1, p = core.map((x, i) => x + (n[i] / l) * rr), U = p.map((x, i) => x / A[i]), o = [...p];
+    [u, v].forEach(i => { o[i] += Math.sign(U[i]) * f(U[up]) * f(U[i === u ? v : u]) * U[i] ** 4 * bel; }); o[up] += (U[up] > 0 ? 1 : -flat) * f(U[u]) * f(U[v]) * U[up] ** 4 * crown * (up === 2 && soft ? 1.15 - .35 * U[1] : 1);
+    if (soft && U[up] > .4) [u, v].forEach((i, j) => { const e = A[i] - Math.abs(p[i]), t = p[i === u ? v : u]; o[up] += .32 * soft * Math.sin(t * .95 + W[j][3] + 1.7 * Math.sin(t * .31 + W[j + 2][3])) * Math.exp(-Math.max(e - 1, 0) / 4) * Math.min(1, Math.max(0, e / 2)); });
+    const w = W.reduce((t, [a, b, c, d, m]) => t + Math.sin(((a * p[0] + b * p[1] + c * p[2]) * 6.28) / (big * m) + d), 0) / 6; o.forEach((_, i) => { o[i] += (n[i] / l) * w * amp * 1.6; });
+    ids.set(k, P.length); P.push(o); Q.push(q); return P.length - 1;
+  };
+  const at = [], tex = [], tri = [], shade = [];
+  [0, 1, 2].forEach(ax => [-1, 1].forEach(sg => { const [i1, i2] = [0, 1, 2].filter(i => i !== ax), Xa = X[i1], Xb = X[i2], first = at.length; Xa.forEach(p1 => Xb.forEach(p2 => { const q = []; q[ax] = sg * A[ax]; q[i1] = p1; q[i2] = p2; at.push(vert(q)); const [tu, tv] = ax === 0 ? [p2, p1] : [p1, p2]; tex.push(tu / 1600 + .5, tv / 1600 + .5); })); const nb = Xb.length, turn = (sg > 0) === (ax === 1);
+    for (let i = 0; i < Xa.length - 1; i++) for (let j = 0; j < nb - 1; j++) { const a = first + i * nb + j, b = a + nb, c = b + 1, d = a + 1; tri.push(...(turn ? [a, c, b, a, d, c] : [a, b, c, a, c, d])); } }));
+  const N = P.map(() => [0, 0, 0]); for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [at[tri[i]], at[tri[i + 1]], at[tri[i + 2]]], x = P[a], y = P[b], z = P[c], p = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], q = [z[0] - x[0], z[1] - x[1], z[2] - x[2]], n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; [a, b, c].forEach(k => { N[k][0] += n[0]; N[k][1] += n[1]; N[k][2] += n[2]; }); }
+  const pos = [], nor = []; at.forEach(k => { const n = N[k], l = Math.hypot(...n) || 1, c = .84 + .16 * Math.min(1, Math.max(0, (P[k][1] / A[1] + 1) * .8)); pos.push(...P[k]); nor.push(n[0] / l, n[1] / l, n[2] / l); shade.push(c, c, c); });
+  const skin = put(new THREE.BufferGeometry(), pos, nor, tex, shade, tri); if (!pipe) return [skin];
+  const ring = Q.map((q, i) => [q, i]).filter(([q]) => Math.abs(q[up] - A[up]) < .01 && (Math.abs(Math.abs(q[u]) - A[u]) < .01 || Math.abs(Math.abs(q[v]) - A[v]) < .01)).sort(([p], [q]) => Math.atan2(p[v] / A[v], p[u] / A[u]) - Math.atan2(q[v] / A[v], q[u] / A[u])).map(([, i]) => { const n = N[i], l = Math.hypot(...n) || 1; return new THREE.Vector3(...P[i].map((x, j) => x + (n[j] / l) * .12)); });
+  return [skin, plain(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), ring.length, .42, 5, true), .86)];
+}
+/** gives a ready shape the shade and the texture places of the others */
+function plain(g, c = 1, k = 1600) { const p = g.attributes.position, U = [], C = []; for (let i = 0; i < p.count; i++) { U.push((p.getX(i) + p.getZ(i)) / k + .5, p.getY(i) / (k === 1600 ? k : 3840) + .5); C.push(c, c, c); } g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
+/** a loose cushion with a knife edge and pulled corners */
+function pillow({ s: [w, h, t] }, seed) {
+  const n = 26, W = sines(seed + 11), P = [], U = [], C = [], I = [], z = (x, y) => (t / 2) * ((1 - x ** 4) * (1 - y ** 4)) ** .55 * (.72 + .28 * (1 - x * x) * (1 - y * y));
+  [1, -1].forEach(sg => { const first = P.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const x = Math.sin(((i / n) * 2 - 1) * 1.5708), y = Math.sin(((j / n) * 2 - 1) * 1.5708), px = (x * w) / 2 * (1 - .075 * (1 - y * y) * Math.abs(x) ** 3), py = (y * h) / 2 * (1 - .075 * (1 - x * x) * Math.abs(y) ** 3), rim = Math.min(1 - Math.abs(x), 1 - Math.abs(y)), k = Math.min(1, rim * 5), fold = W.reduce((q, [a, b, , d, m]) => q + Math.sin((a * px + b * py) / (3.2 * m) + d), 0) / 6; P.push(px, py, sg * Math.max(0, z(x, y) + fold * .8 * k)); U.push(px / 1600 + .5, py / 1600 + .5); const c = .88 + .12 * k; C.push(c, c, c); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = first + i * (n + 1) + j, b = a + n + 1; I.push(...(sg > 0 ? [a, b, b + 1, a, b + 1, a + 1] : [a, b + 1, b, a, a + 1, b + 1])); } });
+  const g = put(new THREE.BufferGeometry(), P, null, U, C, I); g.computeVertexNormals(); return [g];
+}
+const UP = new THREE.Vector3(0, 1, 0);
+export function createBuild({ look }) {
+  const g = new THREE.Group(), kept = new Map(); let round = 0;
+  /* a shape that did not change is not made again: a slider moves only what it changes */
+  const shape = (b, i) => { const key = JSON.stringify([b.t, b.s, b.r, b.crown, b.belly, b.flat, b.axis, b.soft, b.pipe, b.t === 'pillow' ? b.seed : i % 4]); let x = kept.get(key); if (!x) { x = { m: b.t === 'pad' ? pad(b, i % 4) : pillow(b, b.seed || 0) }; kept.set(key, x); } x.round = round; return x.m; };
+  return {
+    g,
+    show(d) {
+      round += 1; g.children.forEach(m => { if (m.userData.own) m.geometry.dispose(); }); g.clear(); const made = Object.fromEntries(d.parts.map(p => [p.part, look((d.m && d.m[p.part]) || { hex: p.hex, tex: p.tex, group: p.kind === 'cover' ? 'fabric' : p.kind }, p.kind === 'wood')]));
+      d.blocks.forEach((b, i) => {
+        const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
+        if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), m = add(plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), 20), 1, 960), true); m.position.copy(a).add(e).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, e.sub(a).normalize()); return; }
+        if (b.t === 'box') { add(plain(new THREE.BoxGeometry(...b.s), 1, 960), true).position.set(...b.c); return; }
+        shape(b, i).forEach(geo => { const m = add(geo, false); m.position.set(...b.c); m.rotation.order = 'YXZ'; m.rotation.set(...['rx', 'ry', 'rz'].map(k => ((b[k] || 0) * Math.PI) / 180)); });
+      });
+      kept.forEach((x, k) => { if (x.round < round - 40) { x.m.forEach(q => q.dispose()); kept.delete(k); } });
+    },
+    destroy() { g.children.forEach(m => m.geometry.dispose()); kept.forEach(x => x.m.forEach(q => q.dispose())); g.clear(); },
+  };
+}

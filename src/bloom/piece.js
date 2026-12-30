@@ -41,7 +41,7 @@ export function createPiece({ once, std, pmaps, woodMaps, ready }) {
     f.reach = Math.min(32, d.d * .55);
   }
   return {
-    g,
+    g, look,
     show(d, things) {
       want = d.url; const f = files.get(d.url); if (f && f.top) { if (now !== f) { g.clear(); g.add(f.top); now = f; } dress(f, d, things); return; } g.clear(); now = null; if (f) return;
       files.set(d.url, {}); loader.load(d.url, x => { if (!alive) return; files.set(d.url, read(x)); if (want === d.url) ready({ ok: true }); }, undefined, () => { files.delete(d.url); if (alive) ready({ bad: true }); });

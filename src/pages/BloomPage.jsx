@@ -14,10 +14,10 @@ import useStored from '../shop/useStored';
 import { canBuy, forShow, nameOf, photo } from '../shop/shopData';
 import Designer from '../bloom/Designer';
 import Studio, { studioCode, studioRead } from '../bloom/Studio';
-import { designed, partSpec } from '../bloom/parts';
+import { builtSpec, designed, partSpec } from '../bloom/parts';
 import Elevation from '../bloom/Elevation';
-import { AllPage, CategoryPage, Find, Pic, Price, ProductPage, Rooms, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
-import { categories, pages, product } from '../bloom/catalogue';
+import { AllPage, CategoryPage, Find, Pic, Price, ProductCard, ProductPage, Rooms, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
+import { categories, pages, product, products } from '../bloom/catalogue';
 import { shop, shopReady, useShop } from '../bloom/live';
 import { addLine, askText, choicesOf, fits, designsOf, asksOf, eachOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
 import { hydration } from '../hydration';
@@ -32,7 +32,7 @@ import '../design/bloom.css';
 
 registerPages(pages);   // titles, descriptions and breadcrumbs of the catalogue travel with this chunk
 const pic = id => `/bloom/${id}.webp?v=2`;   // raise v when the pictures are made again: browsers keep the old ones
-const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), ask: (p, n) => nav(`${L ? '/ar' : ''}${p.path}${n === undefined ? '' : `?line=${n}`}`), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), studio: (a, n) => nav(`${base}/design?p=${a.id}${a.o || a.s || a.m ? '&c=' + encodeURIComponent(studioCode({ o: {}, s: {}, ...a })) : ''}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base, L]); };
+const useGo = L => { const nav = useNavigate(), base = L ? '/ar/bloom-eshop' : '/bloom-eshop'; return useMemo(() => ({ home: () => nav(base), all: () => nav(base + '?view=all'), ask: (p, n) => nav(`${L ? '/ar' : ''}${p.path}${n === undefined ? '' : `?line=${n}`}`), piece: k => nav(`${base}?piece=${k}`), design: (d, n) => nav(`${base}/design?d=${encode(d)}${n === undefined ? '' : '&bag=' + n}`), studio: (a, n) => nav(`${base}/design?p=${a.id}${a.o || a.s || a.m || a.b ? '&c=' + encodeURIComponent(studioCode({ o: {}, s: {}, ...a })) : ''}${n === undefined ? '' : '&bag=' + n}`), back: () => (window.history.state && window.history.state.idx > 0 ? nav(-1) : nav(base)) }), [nav, base, L]); };
 
 /** the picture of a starting point; its own drawing when the photo is missing or the finish differs */
 const some = ids => ids.map(preset).filter(Boolean);
@@ -57,7 +57,7 @@ const Line = ({ d, L, lang, children }) => <li><span className="bl-line__pic"><E
 
 /** a catalogue piece without a price */
 function AskLine({ a, L, plain, children }) {
-  const p = product(a.id), size = Object.keys(a.s).map(k => `${K.dim[k][L]} ${a.s[k]}`).join(L ? '، ' : ', '), words = [choicesOf(a, L), partSpec(p, a.m, L)].filter(Boolean).join(L ? '، ' : ', ');
+  const p = product(a.id), size = Object.keys(a.s).map(k => `${K.dim[k][L]} ${a.s[k]}`).join(L ? '، ' : ', '), words = [builtSpec(p, a, L), choicesOf(a, L), partSpec(p, a.m, L)].filter(Boolean).join(L ? '، ' : ', ');
   return <li><Pic p={p} /><div><b>{p.n[L]}</b>{plain ? null : <span>{(p.unit ? K.metres : K.qty)[L]}: {a.q}</span>}{words ? <span>{words}</span> : null}{size ? <span>{size} {B.cm[L]}</span> : null}{a.n ? <span className="bl-line__n" dir="auto">{a.n}</span> : null}<span className="bl-line__p">{eachOf(a) ? formatBHD(eachOf(a) * a.q, L ? 'ar' : 'en') : K.later[L]}</span><div className="bl-line__a">{children}</div></div></li>;
 }
 
@@ -101,7 +101,7 @@ function Bar({ ctx, piece }) {
   const { L, go, saved, bag, open, view } = ctx, here = view && (view.c ? view.c.id : view.p ? view.p.category : ''), all = (L ? '/ar' : '') + '/bloom-eshop/all';
   return (<div className="bl-bar"><button type="button" className="bl-bar__name" onClick={go.home}>{B.home[L]}</button>
     <nav aria-label={B.home[L]}><button type="button" className="bl-bar__side" aria-current={piece === 'all' ? 'page' : undefined} data-on={piece ? '' : undefined} onClick={go.all}>{K.pieces[L]}</button><Link to={all} className="bl-bar__side" aria-current={view && view.all ? 'page' : undefined} data-on={view ? '' : undefined}>{K.all[L]}</Link><i aria-hidden="true" />
-      {piece ? ctx.keys.map(k => <button key={k} type="button" aria-current={piece === k ? 'page' : undefined} onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>) : categories.map(c => <Link key={c.id} to={(L ? '/ar' : '') + c.path} aria-current={here === c.id ? 'page' : undefined}>{c.s[L]}</Link>)}</nav>
+      {piece ? ctx.keys.map(k => <button key={k} type="button" aria-current={piece === k ? 'page' : undefined} onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>).concat(products.filter(designed).map(p => <button key={p.id} type="button" onClick={() => go.studio({ id: p.id })}>{p.n[L]}</button>)) : categories.map(c => <Link key={c.id} to={(L ? '/ar' : '') + c.path} aria-current={here === c.id ? 'page' : undefined}>{c.s[L]}</Link>)}</nav>
     <div className="bl-bar__a"><Link to={all} className="bl-round" aria-label={K.find[L]}><Icon name="search" size={20} /></Link><button type="button" className="bl-round" aria-label={`${B.saved[L]} (${saved.length})`} onClick={() => open('saved')}><Icon name="heart" size={20} />{saved.length ? <i>{saved.length}</i> : null}</button><button type="button" className="bl-round" aria-label={`${B.bag[L]} (${bag.length})`} onClick={() => open('bag')}><Icon name="bag" size={20} />{bag.length ? <i>{bag.length}</i> : null}</button></div></div>);
 }
 
@@ -145,6 +145,7 @@ function Home({ ctx, products, addToCart, setPage }) {
 }
 
 function Collection({ ctx, piece, sp, setSp }) {
+  const built = products.filter(designed);
   const { L, go, keys } = ctx, q = (sp.get('q') || '').toLowerCase().trim(), fin = sp.get('fin') || '', sort = sp.get('sort') || '';
   const put = (k, v) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
   const list = PRESETS.filter(p => keys.includes(p.design.k) && (piece === 'all' || p.design.k === piece) && (!q || [...PIECES[p.design.k].n, ...PIECES[p.design.k].p, ...finish(p.design.q).n].join(' ').toLowerCase().includes(q))).map(p => (fin && p.design.q !== fin ? { id: '', design: change(p.design, { q: fin }), key: p.id } : { ...p, key: p.id }));
@@ -154,6 +155,7 @@ function Collection({ ctx, piece, sp, setSp }) {
   return (<div className="bl-wrap bl-col"><Trail L={L} up={piece === 'all' ? [] : [[K.pieces[L], '/bloom-eshop?view=all']]} /><h1 className="bl-h1 bl-h1--s">{piece === 'all' ? K.pieces[L] : PIECES[piece].p[L]}</h1><p className="bl-lede">{(piece === 'all' ? K.piecesP : B.colLede)[L]}</p>
     <Shelf L={L} q={sp.get('q') || ''} onQ={v => put('q', v)} sort={sort} onSort={v => put('sort', v)} ways={[['low', K.small], ['high', K.large]]}>
       <select aria-label={B.colE[L]} value={fin} onChange={e => put('fin', e.target.value)}><option value="">{B.anyF[L]}</option>{shown().map(f => <option key={f.id} value={f.id}>{f.n[L]}</option>)}</select></Shelf>
+    {piece === 'all' && !sp.get('q') && !fin && !sort && built.length ? <div className="bl-items bl-built">{built.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}
     {list.length ? <div className="bl-grid">{list.map(p => <Card key={p.key + fin} p={p} ctx={ctx} />)}</div> : <p className="bl-panel__empty">{B.none[L]}</p>}
     <div className="bl-row bl-row--c"><button type="button" className="bl-btn bl-btn--main" onClick={() => { const P = PIECES[blank]; go.design(decode(`${blank}_${Math.round((P.w[0] + P.w[1]) / 2)}_${Math.round((P.h[0] + P.h[1]) / 2)}`)); }}><Icon name="plus" size={18} />{B.blank[L]}</button></div><nav className="bl-others" aria-labelledby="bl-others"><h2 id="bl-others" className="bl-h3">{K.otherP[L]}</h2><ul>{keys.filter(k => k !== piece).map(k => <li key={k}><button type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button></li>)}</ul></nav></div>);
 }

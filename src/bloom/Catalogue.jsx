@@ -10,7 +10,8 @@ import { formatBHD } from '../i18n/format';
 import { OPTIONS, categories, category, product, search } from './catalogue';
 import { MAX_NOTE, addLine, ask, askText, eachOf, fits, readLine } from './lines';
 import { decode, encode, preset, sizeText } from './model';
-import { designed, modelOf } from './parts';
+import { buildOf, builtOf } from './build';
+import { designed } from './parts';
 import { usePrice } from './store';
 import { B, K } from './text';
 
@@ -38,7 +39,7 @@ export function Price({ d, L, lang }) { const { price } = usePrice(d); return <>
 
 /** one card for every category: picture, heart, name, size, price, Start designing */
 export function ProductCard({ p, ctx, level: H = 'h2' }) {
-  const { L, lang, go, keys, saved = [], toggle } = ctx, d = canDesign(p, keys) ? designOf(p) : null, three = !d && designed(p), code = d ? encode(d) : askText({ id: p.id }), on = saved.includes(code), [ref, seen] = useSeen(), size = d ? sizeText(d) : three && !p.parts ? modelOf(p).size.join(' × ') : '';
+  const { L, lang, go, keys, saved = [], toggle } = ctx, d = canDesign(p, keys) ? designOf(p) : null, three = !d && designed(p), code = d ? encode(d) : askText({ id: p.id }), on = saved.includes(code), [ref, seen] = useSeen(), size = d ? sizeText(d) : three && !p.parts ? (bd => bd.make.size(builtOf(bd)))(buildOf(p)).join(' × ') : '';
   return (<article className="bl-item" ref={ref}><Pic p={p} /><button type="button" className="bl-heart" aria-pressed={on} aria-label={`${(on ? B.unsave : B.save)[L]}: ${p.n[L]}`} onClick={() => toggle(code)}><Icon name="heart" size={20} /></button><H className="bl-item__n"><Link to={hrefOf(p.path, L)}>{p.n[L]}</Link></H>
     {size ? <p className="bl-item__s"><bdi dir="ltr">{size}</bdi> {B.cm[L]}</p> : null}<p className="bl-item__p">{d ? (seen ? <Price d={d} L={L} lang={lang} /> : <span className="bl-wait" />) : p.price ? <PriceOf p={p} L={L} /> : <small>{K.later[L]}</small>}</p>
     {d || three ? <button type="button" className="bl-btn bl-btn--card" aria-label={`${K.start[L]}: ${p.n[L]}`} onClick={() => (d ? go.design(d) : go.studio({ id: p.id }))}>{K.start[L]}</button> : <Link className="bl-btn bl-btn--card" tabIndex={-1} aria-hidden="true" to={hrefOf(p.path, L)}>{K.see[L]}</Link>}{p.tag ? <span className="bl-tag">{p.tag[L] || p.tag[0]}</span> : null}</article>);

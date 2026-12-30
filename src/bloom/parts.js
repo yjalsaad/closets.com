@@ -1,10 +1,11 @@
 // What can be changed on a catalogue product in 3D: its model, its parts and the materials each part can take. Pure (no React, no three).
 // models.json is written by docs/design/bloom-3d/pack.mjs: s = width, height, depth in cm, m = [part, colour, texture] from the largest part down, o = it opens, t = things stand on it.
 import MODELS from './catalogue/models.json';
+import { buildOf, builtOf, startOf } from './build';
 import { material, materialsOf } from './model';
 
-const PARTS = { cover: [['Covering', 'التنجيد'], ['fabric', 'leather']], wood: [['Wood', 'الخشب'], ['wood', 'paint', 'board']], paint: [['Painted parts', 'الأجزاء المدهونة'], ['paint', 'wood', 'board']], stone: [['Stone', 'الحجر'], ['stone', 'wood']], metal: [['Metal parts', 'الأجزاء المعدنية'], ['metal', 'paint']], weave: [['Woven parts', 'الأجزاء المنسوجة'], ['paint', 'fabric']] };
-const SECOND = { cover: ['Second covering', 'التنجيد الثاني'], wood: ['Second wood', 'الخشب الثاني'], paint: ['Second painted parts', 'الأجزاء المدهونة الثانية'] };
+const PARTS = { cushion: [['Cushions', 'المخدات'], ['fabric', 'leather']], cover: [['Covering', 'التنجيد'], ['fabric', 'leather']], wood: [['Wood', 'الخشب'], ['wood', 'paint', 'board']], paint: [['Painted parts', 'الأجزاء المدهونة'], ['paint', 'wood', 'board']], stone: [['Stone', 'الحجر'], ['stone', 'wood']], metal: [['Metal parts', 'الأجزاء المعدنية'], ['metal', 'paint']], weave: [['Woven parts', 'الأجزاء المنسوجة'], ['paint', 'fabric']] };
+const SECOND = { cushion: ['Second cushions', 'المخدات الثانية'], cover: ['Second covering', 'التنجيد الثاني'], wood: ['Second wood', 'الخشب الثاني'], paint: ['Second painted parts', 'الأجزاء المدهونة الثانية'] };
 const any = Object.values(PARTS).flatMap(p => p[1]).filter((g, i, a) => a.indexOf(g) === i), kindOf = part => part.replace(/2$/, '');
 export const partName = part => (/2$/.test(part) && SECOND[kindOf(part)]) || (PARTS[part] ? PARTS[part][0] : [part, part]);
 export const groupsOf = part => (PARTS[kindOf(part)] ? PARTS[kindOf(part)][1] : any);
@@ -25,23 +26,24 @@ export const slides = p => (p.parts || !modelOf(p) || (p.size.includes('l') && p
 export function sizeOf(p, s, size) { const out = [...size]; slides(p).forEach(k => { if (s && s[k]) SIDES[k].forEach(i => { out[i] = s[k]; }); }); return out; }
 export const sideOf = k => SIDES[k][0];
 /** [BLOOM-TWO 2026-12-30] The shop has two sides: "Design your product" and "Ready-made products". A catalogue product crosses over when its model really changes like the seven made-to-size pieces
-    (parts added and removed, not only stretched and coloured). Its model id goes in here then, one by one; until then it is sold as it is pictured. */
-export const FINISHED = new Set([]);
-export const designed = p => !!p && p.mode !== 'design' && !!modelOf(p) && FINISHED.has(p.model || p.id);
+    (parts added and removed, not only stretched and coloured): it has a builder in ./build then, one by one. Until then it is sold as it is pictured. */
+export const designed = p => !!buildOf(p);
 /** the sizes a visitor may choose, around the size of the model */
 export const rangeOf = size => size.map((v, i) => { const [a, b] = [[.7, 1.5], [.85, 1.2], [.8, 1.25]][i]; return [Math.max(1, Math.round(v * a)), Math.max(2, Math.round(v * b))]; });
 /** part -> material for the 3D view */
 export function wear(md, m) { const o = { ...m }; md.follow.forEach(k => { if (o[kindOf(k)]) o[k] = o[kindOf(k)]; }); return o; }
 /** only parts and materials that exist */
-export function choose(p, m) {
-  const md = modelOf(p), out = {}; if (!md || !m) return out;
+export function choose(p, m, b) {
+  const bd = buildOf(p), md = bd ? { parts: bd.make.parts(builtOf(bd, b), bd.id) } : modelOf(p), out = {}; if (!md || !m) return out;
   Object.keys(m).slice(0, 8).forEach(k => { const x = material(m[k]); if (x && /^[\w .-]{1,40}$/.test(k) && md.parts.some(q => q.part === k) && groupsOf(k).includes(x.group)) out[k] = x.id; }); return out;
 }
 /** true while the piece has the size it was priced in */
-export function standard(p, s) { const md = modelOf(p); return !md || !s || !designed(p) || slides(p).every(k => !s[k] || Math.abs(s[k] - md.size[sideOf(k)]) < 1); }
+export function standard(p, a) { const bd = buildOf(p); return !bd || !a.b || a.b === startOf(bd); }
 /** the word lists that the materials of a part replace: a covering or a colour is chosen on the piece itself */
 const SAID = { cover: ['cover'], colour: ['cover', 'wood', 'paint'], wood: ['wood', 'paint'], tone: ['wood'], top: ['stone'], metal: ['metal'] };
-export const asked = p => { const md = modelOf(p); return p.options.filter(g => !(SAID[g] && md && md.parts.some(q => SAID[g].includes(q.part)))); };
+export const asked = p => { if (buildOf(p)) return []; const md = modelOf(p); return p.options.filter(g => !(SAID[g] && md && md.parts.some(q => SAID[g].includes(q.part)))); };
+/** what a visitor built, in words */
+export const builtSpec = (p, a, L) => { const bd = a.b && buildOf(p); return bd ? bd.make.spec(builtOf(bd, a.b), L).map(([n, v]) => `${n}: ${v}`).join(L ? '، ' : ', ') : ''; };
 /** a covering that costs more in Bonsai ("cover:leather") is still said when a leather is chosen on the piece */
 export function said(p, o, m) {
   const out = { ...o }; if (!p.options.includes('cover') || asked(p).includes('cover')) return out; delete out.cover; const x = m && material(m.cover); if (!x) return out;

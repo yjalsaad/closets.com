@@ -9,10 +9,10 @@ import { CELLS, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRange, cycle,
 import { usePrice } from './store';
 
 /** the 3D room. `code` changes when the picture has to change; `flat` stands in when a browser cannot draw it */
-export function View({ d, on, onCell, onModel, L, api3d, code, label, flat }) {
-  const host = useRef(null), sc = useRef(null), cb = useRef(null), last = useRef(null), [bad, setBad] = useState(false); cb.current = { onCell, onModel }; last.current = [d, { ...on, unit: B.cm[L] }];
+export function View({ d, on, onCell, onModel, onReady, L, api3d, code, label, flat }) {
+  const host = useRef(null), sc = useRef(null), cb = useRef(null), last = useRef(null), [bad, setBad] = useState(false); cb.current = { onCell, onModel, onReady }; last.current = [d, { ...on, unit: B.cm[L] }];
   useEffect(() => { let alive = true;
-    import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current.onCell && cb.current.onCell(i), onModel: m => cb.current.onModel && cb.current.onModel(m) }); api3d.current = sc.current; sc.current.set(...last.current); }).catch(() => { if (alive) setBad(true); });
+    import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current.onCell && cb.current.onCell(i), onModel: m => cb.current.onModel && cb.current.onModel(m) }); api3d.current = sc.current; sc.current.set(...last.current); if (cb.current.onReady) cb.current.onReady(); }).catch(() => { if (!alive) return; setBad(true); if (cb.current.onReady) cb.current.onReady(); });
     return () => { alive = false; if (sc.current) sc.current.destroy(); sc.current = null; api3d.current = null; }; }, [api3d]);
   useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [code, on, L]);
   return (<div className="bl-view__stage" ref={host} role="img" aria-label={label}>
@@ -36,7 +36,7 @@ export function Step({ label, value, range, onChange, L }) {
     <button type="button" aria-label={`${B.less[L]}: ${label}`} disabled={value <= range[0]} onClick={() => onChange(value - 1)}><Icon name="minus" size={18} /></button><output>{value}</output>
     <button type="button" aria-label={`${B.more[L]}: ${label}`} disabled={value >= range[1]} onClick={() => onChange(value + 1)}><Icon name="plus" size={18} /></button></div></div>);
 }
-const Switch = ({ label, on, onChange }) => <div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><button type="button" role="switch" aria-checked={on} aria-label={label} className="bl-switch" onClick={() => onChange(!on)}><i /></button></div>;
+export const Switch = ({ label, on, onChange }) => <div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><button type="button" role="switch" aria-checked={on} aria-label={label} className="bl-switch" onClick={() => onChange(!on)}><i /></button></div>;
 
 export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpdate, onBack }) {
   const [on, setOn] = useState({ human: true, dims: true, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe';
