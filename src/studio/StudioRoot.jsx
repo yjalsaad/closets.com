@@ -14,7 +14,7 @@ import { SkipLink } from '../a11y/RouteA11y';
 import ConsentBanner from '../privacy/ConsentBanner';
 import { DESIGNERS, byKind, designerComponent, restoreStorage, nameOf } from './designers';
 import { setStudio, useStudio, fmtBD, indicative } from './studioStore';
-import { getSession, onSession, signOut, rpc, publicRpc, consumeUrlSession, setNewPassword, authError } from './customerAuth';
+import { getSession, onSession, signOut, rpc, publicRpc, consumeUrlSession, authError } from './customerAuth';
 import AuthForm from './AuthDialog';
 import { factRows } from './QuoteDialog';
 
@@ -209,7 +209,6 @@ function AccountPage({ lang, session, toast }) {
   const [profile, setProfile] = useState(null);
   const [linkType, setLinkType] = useState(null);
   const [err, setErr] = useState('');
-  const [pw, setPw] = useState('');
 
   useEffect(() => { consumeUrlSession().then((t) => { if (t) setLinkType(t); }).catch((e) => setErr(authError(e, ar))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(() => {
@@ -219,18 +218,6 @@ function AccountPage({ lang, session, toast }) {
   }, [ar]);
   useEffect(() => { load(); }, [session, load]);
 
-  if (linkType === 'recovery' && session) {
-    return (
-      <div className="ws-page ws-narrow">
-        <form className="wsa" onSubmit={async (e) => { e.preventDefault(); try { await setNewPassword(pw); setLinkType(null); toast(L('Password updated.', 'تم تحديث كلمة المرور.')); } catch (e2) { setErr(authError(e2, ar)); } }}>
-          <h3>{L('Choose a new password', 'اختر كلمة مرور جديدة')}</h3>
-          <label className="wsq-field"><span>{L('New password', 'كلمة المرور الجديدة')}</span><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
-          {err && <div className="wsq-err">{err}</div>}
-          <button type="submit" className="wsq-btn wsq-primary">{L('Save password', 'حفظ كلمة المرور')}</button>
-        </form>
-      </div>
-    );
-  }
   if (!session) {
     return <div className="ws-page ws-narrow">{err && <div className="wsq-err">{err}</div>}<AuthForm lang={lang} onDone={() => load()} /></div>;
   }

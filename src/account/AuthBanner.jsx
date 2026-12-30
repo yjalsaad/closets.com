@@ -1,19 +1,21 @@
-// The rewards side of the sign-up window: a membership card cut from walnut that takes the visitor's name as they type.
+// The rewards side of the sign-up window: the walnut card takes the visitor's name as they type; after sign-in it is printed with the
+// name, customer number, points and level (`member`).
 // Picture and words can be changed from the hub (website content keys signup.banner.*). Numbers: src/content/rewards.js.
 import { useEffect, useState } from 'react';
 import { REWARDS } from '../content/rewards';
+import MemberCard from './MemberCard';
 import { headline, plain } from '../design/words';
 import '../design/auth.css';
 
 const T = {
   join: ['Every order earns you something back', 'كل طلب يعود عليك بنقاط'], back: ['Your points are waiting', 'نقاطك في انتظارك'],
   joinSub: ['Free to join, with 100 points to start you off.', 'الانضمام مجاني، ومعه 100 نقطة لتبدأ بها.'], backSub: ['Sign in to see your points, orders and saved pieces.', 'سجّل الدخول لترى نقاطك وطلباتك وقطعك المحفوظة.'],
-  name: ['Your name', 'اسمك'], member: ['Rewards member', 'عضو المكافآت'], pts: ['points', 'نقطة'],
+  pts: ['points', 'نقطة'], mine: ['Your card is here whenever you need it', 'بطاقتك هنا متى احتجتها'],
   a: ['welcome points', 'نقطة ترحيبية'], b: ['point for every BD 1 you spend', 'نقطة لكل دينار تنفقه'], c: ['off for every 100 points', 'خصم لكل 100 نقطة'], levels: ['Levels', 'المستويات'],
 };
 const calm = () => typeof window === 'undefined' || !window.matchMedia || (window.matchMedia('(prefers-reduced-motion: reduce)') || {}).matches;
 
-export default function AuthBanner({ mode, name, lang, cms = (k, d) => d }) {
+export default function AuthBanner({ mode, name, member, lang, cms = (k, d) => d }) {
   const L = lang === 'ar' ? 1 : 0; const join = mode !== 'login'; const key = join ? 'signup.banner' : 'signin.banner';
   const [pts, setPts] = useState(REWARDS.welcome);
   useEffect(() => {   // the welcome points count up once
@@ -26,12 +28,8 @@ export default function AuthBanner({ mode, name, lang, cms = (k, d) => d }) {
   return (
     <div className="au-ban" data-mode={join ? 'join' : 'back'}>
       <img className="au-ban__pic" src={cms('signup.banner.image', '/home/walkin.webp')} alt="" />
-      <div className="au-ban__words"><p className="au-ban__h">{headline(cms(key + '.title', T[join ? 'join' : 'back'][L]))}</p><p className="au-ban__s">{plain(cms(key + '.sub', T[join ? 'joinSub' : 'backSub'][L]))}</p></div>
-      <div className="au-card" aria-hidden="true" style={{ '--board': 'url(/yas-bloom/collections/collection-2023-2025/kaiser-walnut-102019-tx04-small.webp)' }}>
-        <span className="au-card__brand">{L ? 'ذا كلوزتس' : 'The Closets'}</span>
-        {join && <span className="au-card__pts"><b>{pts}</b> {T.pts[L]}</span>}
-        <span className="au-card__name" data-empty={(join && !String(name || '').trim()) || undefined}>{join ? String(name || '').trim().slice(0, 26) || T.name[L] : ''}</span><span className="au-card__m">{T.member[L]}</span>
-      </div>
+      {member ? <div className="au-ban__words"><p className="au-ban__h">{T.mine[L]}</p></div> : <div className="au-ban__words"><p className="au-ban__h">{headline(cms(key + '.title', T[join ? 'join' : 'back'][L]))}</p><p className="au-ban__s">{plain(cms(key + '.sub', T[join ? 'joinSub' : 'backSub'][L]))}</p></div>}
+      <MemberCard decorative name={member ? member.name : name} no={member && member.no} tier={member && member.tier} points={member ? member.points : join ? pts : null} L={L} />
       <ul className="au-facts">
         {join && <li><b>{REWARDS.welcome}</b>{T.a[L]}</li>}<li><b>{REWARDS.perBd}</b>{T.b[L]}</li><li><b>{L ? 'دينار واحد' : 'BD 1'}</b>{T.c[L]}</li>
       </ul>

@@ -54,7 +54,7 @@ describe('signed session: token-bound twins, no raw identity sent', () => {
   });
   test('profile / photo writes use the twin without an id', async () => {
     await acct.updateProfile(legacyUser, { name: 'N', phone: '3' }); await acct.setCardPhoto(legacyUser, 'https://x/y.png');
-    expect(auth.__state.calls[0]).toEqual(['cp_update_profile', { p_display_name: 'N', p_phone: '3' }]);
+    expect(auth.__state.calls[0]).toEqual(['cp_update_profile', { p_display_name: 'N' }]);
     expect(auth.__state.calls[1]).toEqual(['cp_card_set_photo', { p_photo_url: 'https://x/y.png' }]);
   });
   test('referral count adapts the object response to a number', async () => {
@@ -99,10 +99,6 @@ describe('stored profile is minimal', () => {
   test('a previously stored fat object is reduced on load', () => {
     localStorage.setItem('closets_user', JSON.stringify({ id: 'u1', email: 'a@b.com', role: 'admin', token: 'x' }));
     expect(acct.loadUser()).toEqual({ id: 'u1', email: 'a@b.com' });
-  });
-  test('login response is sent through persistUser by callers; login/register call the legacy RPC with the e-mail given', async () => {
-    await acct.login('a@b.com', 'pw');
-    expect(calls[0]).toEqual({ fn: 'account_login', body: { p_email: 'a@b.com', p_password: 'pw' } });
   });
 });
 

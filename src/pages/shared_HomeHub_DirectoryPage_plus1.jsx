@@ -3,6 +3,6 @@
 // Shared app helpers (api, useI18n, AppCtx, …) are imported from ../App (live bindings; this chunk only loads after App has evaluated).
 
 /* ── CONTACT ── */
-const HUB_ORIGIN = 'https://closets-hub.vercel.app';
+const HUB_ORIGIN = 'https://hub.yas-bh.cloud';
 
 export { HUB_ORIGIN };

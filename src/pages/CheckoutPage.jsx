@@ -46,7 +46,7 @@ function CheckoutPage({ cart, setCart, user, setPage }) {
     return () => { alive = false; };
   }, [user]);
   const rppb = (bal && Number(bal.redeem_points_per_bd)) || 100;
-  const maxDiscount = (bal && bal.enabled && bal.points > 0) ? Math.min(Number(bal.value_bd) || 0, total) : 0;
+  const maxDiscount = (acct.CAN_REDEEM && bal && bal.enabled && bal.points > 0) ? Math.min(Number(bal.value_bd) || 0, total) : 0;
   const discount = useRedeem ? maxDiscount : 0;
   const pointsUsed = discount > 0 ? Math.round(discount * rppb) : 0;
   const payableBeforeCoupon = Math.max(0, +(total - discount).toFixed(3));

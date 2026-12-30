@@ -1,8 +1,8 @@
 /* =============================================================================
  * Customer accounts for the Neo Design Studio [WEB-STUDIO 2026-10-31]
- * Supabase Auth (e-mail + password) on the Bonsai project, through the plain GoTrue REST API (no SDK in the bundle).
- *   sign up  -> confirmation e-mail -> back to /studio/account with the session in the URL hash
- *   sign in  -> cp_claim_account() links the auth user to its website_customers row (by the CONFIRMED e-mail) -> token refresh
+ * Supabase Auth on the Bonsai project, through the plain GoTrue REST API (no SDK in the bundle). No passwords: a 6-digit code by e-mail,
+ * the same door as the customer app (customer_otp_signup opens a sign-in only for an e-mail in the customer list, then /otp sends the code).
+ *   sign in  -> code -> cp_claim_account() links the auth user to its website_customers row (by the CONFIRMED e-mail) -> token refresh
  *               so the access-token hook mints role customer_user -> the cp_studio_* RPCs work.
  * The session lives in localStorage under SESSION_KEY and is refreshed a minute before it expires.
  * ===========================================================================*/
@@ -47,27 +47,30 @@ async function gotrue(path, body, method = 'POST', token) {
 
 const redirect = () => (typeof window !== 'undefined' ? window.location.origin + '/studio/account' : undefined);
 
-export async function signUp({ email, password, name, phone }) {
-  const j = await gotrue('signup?redirect_to=' + encodeURIComponent(redirect()), {
-    email: String(email || '').trim().toLowerCase(), password,
-    data: { account_type: 'customer', name: String(name || '').trim(), phone: String(phone || '').trim() },
-  });
-  if (j && j.access_token) { write(norm(j)); await link(name); return { signedIn: true }; }
-  return { signedIn: false, confirm: true };          // e-mail confirmation is on: the link brings the customer back here
+const clean = (email) => String(email || '').trim().toLowerCase();
+/** ask for a code. Throws code 'no_account' when nobody has this e-mail, 'rate' when too many were asked for, 'mail' when it could not be sent. */
+export async function sendCode(email) {
+  const mail = clean(email); let limited = false;
+  try {
+    const f = await fetch(SUPA_URL + '/functions/v1/customer_otp_signup', { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail }) });
+    limited = f.status === 429;
+  } catch (e) { /* a member who signed in before still gets the code below */ }
+  try { await gotrue('otp', { email: mail, create_user: false, data: { account_type: 'customer' } }); } catch (e) {
+    const m = String(e.code || '') + ' ' + String(e.message || '');
+    if (/otp_disabled|signup_disabled|signups? not allowed/i.test(m)) e.code = limited ? 'rate' : 'no_account';
+    else if (e.status === 429 || /rate|security purposes/i.test(m)) e.code = 'rate';
+    else if (e.status >= 500) e.code = 'mail';
+    throw e;
+  }
 }
-
-export async function signIn({ email, password }) {
-  const j = await gotrue('token?grant_type=password', { email: String(email || '').trim().toLowerCase(), password });
+/** the code from the e-mail: signs in and links the customer record. Throws the reason when there is none (staff_account, already_linked, ...). */
+export async function verifyCode(email, code, name) {
+  const j = await gotrue('verify', { type: 'email', email: clean(email), token: code });
+  if (!j || !j.access_token) { const e = new Error('otp_expired'); e.code = 'otp_expired'; throw e; }
   write(norm(j));
-  await link();
+  const r = await link(name);
+  if (!r || !r.ok) { const why = (r && r.error) || 'no_account'; await signOut(); const e = new Error(why); e.code = why; throw e; }
   return session;
-}
-
-export async function resetPassword(email) {
-  await gotrue('recover?redirect_to=' + encodeURIComponent(redirect()), { email: String(email || '').trim().toLowerCase() });
-}
-export async function setNewPassword(password) {
-  await gotrue('user', { password }, 'PUT', session && session.access_token);
 }
 
 export async function signOut() {

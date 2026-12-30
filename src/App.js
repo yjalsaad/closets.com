@@ -18,10 +18,10 @@ import { onConsentChange, hasConsent, openConsentSettings } from './privacy/cons
 import { aiFetch } from './privacy/ai';
 import FormNotice, { AiNotice } from './privacy/FormNotice';
 import { PrivacyPage, TermsPage } from './privacy/LegalPages';
-import Field, { Honeypot } from './forms/Field';
+import { Honeypot } from './forms/Field';
 import { validateForm, msg as vmsg, isBot } from './forms/validate';
 import { useSubmit } from './forms/useSubmit';
-import AuthBanner from './account/AuthBanner';
+import AuthWindow from './account/AuthWindow';
 import * as acct from './account/api'; // [IDENTITY] every account / loyalty / order RPC lives here
 import CartDrawer from './shop/CartDrawer';
 import { saveCart, loadCart } from './shop/cartStore';
@@ -217,33 +217,6 @@ const I18N = {
   readyTransform:{ en:'Ready to transform your space?' },
   bookConsult: { en:'Book Free Consultation' },
   signInHub:   { en:'Sign In to Your Hub' },
-  // HomeHub account bar + invoices
-  hubBackToSite:   { en:'Back to site' },
-  hubSignOut:      { en:'Sign Out' },
-  hubInvoice:      { en:'Invoice' },
-  hubView:         { en:'View' },
-  hubPrint:        { en:'Print' },
-  hubDownload:     { en:'Download' },
-  hubItems:        { en:'Items' },
-  hubQty:          { en:'Qty' },
-  hubUnitPrice:    { en:'Unit price' },
-  hubLineTotal:    { en:'Line total' },
-  hubNoItems:      { en:'No items' },
-  hubSubtotal:     { en:'Subtotal' },
-  hubDiscount:     { en:'Discount' },
-  hubShipping:     { en:'Shipping' },
-  hubTax:          { en:'Tax' },
-  hubTotal:        { en:'Total' },
-  hubViewItems:    { en:'View items' },
-  hubHideItems:    { en:'Hide items' },
-  hubBillTo:       { en:'Bill to' },
-  hubInvoiceNo:    { en:'Invoice' },
-  hubOrderNo:      { en:'Order' },
-  hubDate:         { en:'Date' },
-  hubStatus:       { en:'Status' },
-  w4PDashboardTab: { en:'Dashboard' },
-  w4PLedgerTab:    { en:'Ledger' },
-  w4POrdersTab:    { en:'Orders' },
   // about
   ourStory:    { en:'Our Story' },
   precision:   { en:'Precision.' },
@@ -1080,66 +1053,7 @@ const I18N = {
   w4SoonCncCut:{ en:'CNC cut list' },
   w4SoonRevHistory:{ en:'Revision history' },
   w4SoonApproval:{ en:'Approval workflow' },
-  // Auth modal
-  w4AuthReset:{ en:'Reset password' },
-  w4AuthWelcome:{ en:'Welcome back' },
-  w4AuthCreate:{ en:'Create account' },
-  w4AuthResetSub:{ en:'We’ll help you back in' },
-  w4AuthLoginSub:{ en:'Sign in to your account' },
-  w4AuthRegisterSub:{ en:'Join and earn 100 welcome points' },
-  w4AuthFullName:{ en:'Full name' },
-  w4AuthPassword:{ en:'Password' },
-  w4AuthPleaseWait:{ en:'Please wait…' },
-  w4AuthSignIn:{ en:'Sign In' },
-  w4AuthCreateBtn:{ en:'Create Account' },
-  w4AuthEmailLink:{ en:'📧 Email me a reset link' },
-  w4AuthTextCode:{ en:'📱 Text me a code' },
-  w4AuthCheckEmail:{ en:'Check your email for a reset link, it opens your account to set a new password.' },
-  w4AuthCode6:{ en:'6-digit code' },
-  w4AuthNewPassword:{ en:'New password' },
-  w4AuthSetNew:{ en:'Set new password' },
-  w4AuthRegisterLink:{ en:'New here? Register →' },
-  w4AuthLoginLink:{ en:'Already have an account? Sign in →' },
-  w4AuthForgot:{ en:'Forgot your password?' },
-  w4AuthBackToSignIn:{ en:'← Back to sign in' },
-  w4AuthWelcomeToast:{ en:'Welcome back ✓' },
-  w4AuthAccountCreated:{ en:'Account created, 100 points added ✓' },
-  w4AuthEmailPwReq:{ en:'Email and password required' },
-  w4AuthNameReq:{ en:'Name required' },
-  w4AuthCouldNotSignIn:{ en:'Could not sign in' },
-  w4AuthEnterEmail:{ en:'Enter your email' },
-  w4AuthCodeSent:{ en:'Code sent (if the account exists)' },
-  w4AuthLinkSent:{ en:'Reset link sent (if the account exists)' },
-  w4AuthCouldNotReset:{ en:'Could not start reset' },
-  w4AuthPwMin:{ en:'Password must meet all requirements (8+ chars, upper & lower, number, special)' },
-  w4AuthPwUpdated:{ en:'Password updated ✓' },
-  w4AuthBadCode:{ en:'Incorrect or expired code' },
   w4Optional:{ en:'optional' },
-  // Portal / account
-  w4PSpecification:{ en:'Specification' },
-  w4PTotal:{ en:'Total' },
-  w4PDesignAgain:{ en:'Design again' },
-  w4PMyDesigns:{ en:'My Designs' },
-  w4PNoDesigns:{ en:'No saved designs yet' },
-  w4PStartStudio:{ en:'Start one in the Design Studio.' },
-  w4POpenStudio:{ en:'Open Design Studio' },
-  w4PDesignFallback:{ en:'Design' },
-  w4PRewards:{ en:'Rewards' },
-  w4PBalance:{ en:'Balance' },
-  w4PPoints:{ en:'points' },
-  w4PMember:{ en:'member' },
-  w4PServiceRequests:{ en:'Service Requests' },
-  w4PDescribeIssue:{ en:'Describe your issue…' },
-  w4PSubmitRequest:{ en:'Submit Request' },
-  w4PSupport:{ en:'Support' },
-  w4PSubject:{ en:'Subject' },
-  w4PDescription:{ en:'Description…' },
-  w4PSubmitTicket:{ en:'Submit Ticket' },
-  w4PProfile:{ en:'Profile' },
-  w4PFullName:{ en:'Full Name' },
-  w4PEmail:{ en:'Email' },
-  w4PPhone:{ en:'Phone' },
-  w4PSaveChanges:{ en:'Save Changes' },
   // Products / Gallery
   w4ProdAll:{ en:'All' },
   w4ProdSearch:{ en:'Search collection…' },
@@ -2057,10 +1971,6 @@ const I18N = {
   sw3PlannerSnap:{ en:'Exact sizes snap to the nearest buildable measurement.' },
   sw3PlannerIndic:{ en:'Indicative, your free design visit confirms an exact, itemised quote.' },
   sw3PlannerSendQuote:{ en:'Where shall we send your quote?' },
-  sw3HubCardLive:{ en:'Your personal digital card is live. Share it to let people save your contact, view your membership and book with us.' },
-  sw3HubNoCard:{ en:'No digital card yet' },
-  sw3HubNoCardSub:{ en:'Ask our team to activate your free digital membership card, it carries your tier, points and rewards.' },
-  sw3HubNoBookings:{ en:'No service bookings yet.' },
   sw3AiOffersBadge:{ en:'New · AI Interior Designer' },
   sw3AiOffersTitle:{ en:'Describe your room or upload a photo, get a tailored design in seconds.' },
   sw3AiOffersSub:{ en:'Layout, materials, colours, storage ideas and indicative pricing, composed by AI.' },
@@ -2917,125 +2827,11 @@ function Row({ k, v, sub }) {
   );
 }
 
-/* ── AUTH ── */
-function AuthModal({ mode, setMode, setUser, onClose, prefill }) {
-  const [form, setForm] = useState({ name: prefill?.name||'', email: prefill?.email||'', password:'', phone: prefill?.phone||'' });
-  const [loading, setLoading] = useState(false);
-  const [rstep, setRstep] = useState('request');
-  const [rotp, setRotp] = useState('');
-  const [rnew, setRnew] = useState('');
-  const [errs, setErrs] = useState({});          // [FORMS] per-field validation errors (announced + linked via aria-describedby)
-  const [formErr, setFormErr] = useState('');
-  const [hp, setHp] = useState('');              // honeypot
-  const { t, lang } = useI18n();
-  const focusFirstErr = (first) => { setTimeout(() => { const el = document.getElementById('auth-' + first); if (el) el.focus(); }, 0); };
-  const submit = async () => {
-    setFormErr('');
-    if (isBot(hp)) { onClose(); return; }     // bots fill the hidden field: pretend, send nothing
-    const schema = mode==='login'
-      ? { email:{ type:'email', required:true }, password:{ type:'text', required:true, max:200 } }
-      : { name:{ type:'name', required:true }, email:{ type:'email', required:true }, phone:{ type:'phone' }, password:{ type:'text', required:true, max:200 } };
-    const v = validateForm(form, schema, lang);
-    setErrs(v.errors);
-    if (!v.ok) { setFormErr(vmsg('fix', lang)); focusFirstErr(v.first); return; }
-    if (!navigator.onLine) { setFormErr(vmsg('offline', lang)); return; }
-    setLoading(true);
-    // Secure server-side auth (bcrypt) — passwords never handled or read by the browser. All calls go through src/account/api.js.
-    try {
-      const email = v.clean.email.toLowerCase();
-      const u = mode==='login'
-        ? await acct.login(email, form.password)
-        : await acct.register({ email, password: form.password, name: v.clean.name, phone: v.clean.phone || null });
-      if (!u || !u.id) throw new Error('Unexpected response');
-      setUser(acct.persistUser(u));   // minimal profile only
-      // New account → ensure a CUS Customer ID by phone + capture any referral (?ref).
-      if (mode !== 'login' && v.clean.phone) {
-        try {
-          const ref = new URLSearchParams(window.location.search).get('ref');
-          acct.referralSignup(v.clean.name, v.clean.phone, ref).catch(()=>{});
-        } catch (_) {}
-      }
-      toast(mode==='login'?t('w4AuthWelcomeToast'):t('w4AuthAccountCreated'), 'success'); onClose();
-    } catch (e) {
-      // never print raw server text; bad credentials get the product message, everything else the shared bilingual taxonomy
-      const k = errMsg(e).kind;
-      setFormErr(k==='network' ? errMsg(e).text : (k==='unknown'||k==='validation'||k==='auth'||k==='permission'||k==='notfound') ? t('w4AuthCouldNotSignIn') : errMsg(e).text);
-    } finally { setLoading(false); }
-  };
-  const reqReset = async (channel) => {
-    if (!form.email) { toast(t('w4AuthEnterEmail'), 'error'); return; }
-    setLoading(true);
-    try {
-      await acct.requestReset(form.email, channel);
-      setRstep(channel==='otp'?'otp':'emailsent');
-      toast(channel==='otp'?t('w4AuthCodeSent'):t('w4AuthLinkSent'), 'success');
-    } catch (e) { toast(e.message || t('w4AuthCouldNotReset'), 'error'); } finally { setLoading(false); }
-  };
-  const doResetOtp = async () => {
-    if (!(/[a-z]/.test(rnew)&&/[A-Z]/.test(rnew)&&/[0-9]/.test(rnew)&&/[^A-Za-z0-9]/.test(rnew)&&(rnew||'').length>=8)) { toast(t('w4AuthPwMin'), 'error'); return; }
-    setLoading(true);
-    try {
-      const r = await acct.resetWithOtp(form.email, rotp, rnew);
-      if (r && r.ok) { toast(t('w4AuthPwUpdated'), 'success'); setMode('login'); setRstep('request'); setRotp(''); setRnew(''); }
-      else throw new Error(t('w4AuthBadCode'));
-    } catch (e) { toast(e.message || t('w4AuthBadCode'), 'error'); } finally { setLoading(false); }
-  };
-  return (
-    <>
-      <div aria-hidden="true" onClick={onClose} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.4)', zIndex:2000, backdropFilter:'blur(8px)', animation:'fadeIn .2s ease' }} />
-      <ModalPanel labelledBy="auth-title" onClose={onClose} className="au" data-mode={mode}>
-        {mode!=='reset' && <AuthBanner mode={mode} name={form.name} lang={lang} cms={cms} />}
-        <div className="au__form">
-        <header>
-          <h2 id="auth-title">{mode==='reset'?t('w4AuthReset'):mode==='login'?t('w4AuthWelcome'):t('w4AuthCreate')}</h2>
-          <p>{mode==='reset'?t('w4AuthResetSub'):mode==='login'?t('w4AuthLoginSub'):t('w4AuthRegisterSub')}</p>
-        </header>
-        {mode!=='reset' && (<form noValidate onSubmit={e=>{ e.preventDefault(); submit(); }} style={{ display:'flex', flexDirection:'column', gap:12 }}>
-          {mode==='register'&&<Field id="auth-name" className="inp" label={t('w4AuthFullName')} required error={errs.name} placeholder={t('w4AuthFullName')} autoComplete="name" maxLength={120} value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} />}
-          <Field id="auth-email" className="inp" label={t('email')} required error={errs.email} placeholder={t("email")} type="email" inputMode="email" autoComplete="email" maxLength={254} value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} autoCapitalize="none" />
-          {mode==='register'&&<Field id="auth-phone" className="inp" label={t('phone')} error={errs.phone} placeholder={t('phone')+' ('+t('w4Optional')+')'} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} />}
-          {mode==='register' && <p className="au__hint">{lang==='ar' ? 'أضف رقمك لتُحسب نقاط طلباتك في رصيدك' : 'Add your number so points from your orders reach your card'}</p>}
-          <Field id="auth-password" className="inp" label={t('w4AuthPassword')} required error={errs.password} placeholder={t('w4AuthPassword')} type="password" autoComplete={mode==='login' ? 'current-password' : 'new-password'} maxLength={200} value={form.password} onChange={e=>setForm(p=>({...p,password:e.target.value}))} />
-          {mode==='register' && <Honeypot value={hp} onChange={setHp} />}
-          {mode==='register' && <FormNotice kind="account" lang={lang} />}
-          <div aria-live="polite" role="status">{formErr && <div className="form-banner form-banner--err" role="alert">{formErr}</div>}</div>
-          <button type="submit" className="btn" disabled={loading} aria-busy={loading} style={{ borderRadius:'var(--radius-lg)', opacity:loading?.7:1 }}>{loading?t('w4AuthPleaseWait'):mode==='login'?t('w4AuthSignIn'):t('w4AuthCreateBtn')}</button>
-        </form>)}
-        {mode==='reset' && (<div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-          <input className="inp" placeholder={t("email")} aria-label={t("email")} type="email" value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} autoCapitalize="none" />
-  {rstep==='request' && (<>
-            <button type="button" className="btn" onClick={()=>reqReset('email')} disabled={loading} style={{ borderRadius:'var(--radius-lg)' }}>{t('w4AuthEmailLink')}</button>
-            <button type="button" onClick={()=>reqReset('otp')} disabled={loading} style={{ borderRadius:'var(--radius-lg)', padding:'12px', background:'var(--c-surface)', color:'var(--clay)', border:'1px solid var(--clay)', fontWeight:600, cursor:'pointer' }}>{t('w4AuthTextCode')}</button>
-          </>)}
-          {rstep==='emailsent' && (<div style={{ fontSize:13, color:'var(--shop-muted)', textAlign:'center' }}>{t('w4AuthCheckEmail')}</div>)}
-          {rstep==='otp' && (<>
-            <input className="inp" placeholder={t('w4AuthCode6')} aria-label={t('w4AuthCode6')} inputMode="numeric" value={rotp} onChange={e=>setRotp(e.target.value)} />
-            <input className="inp" placeholder={t('w4AuthNewPassword')} aria-label={t('w4AuthNewPassword')} type="password" value={rnew} onChange={e=>setRnew(e.target.value)} />
-            {rnew.length>0 && (()=>{
-              const c={ case:/[a-z]/.test(rnew)&&/[A-Z]/.test(rnew), number:/[0-9]/.test(rnew), special:/[^A-Za-z0-9]/.test(rnew), length:rnew.length>=8 };
-              const met=[c.case,c.number,c.special,c.length].filter(Boolean).length;
-              const label=met>=4?'Strong':met===3?'Good':met===2?'Fair':'Weak';
-              const color=met>=4?'#22c55e':met===3?'#84cc16':met===2?'#f59e0b':'#ef4444';
-              const R=[['case','Lowercase & uppercase letters'],['number','At least one number (0–9)'],['special','One special character (!@#$%^&*)'],['length','At least 8 characters']];
-              return (<div style={{ marginTop:8, padding:'10px 12px', borderRadius:'var(--radius-md)', background:'rgba(0,0,0,.04)', border:'1px solid rgba(0,0,0,.08)' }}>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', fontSize:12, marginBottom:6 }}><span style={{ color:'#6b7280' }}>Password strength</span><span style={{ fontWeight:700, color }}>{label}</span></div>
-                <div style={{ height:6, borderRadius:'var(--radius-sm)', background:'#e5e7eb', overflow:'hidden', marginBottom:8 }}><div style={{ height:'100%', width:(met*25)+'%', background:color, transition:'width .2s' }}/></div>
-                {R.map(([k,l])=>(<div key={k} style={{ display:'flex', alignItems:'center', gap:8, fontSize:12.5, marginTop:4 }}><span style={{ width:18, height:18, borderRadius:'50%', display:'inline-flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:700, background:c[k]?'#22c55e':'#e5e7eb', color:c[k]?'#fff':'#9ca3af' }}>{c[k]?'✓':''}</span><span style={{ color:c[k]?'#111827':'#6b7280' }}>{l}</span></div>))}
-              </div>);
-            })()}
-            <button type="button" className="btn" onClick={doResetOtp} disabled={loading} style={{ borderRadius:'var(--radius-lg)' }}>{t('w4AuthSetNew')}</button>
-          </>)}
-        </div>)}
-        <div style={{ textAlign:'center', marginTop:16, display:'flex', flexDirection:'column', gap:8 }}>
-          {mode!=='reset' && <button type="button" onClick={()=>setMode(mode==='login'?'register':'login')} style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:'var(--clay)', fontWeight:500 }}>{mode==='login'?t('w4AuthRegisterLink'):t('w4AuthLoginLink')}</button>}
-          {mode==='login' && <button type="button" onClick={()=>{ setRstep('request'); setMode('reset'); }} style={{ background:'none', border:'none', cursor:'pointer', fontSize:13, color:'var(--shop-muted)', fontWeight:500 }}>{t('w4AuthForgot')}</button>}
-          {mode==='reset' && <button type="button" onClick={()=>{ setMode('login'); setRstep('request'); }} style={{ background:'none', border:'none', cursor:'pointer', fontSize:13, color:'var(--shop-muted)', fontWeight:500 }}>{t('w4AuthBackToSignIn')}</button>}
-        </div>
-        </div>
-        <button type="button" aria-label={lang==='ar' ? 'إغلاق' : 'Close'} className="au__x" onClick={onClose}><Icon name="close" size={18} /></button>
-      </ModalPanel>
-    </>
-  );
+/* the sign-in / sign-up window: src/account/AuthWindow.jsx */
+/** /signin without an account: the window opens by itself, the button stays for whoever closed it */
+function SignInFirst({ first, open, label }) {
+  useEffect(() => { first(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once
+  return <div style={{ padding:'160px 24px 120px', textAlign:'center' }}><button type="button" className="btn" onClick={open}>{label}</button></div>;
 }
 
 /* ── HOME PAGE ── */
@@ -3731,6 +3527,10 @@ function AppInner() {
   const skippedUser = useRef(hydration.active);   // hydrating the (signed-out) prerender: start signed-out, then pick the saved user up after mount
   const [user, setUser] = useState(() => (hydration.active ? null : acct.loadUser()));
   useEffect(() => { if (skippedUser.current) { skippedUser.current = false; const u = acct.loadUser(); if (u) setUser(u); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- [IDENTITY] minimal stored profile only; RPC identity comes from src/account/api.js
+  useEffect(() => {   // the session decides: gone = signed out here too; signed in in the studio = known here
+    const know = () => { if (acct.hasSession() && !acct.loadUser()) acct.member().then(m => setUser(acct.persistUser(m))).catch(() => {}); };
+    know(); return acct.onSession(x => { if (x) return; acct.clearUser(); setUser(null); });
+  }, []);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [authPrefill, setAuthPrefill] = useState(null);
@@ -3783,7 +3583,7 @@ function AppInner() {
       {(page==='bloom-eshop' || page==='bloom-design' || page.startsWith('bloom-eshop/')) && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} />}
       {page==='products' && <ProductsPage products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {productId && <ProductDetailPage productId={productId} products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
-      {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} /> : <div style={{ paddingTop:120, textAlign:'center', padding:'120px 24px' }}><button type="button" className="btn" onClick={()=>openAuth('login')} style={{ borderRadius:'var(--radius-lg)' }}>{I18N.signInHub[lang]||I18N.signInHub.en}</button></div>)}
+      {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} /> : <SignInFirst first={()=>setAuthOpen(o=>{ if (!o) setAuthMode('login'); return true; })} open={()=>openAuth('login')} label={I18N.signInHub[lang]||I18N.signInHub.en} />)}
       {page==='checkout' && <CheckoutPage cart={cart} setCart={setCart} user={user} setPage={setPage} />}
       {page==='about' && <AboutPage setPage={setPage} />}
       {page==='how-it-works' && <PlannerGuidePage setPage={setPage} />}
@@ -3827,7 +3627,7 @@ function AppInner() {
       {!['kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','planner'].includes(page) && <ChatWidget setPage={setPage} />}
       <InstallCard lang={lang} page={page} />
       <CartHost cart={cart} setCart={setCart} open={cartOpen} setOpen={setCartOpen} setPage={setPage} />
-      {authOpen && <AuthModal mode={authMode} setMode={setAuthMode} setUser={setUser} prefill={authPrefill} onClose={()=>{ setAuthOpen(false); setAuthPrefill(null); }} />}
+      {authOpen && <AuthWindow mode={authMode} setMode={setAuthMode} setUser={setUser} prefill={authPrefill} lang={lang} cms={cms} onAccount={()=>setPage('portal')} onClose={()=>{ setAuthOpen(false); setAuthPrefill(null); }} />}
       <CookieConsent />
       <Toasts />
     </AppCtx.Provider>
