@@ -81,7 +81,7 @@ describe('pieces without a price in the bag', () => {
 
 describe('on screen', () => {
   test('the home shows eleven rooms, and components on their own', () => {
-    show('/bloom-eshop'); expect(document.querySelectorAll('.bl-rooms .bl-item')).toHaveLength(11); expect(document.querySelectorAll('.bl-parts')).toHaveLength(1);
+    show('/bloom-eshop'); expect(document.querySelectorAll('.bl-wall .bl-tile')).toHaveLength(11); expect(document.querySelectorAll('.bl-parts')).toHaveLength(1);
     expect(screen.getAllByRole('link', { name: 'Living room' })[0].getAttribute('href')).toBe('/bloom-eshop/living-room-furniture');
   });
   test('Arabic category page: Arabic names and Arabic addresses', async () => {
@@ -158,4 +158,18 @@ test('pictures: says which products still wait for theirs, never fails for it', 
   const fs = require('fs'), no = products.map(p => p.id).filter(id => !fs.existsSync(`public/bloom/p/${id}.webp`));
   if (no.length) console.info(`${no.length} of ${products.length} products have no picture yet (public/bloom/p/<id>.webp): ${no.join(', ')}`);   // eslint-disable-line no-console
   expect(Array.isArray(no)).toBe(true);
+});
+
+describe('a colour for every category, and the e-shop among the ready-made products', () => {
+  const { toneOf, NAMES } = require('../bloom/tones'), { stockOf } = require('../bloom/Stock'), { categories } = require('../bloom/catalogue');
+  test('no two categories share a colour, each has its rule, a new category keeps the one it gets', () => {
+    const css = require('fs').readFileSync(require('path').join(__dirname, '../design/bloom.css'), 'utf8'), t = categories.map(c => toneOf(c.id)); expect(new Set(t).size).toBe(categories.length); NAMES.forEach(n => expect(css).toContain(`.bl[data-tone="${n}"]`)); expect(NAMES).toContain(toneOf('majlis')); expect(toneOf('majlis')).toBe(toneOf('majlis')); expect(toneOf('constructor')).toBeTruthy(); expect(toneOf('')).toBeUndefined();
+  });
+  const S = [{ id: '1', name: 'Round Dining Table', category: 'Dining Room', price: 100, stock: 2, image_url: 'a' }, { id: '2', name: 'Glass-Door Wardrobe', category: 'Adult Bedroom', price: 0, image_url: 'a' }, { id: '3', name: 'Low-Profile Bed', category: 'Adult Bedroom', price: 90, stock: 1, image_url: 'a' }, { id: '4', name: 'Base unit', category: '', price: 5, image_url: 'a' }, { id: '5', name: 'Odd piece', category: 'Last Pieces', price: 9, stock: 0, image_url: 'a' }], ids = (...a) => stockOf(S, ...a).map(p => p.id);
+  test('each e-shop piece stands in its room; factory parts never show; what can be bought comes first', () => {
+    expect(ids('kitchen-dining-furniture')).toEqual(['1']); expect(ids('bedroom-furniture')).toEqual(['3', '2']); expect(ids('wardrobes-storage')).toEqual(['2']); expect(ids('office-furniture')).toEqual([]); expect(ids('')).toEqual(['1', '3', '2', '5']); expect(ids('', 'bed')).toEqual(['3', '2']); expect(ids('', 'سرير')).toEqual(['3']); expect(stockOf(null, '')).toEqual([]);
+  });
+  test('one tap puts it in the cart of the e-shop, never in the quotation bag; sold out cannot be bought', () => {
+    const add = jest.fn(); render(<MemoryRouter initialEntries={['/bloom-eshop/all']}><BloomPage products={S} addToCart={add} /></MemoryRouter>); fireEvent.click(screen.getByRole('button', { name: 'Add to cart: Round Dining Table' })); expect(add).toHaveBeenCalledWith(S[0]); expect(JSON.parse(localStorage.getItem('tc.bloom.bag.v1') || '[]')).toEqual([]); expect(screen.queryByRole('button', { name: 'Add to cart: Odd piece' })).toBeNull(); expect(screen.getByText('Sold out')).toBeTruthy(); expect(screen.getByRole('link', { name: 'See the product: Glass-Door Wardrobe' }).getAttribute('href')).toBe('/e-shop?p=2');
+  });
 });

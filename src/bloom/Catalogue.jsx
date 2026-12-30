@@ -13,7 +13,9 @@ import { decode, encode, preset, sizeText } from './model';
 import { buildOf, builtOf } from './build';
 import { designed } from './parts';
 import { usePrice } from './store';
+import { Stock, stockOf } from './Stock';
 import { B, K } from './text';
+import { toneOf } from './tones';
 
 const hrefOf = (path, L) => (L ? '/ar' : '') + path;
 export const designOf = p => { const x = p.design && preset(p.design); return x ? x.design : p.design ? decode(p.design) : null; };
@@ -63,17 +65,18 @@ export function Find({ L, value = '', onType, autoFocus }) {
 /** the rooms as tiles, then components and materials on their own: parts are never mixed with finished furniture */
 export function Rooms({ L, level: H = 'h3', skip }) {
   const rooms = categories.filter(c => !c.parts && c.id !== skip), parts = categories.filter(c => c.parts && c.id !== skip);
-  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item"><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
+  return (<><ul className="bl-rooms">{rooms.map(c => <li key={c.id} className="bl-item bl-tile" data-tone={toneOf(c.id)}><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} /><H className="bl-item__n"><Link to={hrefOf(c.path, L)}>{c.s[L]}</Link></H><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul>
     {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><H className="bl-h3"><Link to={hrefOf(c.path, L)}>{c.n[L]}</Link></H><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</>);
 }
 
 export const Trail = ({ L, up = [] }) => <nav className="bl-trail" aria-label={K.trail[L]}>{[[B.home[L], '/bloom-eshop'], ...up].map(([n, path]) => <Link key={path} to={hrefOf(path, L)}>{n}</Link>)}</nav>;
 
 export function AllPage({ ctx }) {
-  const { L, sp, setSp } = ctx, q = sp.get('q') || '', list = search(q), [done, yours] = sides(list.filter(p => !p.parts), ctx.keys), parts = list.filter(p => p.parts);
+  const { L, sp, setSp } = ctx, q = sp.get('q') || '', list = search(q), [done, yours] = sides(list.filter(p => !p.parts), ctx.keys), parts = list.filter(p => p.parts), stock = stockOf(ctx.products, '', q), n = list.length + stock.length;
   const put = v => { const n = new URLSearchParams(sp); if (v) n.set('q', v); else n.delete('q'); setSp(n, { replace: true }); };
   return (<div className="bl-wrap bl-col"><Trail L={L} /><h1 className="bl-h1 bl-h1--s">{K.all[L]}</h1><p className="bl-lede">{K.allP[L]}</p><Find L={L} value={q} onType={put} />
-    <p className="bl-found" role="status">{q.trim() ? (list.length ? K.found(list.length)[L] : K.none[L]) : ''}</p>
+    <p className="bl-found" role="status">{q.trim() ? (n ? K.found(n)[L] : K.none[L]) : ''}</p>
+    <Stock ctx={ctx} q={q} max={q.trim() ? 0 : 12} more />{stock.length && (!list.length || !q.trim()) ? <div className="bl-stock"><h2 className="bl-h2">{K.order[L]}</h2><p className="bl-lede">{K.orderP[L]}</p></div> : null}
     {done.length ? <div className="bl-items">{done.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}
     <Yours list={yours} ctx={ctx} />
     {parts.length ? <section className="bl-group"><h2 className="bl-h3">{(categories.find(c => c.parts) || { n: K.parts }).n[L]}</h2><div className="bl-items">{parts.map(p => <ProductCard key={p.id} p={p} ctx={ctx} level="h3" />)}</div></section> : null}
@@ -83,10 +86,11 @@ export function AllPage({ ctx }) {
 export function CategoryPage({ c, ctx }) {
   const { L, sp, setSp } = ctx, q = sp.get('q') || '', sort = sp.get('sort') || '', put = (k, v) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
   const found = q.trim() ? search(q) : null, list = c.items.filter(p => !found || found.includes(p)), cost = p => p.price || Infinity; if (sort === 'name') list.sort((a, b) => a.n[L].localeCompare(b.n[L], L ? 'ar' : 'en')); if (sort === 'low') list.sort((a, b) => (cost(a) === cost(b) ? 0 : cost(a) - cost(b)));
-  const [ready, yours] = sides(list, ctx.keys);
-  return (<div className="bl-wrap bl-col"><Trail L={L} up={[[K.all[L], '/bloom-eshop/all']]} /><h1 className="bl-h1 bl-h1--s">{c.n[L]}</h1><p className="bl-lede">{c.line[L]}</p>
+  const [ready, yours] = sides(list, ctx.keys), stock = stockOf(ctx.products, c.id, q);
+  return (<div className="bl-wrap bl-col"><Trail L={L} up={[[K.all[L], '/bloom-eshop/all']]} /><header className="bl-room"><div><h1 className="bl-h1">{c.n[L]}</h1><p className="bl-lede">{c.line[L]}</p></div>{c.items[0] ? <Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager /> : null}</header>
     <Shelf L={L} q={q} onQ={v => put('q', v)} sort={sort} onSort={v => put('sort', v)} ways={[['name', K.az], ...(c.items.some(p => p.price) ? [['low', K.cheap]] : [])]} />
-    {ready.length ? <div className="bl-items">{ready.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}<Yours list={yours} ctx={ctx} />{list.length ? null : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
+    {stock.length ? <><Stock ctx={ctx} id={c.id} q={q} />{ready.length ? <div className="bl-stock"><h2 className="bl-h2">{K.order[L]}</h2><p className="bl-lede">{K.orderP[L]}</p></div> : null}</> : null}
+    {ready.length ? <div className="bl-items">{ready.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}<Yours list={yours} ctx={ctx} />{list.length || stock.length ? null : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
 }
 
 const EMPTY = { o: {}, s: {}, q: '1', n: '' };

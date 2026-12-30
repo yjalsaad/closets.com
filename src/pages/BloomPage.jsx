@@ -11,19 +11,20 @@ import { Icon } from '../design/Icon';
 import { formatBHD } from '../i18n/format';
 import { FACTS } from '../content/facts';
 import useStored from '../shop/useStored';
-import { canBuy, forShow, nameOf, photo } from '../shop/shopData';
 import Designer from '../bloom/Designer';
 import Studio, { studioCode, studioRead } from '../bloom/Studio';
 import { builtSpec, designed, partSpec } from '../bloom/parts';
 import Elevation from '../bloom/Elevation';
-import { AllPage, CategoryPage, Find, Pic, Price, ProductCard, ProductPage, Rooms, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
+import { AllPage, CategoryPage, Find, Pic, srcOf, Price, ProductCard, ProductPage, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
 import { categories, pages, product, products } from '../bloom/catalogue';
 import { shop, shopReady, useShop } from '../bloom/live';
 import { addLine, askText, choicesOf, fits, designsOf, asksOf, eachOf, leadText, readBag, readLine, MAX_LEAD } from '../bloom/lines';
 import { hydration } from '../hydration';
 import { applyHead } from '../seo/head';
 import { buildHead, registerPages, splitLangPath } from '../seo/routes';
+import { Stock } from '../bloom/Stock';
 import { B, K } from '../bloom/text';
+import { toneOf } from '../bloom/tones';
 import { PIECES, PRESETS, change, decode, encode, finish, pictured, preset, shown, sizeText, titleOf } from '../bloom/model';
 import { useSubmit } from '../forms/useSubmit';
 import { msg, validateForm } from '../forms/validate';
@@ -115,29 +116,31 @@ function Tone({ p, q0, L, go }) {
     <div className="bl-swatches" role="group" aria-label={B.colE[L]}>{list.map(x => <button key={x.id} type="button" className="bl-swatch" aria-pressed={x.id === q} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.hex }} onClick={() => setQ(x.id)} />)}</div><button type="button" className="bl-btn bl-btn--line" onClick={() => go.design(d)}>{B.explore[L]}</button></div>);
 }
 
-function Ready({ products, ctx, addToCart, setPage }) {
-  const { L, lang } = ctx, list = (products || []).filter(p => forShow(p) && canBuy(p) && p.image_url).slice(0, 8); if (!list.length) return null;
-  return (<section className="bl-sec bl-wrap"><div className="bl-headrow"><div><p className="bl-eye">{B.readyE[L]}</p><h2 className="bl-h2">{B.readyH[L]}</h2></div><button type="button" className="bl-btn bl-btn--line" onClick={() => setPage('e-shop')}>{B.readyAll[L]}</button></div>
-    <div className="bl-grid">{list.map(p => <article className="bl-card" key={p.id}><div className="bl-card__pic bl-card__pic--photo"><img src={p.image_url} alt="" loading="lazy" /></div><p className="bl-card__name">{nameOf(p, L)}</p><p className="bl-card__price">{formatBHD(p.price, lang)}</p><button type="button" className="bl-btn bl-btn--small" onClick={() => { addToCart(p); toast(L ? 'أُضيف إلى السلة' : 'Added to cart', 'success'); }}>{L ? 'أضف إلى السلة' : 'Add to cart'}</button></article>)}</div></section>);
+/* The first screen is the shop itself: the title and the search among the rooms, each room in its own colour. */
+function Wall({ ctx }) {
+  const { L, go } = ctx, rooms = categories.filter(c => !c.parts);
+  return (<section className="bl-wall bl-wrap"><div className="bl-wall__head"><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p><Find L={L} /><div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={go.all}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div></div>
+    <ul className="bl-wall__rooms">{rooms.map((c, i) => <li key={c.id} className="bl-tile" data-tone={toneOf(c.id)}><Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager={i < 6} /><h2 className="bl-tile__n"><Link to={(L ? '/ar' : '') + c.path}>{c.s[L]}</Link></h2><p>{K.kinds(c.items.length)[L]}</p></li>)}</ul></section>);
 }
-
-function Home({ ctx, products, addToCart, setPage }) {
-  const { L, go, keys } = ctx, slides = some(shop.hero).filter(p => keys.includes(p.design.k)), [n, setN] = useState(0), p = slides[n % Math.max(1, slides.length)] || PRESETS[0];
+/* what can be designed: the pieces with a builder and the made-to-size pieces of Bonsai's first page */
+function Yours({ ctx }) {
+  const { L, go, keys } = ctx, own = products.filter(designed).slice(0, 2), hero = some(shop.hero).filter(p => keys.includes(p.design.k)).slice(0, 4 - own.length);
+  return (<section className="bl-yours"><div className="bl-wrap"><h2 className="bl-h2">{K.yours[L]}</h2><p className="bl-lede">{K.yoursP[L]}</p><div className="bl-yours__g">
+    {own.map(p => <article key={p.id}><Pic p={p} /><h3 className="bl-h3">{p.n[L]}</h3><button type="button" className="bl-btn bl-btn--light" aria-label={`${B.start[L]}: ${p.n[L]}`} onClick={() => go.studio({ id: p.id })}>{B.start[L]}</button></article>)}
+    {hero.map(p => <article key={p.id}><Shot id={photoOf(p)} img={p.img} d={p.design} sizes="(max-width: 760px) 100vw, 640px" /><h3 className="bl-h3">{PIECES[p.design.k].p[L]}</h3><button type="button" className="bl-btn bl-btn--light" aria-label={`${B.start[L]}: ${PIECES[p.design.k].p[L]}`} onClick={() => go.design(p.design)}>{B.start[L]}</button></article>)}</div>
+    <div className="bl-words">{keys.map(k => <button key={k} type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}<button type="button" onClick={go.all}>{B.all[L]}</button></div></div></section>);
+}
+function Home({ ctx }) {
+  const { L, go, keys } = ctx, parts = categories.filter(c => c.parts);
   return (<>
-    <section className="bl-hero bl-wrap"><div><p className="bl-eye">{B.eyebrow[L]}</p><h1 className="bl-h1">{B.h1[L]}</h1><p className="bl-lede">{B.lede[L]}</p>
-      <div className="bl-row"><button type="button" className="bl-btn bl-btn--main" onClick={() => go.design(p.design)}>{B.start[L]}</button><Link className="bl-btn bl-btn--line" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.all[L]}</Link></div>
-      <div className="bl-dots" role="group" aria-label={B.showing[L]}><span aria-live="polite">{PIECES[p.design.k].n[L]}</span>{slides.map((s, i) => <button key={s.id} type="button" aria-label={PIECES[s.design.k].n[L]} aria-current={s === p || undefined} onClick={() => setN(i)}><i /></button>)}</div></div>
-      <button type="button" className="bl-hero__pic" onClick={() => go.design(p.design)} aria-label={`${B.explore[L]}: ${titleOf(p.design, L)}`}><Shot key={p.id} id={photoOf(p)} img={p.img} d={p.design} eager sizes="(max-width: 760px) 100vw, 640px" /></button></section>
-    <section className="bl-sec bl-wrap"><h2 className="bl-h2">{K.two[L]}</h2><div className="bl-two bl-sides">
-      <article><Shot id="b3" d={preset('b3') ? preset('b3').design : p.design} sizes="(max-width: 760px) 100vw, 640px" /><h3 className="bl-h3">{K.pieces[L]}</h3><p>{K.piecesP[L]}</p><button type="button" className="bl-btn bl-btn--main" onClick={go.all}>{K.start[L]}</button></article>
-      <article><Pic p={product('sofas') || categories[0].items[0]} /><h3 className="bl-h3">{K.all[L]}</h3><p>{K.allP[L]}</p><Link className="bl-btn bl-btn--main" to={(L ? '/ar' : '') + '/bloom-eshop/all'}>{K.both[L]}</Link></article></div></section>
-    <section className="bl-sec bl-wrap"><p className="bl-eye">{K.all[L]}</p><h2 className="bl-h2">{K.h[L]}</h2><p className="bl-lede">{K.lede[L]}</p><Find L={L} /><Rooms L={L} /></section>
-    <section className="bl-cats"><div className="bl-wrap"><p className="bl-eye">{B.catsE[L]}</p><h2 className="bl-h2">{B.catsH[L]}</h2><div className="bl-words">{keys.map(k => <button key={k} type="button" onClick={() => go.piece(k)}>{PIECES[k].p[L]}</button>)}<button type="button" onClick={go.all}>{B.all[L]}</button></div></div></section>
+    <Wall ctx={ctx} />
+    <div className="bl-wrap"><Stock ctx={ctx} max={8} more /></div>
+    <Yours ctx={ctx} />
     <Colours ctx={ctx} />
-    <section className="bl-band bl-wrap"><img src={shop.band || photo(7)} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section>
+    {shop.band ? <section className="bl-band bl-wrap"><img src={shop.band} alt="" loading="lazy" /><h2 className="bl-h2">{B.bandH[L]}</h2></section> : null}
     <section className="bl-sec bl-wrap"><div className="bl-headrow"><div><p className="bl-eye">{B.gridE[L]}</p><h2 className="bl-h2">{B.gridH[L]}</h2></div><button type="button" className="bl-btn bl-btn--line" onClick={go.all}>{B.browse[L]}</button></div>
-      <div className="bl-grid">{some(shop.grid).filter(x => keys.includes(x.design.k)).map(x => <Card key={x.id} p={x} ctx={ctx} />)}</div></section>
-    <Ready products={products} ctx={ctx} addToCart={addToCart} setPage={setPage} />
+      <div className="bl-grid">{some(shop.grid).filter(x => keys.includes(x.design.k)).map(x => <Card key={x.id} p={x} ctx={ctx} />)}</div>
+      {parts.map(c => <div key={c.id} className="bl-parts"><div><p className="bl-eye">{K.parts[L]}</p><h2 className="bl-h3"><Link to={(L ? '/ar' : '') + c.path}>{c.n[L]}</Link></h2><p className="bl-parts__p">{c.line[L]}</p></div><p className="bl-parts__c">{K.kinds(c.items.length)[L]}<Icon name="arrow" size={18} /></p></div>)}</section>
     <section className="bl-sec bl-wrap"><p className="bl-eye">{B.howE[L]}</p><h2 className="bl-h2">{B.howH[L]}</h2><ol className="bl-how">{B.how.map(([h, t]) => <li key={h[0]}><h3 className="bl-h3">{h[L]}</h3><p>{t[L]}</p></li>)}</ol>
       <div className="bl-meas"><h3 className="bl-h3">{B.measH[L]}</h3><ol>{B.meas.map(m => <li key={m[0]}>{m[L]}</li>)}</ol></div></section>
     <section className="bl-end"><div className="bl-wrap"><h2 className="bl-h2">{B.endH[L]}</h2><button type="button" className="bl-btn bl-btn--light" onClick={() => go.design((preset('b1') || PRESETS[0]).design)}>{B.start[L]}</button></div></section>
@@ -180,7 +183,7 @@ export function BloomPage({ products = [], addToCart, setPage, designer }) {
   const { lang } = useI18n(), L = lang === 'ar' ? 1 : 0, [sp, setSp] = useAddress(), go = useGo(L), types = useTypes(), known = useShop(), keys = offered(types), { pathname } = useLocation(), path = splitLangPath(pathname).path.replace(/\/+$/, '').toLowerCase(), view = designer ? null : resolve(path.split('/bloom-eshop/')[1]);
   const [saved, setSaved] = useStored('tc.bloom.saved.v1'), [bag, setBag] = useStored('tc.bloom.bag.v1'), [panel, open] = useState('');
   const toggle = code => { const on = saved.includes(code); setSaved(s => (on ? s.filter(x => x !== code) : [code, ...s])); if (!on) toast(B.savedT[L], 'success'); };
-  const ctx = { L, lang, go, keys, saved, bag, setBag, toggle, open, view, sp, setSp };
+  const ctx = { products, addToCart, L, lang, go, keys, saved, bag, setBag, toggle, open, view, sp, setSp };
   useEffect(() => { if (view && !view.move) applyHead(buildHead(path.slice(1), lang)); }, [path, lang, known]);   // eslint-disable-line react-hooks/exhaustive-deps -- App.js writes the head before this chunk is there
   const code = sp.get('d') || '', [d, setD] = useState(() => decode(code || encode((PRESETS[4] || PRESETS[0]).design)));
   useEffect(() => { if (designer && code && code !== encode(d)) setD(decode(code)); /* only when the address itself changes */ }, [code, designer]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -191,9 +194,9 @@ export function BloomPage({ products = [], addToCart, setPage, designer }) {
   const update = () => { setBag(b => b.map((x, i) => (i === line ? encode(d) : x))); open('bag'); };
   if (view && view.move && !known) return <div className="bl"><div className="bl-wrap bl-col" role="status"><span className="bl-wait" aria-label={L ? 'جارٍ التحميل' : 'Loading'} /></div></div>;   // perhaps a product that was added in Bonsai today
   if (view && view.move) return <Navigate to={(L ? '/ar' : '') + view.move} replace />;
-  return (<div className={'bl' + (designer ? ' bl--designer' : '')}>
+  return (<div className={'bl' + (designer ? ' bl--designer' : '')} data-tone={toneOf(view && (view.c ? view.c.id : view.p ? view.p.category : ''))}>
     {designer && sp.get('p') ? <StudioRoom key={sp.get('p') + (sp.get('bag') || '')} ctx={ctx} known={known} /> : designer ? <Designer d={d} set={set} L={L} lang={lang} saved={saved.includes(encode(d))} onSave={() => toggle(encode(d))} onAdd={add} onUpdate={line >= 0 ? update : null} onBack={go.back} />
-      : <><Bar ctx={ctx} piece={piece} />{shop.notice ? <p className="bl-notice" role="note">{shop.notice[L] || shop.notice[0]}</p> : null}{view ? (view.all ? <AllPage ctx={ctx} /> : view.c ? <CategoryPage key={view.c.id} c={view.c} ctx={ctx} /> : <ProductPage key={path + (sp.get('line') || '')} p={view.p} ctx={ctx} />) : piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} products={products} addToCart={addToCart} setPage={setPage} />}</>}
+      : <><Bar ctx={ctx} piece={piece} />{shop.notice ? <p className="bl-notice" role="note">{shop.notice[L] || shop.notice[0]}</p> : null}{view ? (view.all ? <AllPage ctx={ctx} /> : view.c ? <CategoryPage key={view.c.id} c={view.c} ctx={ctx} /> : <ProductPage key={path + (sp.get('line') || '')} p={view.p} ctx={ctx} />) : piece ? <Collection ctx={ctx} piece={piece} sp={sp} setSp={setSp} /> : <Home ctx={ctx} />}</>}
     <Panel id="bl-bag-t" title={`${B.bag[L]}${bag.length ? ` (${bag.length})` : ''}`} open={panel === 'bag'} onClose={() => open('')} L={L}><Bag bag={bag} setBag={setBag} ctx={ctx} onClose={() => open('')} /></Panel>
     <Panel id="bl-saved-t" title={B.saved[L]} open={panel === 'saved'} onClose={() => open('')} L={L}>{saved.length ? <ul className="bl-lines">{saved.map(c => { const one = readLine(c), a = one && one.ask; if (!one) return null; if (a) return <AskLine key={c} a={a} L={L} plain><button type="button" onClick={() => { open(''); setTimeout(() => (designed(product(a.id)) ? go.studio(a) : go.ask(product(a.id))), 0); }}>{B.edit[L]}</button><button type="button" onClick={() => toggle(c)}>{B.remove[L]}</button></AskLine>; const x = one.design; return <Line key={c} d={x} L={L} lang={lang}><button type="button" onClick={() => { open(''); setTimeout(() => go.design(x), 0); }}>{B.edit[L]}</button><button type="button" onClick={() => toggle(c)}>{B.remove[L]}</button></Line>; })}</ul> : <p className="bl-panel__empty">{B.savedNo[L]}</p>}</Panel>
   </div>);

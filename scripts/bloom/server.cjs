@@ -12,7 +12,7 @@ exports.mock = async (page, log = [], over = {}) => {
     if (/config_quote_submit/.test(u)) return over.quote === 'down' ? route.fulfill({ status: 500, body: '{}' }) : json(b.p_selection.sections.length ? { ok: true, quote_no: 'QUO-TEST-1', total: 512.3 } : { ok: false, error: 'Could not price this configuration' });
     if (/public_lead_submit/.test(u)) return over.lead === 'down' ? route.fulfill({ status: 500, body: '{}' }) : json('LEAD-TEST-1');
     if (/db_read/.test(u)) return json(over.types || [{ id: 'closet', active: true }, { id: 'storage', active: true }, { id: 'tv_unit', active: true }]);
-    if (/website_products_public/.test(u)) return json([1, 2, 3, 4].map(i => ({ id: 'r' + i, name: ['Round Dining Table', 'Dining Armchair', 'Walnut Nightstand', 'Low-Profile Bed'][i - 1], category: 'Dining Room', price: 100 + i * 45, stock: 3, active: true, image_url: `/eshop/products/${['round-dining-table', 'dining-armchair', 'walnut-nightstand', 'low-profile-bed'][i - 1]}.webp` })));
+    if (/website_products_public/.test(u)) return json([['Round Dining Table', 'Dining Room', 'round-dining-table', 145], ['Dining Armchair', 'Dining Room', 'dining-armchair', 190], ['Walnut Nightstand', 'Adult Bedroom', 'walnut-nightstand', 235], ['Low-Profile Bed', 'Adult Bedroom', 'low-profile-bed', 280], ['Glass-Door Wardrobe', 'Adult Bedroom', 'glass-door-wardrobe', 0], ['Desk with Wall Shelf', "Children's Room", 'desk-with-shelf', 210]].map(([name, category, f, price], i) => ({ id: 'r' + (i + 1), name, category, price, stock: 3, active: true, image_url: `/eshop/products/${f}.webp` })));
     if (/api-new/.test(u)) return json([]); return route.abort();
   });
 };
