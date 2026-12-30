@@ -9,7 +9,9 @@ import { OPTIONS, PARTS, categories, pages, product, products, search } from '..
 import { MAX_LEAD, MAX_LINES, MAX_NOTE, MAX_TEXT, addLine, askText, asksOf, designsOf, fits, leadText, noteOf, num, readBag, readLine } from '../bloom/lines';
 import { FINISHES, KEYS, MATERIALS, PRESETS, decode, encode, preset } from '../bloom/model';
 import { said, standard } from '../bloom/parts';
+import * as bed from '../bloom/build/bed';
 import * as sofa from '../bloom/build/sofa';
+import { BUILDS } from '../bloom/build';
 import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
 import { designOf, resolve } from '../bloom/Catalogue';
@@ -152,6 +154,28 @@ describe('start designing: products with a builder', () => {
     click('Add to quotation'); await settle(50); const [line] = readBag(JSON.parse(localStorage.getItem('tc.bloom.bag.v1'))), o = sofa.normal(line.ask.b); expect(o).toMatchObject({ shape: 'cr', n: 2, m: 1, arm: 'slim', legs: 'metal', w: 290, ott: 1 }); expect(line.ask).toMatchObject({ q: 2, m: { cover: 'cognac' } });
     const bag = screen.getByRole('dialog', { name: /Quotation bag/ }); expect(bag.textContent).toMatch(/Shape: Corner right.*Covering: Leather cognac/); fireEvent.click(within(bag).getByRole('button', { name: 'Edit' })); await settle(50); expect(screen.getByRole('button', { name: 'Corner right' }).getAttribute('aria-pressed')).toBe('true'); click('More: Quantity'); click('Save changes to bag'); await settle(50); expect(readBag(JSON.parse(localStorage.getItem('tc.bloom.bag.v1'))).map(x => x.ask.q)).toEqual([3]);
   });
+});
+
+describe('beds, headboards, bunk beds and cots', () => {
+  const ids = Object.keys(bed.START), heads = ['plain', 'channel', 'tiles', 'arch', 'wing', 'wood', 'flute', 'slat', 'none'], all = [...ids.map(id => bed.normal(bed.START[id])), ...['b', 'h', 'f'].flatMap(kind => heads.flatMap(head => ['up', 'wood', 'store'].flatMap(base => [0, 1].map(x => bed.normal({ kind, head, base, w: x ? 180 : 80, foot: x, nt: x, lamp: x, bd: x, pw: x * 6, rn: x, dr: 4 }))))), ...['arch', 'flat', 'house'].map(end => bed.normal({ kind: 'd', end, dr: 1, bd: 1, gd: 1, pw: 3, h: 165 })), ...['bed', 'desk', 'open'].flatMap(low => ['l', 'r'].map(side => bed.normal({ kind: 'k', low, side, dr: 1, bd: 1 }))), ...[0, 1].map(open => bed.normal({ kind: 'c', open, dr: 1, bd: 1 }))];
+  test('all nine products have it, each with its own kind', () => { expect(ids).toHaveLength(9); ids.forEach(id => { expect(BUILDS[id]).toBe(bed); expect(product(id)).toBeTruthy(); expect(bed.code(bed.normal(bed.START[id]))).toBe(bed.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => {
+    ['', 'z.9999.1.1.1', 'constructor.2', 'k.1.1.1.1.none.up.x.y.z.9.9.9.9.99.9.9.9.9', ...all].forEach(x => { const o = bed.normal(x), r = bed.range(o); expect(bed.normal(bed.code(o))).toEqual(o); Object.keys(r).forEach(k => { expect(o[k]).toBeGreaterThanOrEqual(r[k][0]); expect(o[k]).toBeLessThanOrEqual(r[k][1]); }); expect(bed.code(o).length).toBeLessThan(120); });
+  });
+  test('what is drawn fits the size it says, stands on the floor and has no broken block', () => {
+    const reach = b => { if (b.a) return [0, 1, 2].map(i => [Math.min(b.a[i], b.b[i]) - (i === 1 ? 0 : 1), Math.max(b.a[i], b.b[i]) + (i === 1 ? 0 : 1)]); const s = b.ry === 90 && b.t === 'pane' ? [b.s[2], b.s[1], b.s[0]] : b.s; return [0, 1, 2].map(i => (b.t === 'pane' && i === 1 ? [b.c[1], b.c[1] + s[1]] : [b.c[i] - s[i] / 2, b.c[i] + s[i] / 2])); };
+    all.forEach(o => { const B = bed.blocks(o), [W, H, D] = bed.size(o), at = bed.code(o); expect(JSON.stringify(B)).not.toMatch(/null/); B.forEach(b => b.s && b.s.forEach(v => expect(v).toBeGreaterThan(.5)));
+      const hard = B.filter(b => b.t !== 'pillow' && !b.part.startsWith('linen') && b.part !== 'throw').map(reach), lo = i => Math.min(...hard.map(x => x[i][0])), hi = i => Math.max(...hard.map(x => x[i][1])); expect([at, lo(1) >= -.01, hi(1) <= H + 1.5, Math.abs(hi(0) - lo(0) - W) < 7, Math.abs(hi(2) - lo(2) - D) < 9]).toEqual([at, true, true, true, true]); });
+  });
+  test('a choice brings what it needs with it', () => {
+    const o = bed.normal(bed.START.beds), s = bed.change(o, 'base', 'store'); expect(s.dr).toBe(2); expect(s.bh).toBeGreaterThanOrEqual(38); expect(bed.change(o, 'nt', 1).lamp).toBe(1); expect(bed.change(bed.change(o, 'nt', 1), 'head', 'none')).toMatchObject({ nt: 0, lamp: 0 }); expect(bed.size(bed.change(o, 'w', 200))[0] - bed.size(o)[0]).toBe(20);
+    const k = bed.change(bed.normal(bed.START['bunk-beds']), 'low', 'desk'); expect(k.h).toBeGreaterThanOrEqual(180); expect(k.dr).toBe(0);
+  });
+  test('Arabic has no English in it, and the bedding is drawn but never offered', () => {
+    all.forEach(o => { bed.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(bed.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([, n]) => expect(n[1]).toMatch(/[\u0600-\u06ff]|^\d+$/)); });
+      const given = bed.parts(o, 'beds').map(p => p.part), drawn = [...given, ...bed.fixed(o).map(p => p.part)]; bed.fixed(o).forEach(p => expect(given).not.toContain(p.part)); bed.blocks(o).forEach(b => expect(drawn).toContain(b.part)); });
+  });
+  test('the staff read the whole bed', () => { expect(leadText(readBag([askText({ id: 'beds', b: bed.START.beds, q: 1, m: { cover: 'cognac' } })]))).toMatch(/Mattress: 180 x 200 cm.*Headboard: Channels.*Base: Upholstered.*Outside size: 192 x 218 x 115 cm.*Covering: Leather cognac/); });
 });
 
 test('pictures: says which products still wait for theirs, never fails for it', () => {
