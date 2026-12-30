@@ -42,6 +42,12 @@ function pane({ s: [w, h, t], top = 0 }) {
   const r = Math.min(top, w / 2, h) - .01, e = Math.min(2.2, t * .3), a = w / 2 - e, k = Math.max(.1, r - e), S = new THREE.Shape(); S.moveTo(-a, e); S.lineTo(a, e); S.lineTo(a, h - e - k); S.absarc(a - k, h - e - k, k, 0, Math.PI / 2, false); S.lineTo(-a + k, h - e); S.absarc(-a + k, h - e - k, k, Math.PI / 2, Math.PI, false); S.closePath();
   const g = new THREE.ExtrudeGeometry(S, { depth: t - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 5, curveSegments: 28 }); g.translate(0, 0, -(t - 2 * e) / 2); return [plain(g)];
 }
+/** boards of one material become one shape: a large closet has two thousand of them, and a phone draws a handful */
+function join(list) {
+  const P = [], N = [], U = [], C = [], I = []; let n = 0;
+  list.forEach(g => { const a = g.attributes, add = (to, x) => { for (let i = 0; i < x.length; i++) to.push(x[i]); }; add(P, a.position.array); add(N, a.normal.array); add(U, a.uv.array); add(C, a.color.array); const q = g.index.array; for (let i = 0; i < q.length; i++) I.push(q[i] + n); n += a.position.count; g.dispose(); });
+  return put(new THREE.BufferGeometry(), P, N, U, C, I);
+}
 const UP = new THREE.Vector3(0, 1, 0);
 /** what is drawn and never chosen: glass, a mirror, a light */
 const CLEAR = { glass: () => new THREE.MeshStandardMaterial({ color: '#dfe8e6', transparent: true, opacity: .2, roughness: .06, metalness: .1, envMapIntensity: 1, depthWrite: false }), mirror: () => new THREE.MeshStandardMaterial({ color: '#c9d2d3', roughness: .07, metalness: .95, envMapIntensity: 1.25 }), glow: () => new THREE.MeshStandardMaterial({ color: '#fff3df', emissive: '#ffe3b8', emissiveIntensity: .9, roughness: .9 }) };
@@ -54,12 +60,14 @@ export function createBuild({ look }) {
     g,
     show(d) {
       round += 1; g.children.forEach(m => { if (m.userData.own) m.geometry.dispose(); }); g.clear(); const made = Object.fromEntries(d.parts.map(p => [p.part, CLEAR[p.kind] ? clear(p.kind) : look((d.m && d.m[p.part]) || { hex: p.hex, tex: p.tex, group: p.kind === 'cover' ? 'fabric' : p.kind }, p.kind === 'wood')]));
+      const hard = new Map(), keep = (mat, geo) => { if (!hard.has(mat)) hard.set(mat, []); hard.get(mat).push(geo); };
       d.blocks.forEach((b, i) => {
         const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
-        if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), m = add(plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), 20), 1, 960), true); m.position.copy(a).add(e).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, e.sub(a).normalize()); return; }
-        if (b.t === 'box') { add(grain(new THREE.BoxGeometry(...b.s), b.s), true).position.set(...b.c); return; }
+        if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), geo = plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), d.blocks.length > 400 ? 10 : 20), 1, 960), mid = a.clone().add(e).multiplyScalar(.5); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, e.sub(a).normalize())); geo.translate(mid.x, mid.y, mid.z); keep(mat, geo); return; }
+        if (b.t === 'box') { const geo = grain(new THREE.BoxGeometry(...b.s), b.s); geo.translate(...b.c); keep(mat, geo); return; }
         shape(b, i).forEach(geo => { const m = add(geo, false); m.position.set(...b.c); m.rotation.order = 'YXZ'; m.rotation.set(...['rx', 'ry', 'rz'].map(k => ((b[k] || 0) * Math.PI) / 180)); });
       });
+      hard.forEach((list, mat) => { const m = new THREE.Mesh(join(list), mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = true; g.add(m); });
       kept.forEach((x, k) => { if (x.round < round - 40) { x.m.forEach(q => q.dispose()); kept.delete(k); } });
     },
     destroy() { Object.values(own).forEach(m => m.dispose()); g.children.forEach(m => m.geometry.dispose()); kept.forEach(x => x.m.forEach(q => q.dispose())); g.clear(); },
