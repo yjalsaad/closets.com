@@ -158,6 +158,7 @@ async function renderJob(browser, base, job) {
     });
     let html = await page.content();
     html = '<!DOCTYPE html>' + html.replace(/^<!DOCTYPE html>/i, '');
+    html = html.replace(/ data-(over|compact|measure)="[^"]*"/g, '');   // [NAV-FIT] what the crawl's own window had no room for is not part of the page
     if (chunkScripts.size) html = html.replace('</head>', Array.from(chunkScripts).sort().map((u) => '<link rel="preload" as="script" href="' + u + '">').join('') + '</head>');
     // Preload ONLY the above-the-fold faces for this language (self-hosted fonts, src/design/tokens.css).
     {
