@@ -5,7 +5,7 @@ import { buildOf, builtOf, startOf } from './build';
 import { material, materialsOf } from './model';
 
 const PARTS = { cushion: [['Cushions', 'المخدات'], ['fabric', 'leather']], cover: [['Covering', 'التنجيد'], ['fabric', 'leather']], wood: [['Wood', 'الخشب'], ['wood', 'paint', 'board']], paint: [['Painted parts', 'الأجزاء المدهونة'], ['paint', 'wood', 'board']], stone: [['Stone', 'الحجر'], ['stone', 'wood']], throw: [['Bed throw', 'شرشف السرير'], ['fabric']], body: [['Body', 'الهيكل'], ['wood', 'paint', 'board']], front: [['Fronts', 'الواجهات'], ['paint', 'wood', 'board']], top: [['Top', 'السطح'], ['wood', 'stone', 'paint', 'board']], metal: [['Metal parts', 'الأجزاء المعدنية'], ['metal', 'paint']], weave: [['Woven parts', 'الأجزاء المنسوجة'], ['paint', 'fabric']] };
-const SECOND = { cushion: ['Second cushions', 'المخدات الثانية'], cover: ['Second covering', 'التنجيد الثاني'], wood: ['Second wood', 'الخشب الثاني'], paint: ['Second painted parts', 'الأجزاء المدهونة الثانية'] };
+const SECOND = { front: ['Upper fronts', 'الواجهات العلوية'], cushion: ['Second cushions', 'المخدات الثانية'], cover: ['Second covering', 'التنجيد الثاني'], wood: ['Second wood', 'الخشب الثاني'], paint: ['Second painted parts', 'الأجزاء المدهونة الثانية'] };
 const any = Object.values(PARTS).flatMap(p => p[1]).filter((g, i, a) => a.indexOf(g) === i), kindOf = part => part.replace(/2$/, '');
 export const partName = part => (/2$/.test(part) && SECOND[kindOf(part)]) || (PARTS[part] ? PARTS[part][0] : [part, part]);
 export const groupsOf = part => (PARTS[kindOf(part)] ? PARTS[kindOf(part)][1] : any);

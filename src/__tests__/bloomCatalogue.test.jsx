@@ -11,6 +11,7 @@ import { FINISHES, KEYS, MATERIALS, PRESETS, decode, encode, preset } from '../b
 import { said, standard } from '../bloom/parts';
 import * as bed from '../bloom/build/bed';
 import * as cabinet from '../bloom/build/cabinet';
+import * as kitchen from '../bloom/build/kitchen';
 import * as sofa from '../bloom/build/sofa';
 import { BUILDS } from '../bloom/build';
 import { sendLead } from '../bloom/store';
@@ -203,6 +204,25 @@ describe('cabinets, wardrobes, walk-in closets, boxes and racks', () => {
       const given = cabinet.parts(o, 'storage-cabinets').map(p => p.part), extra = cabinet.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); cabinet.blocks(o).forEach(b => expect([cabinet.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([cabinet.code(o), b.part, true])); });
   });
   test('the staff read the whole cabinet', () => { expect(leadText(readBag([askText({ id: 'pantry-cabinets', b: cabinet.START['pantry-cabinets'], q: 1, m: { front: 'navy' } })]))).toMatch(/Width: 120 cm, Height: 230 cm, Depth: 60 cm, Columns: 2, Fronts: Doors, Lower part: Drawers.*Lighting: Yes.*Fronts: Navy/); });
+});
+
+describe('kitchens, islands, pantries and worktops', () => {
+  const ids = Object.keys(kitchen.START), ups = ['door', 'slide', 'glass', 'gslide', 'open', 'shelf', 'none'], all = [...ids.map(id => kitchen.normal(kitchen.START[id])), ...['k', 'b', 'w', 't', 'i', 'c'].flatMap(kind => ['door', 'draw', 'mix', 'slide', 'open'].flatMap((fr, i) => ups.map((up, j) => kitchen.normal({ kind, fr, up, lay: ['i', 'l', 'u'][(i + j) % 3], w: [90, 200, 380, 520, 700][(i * 2 + j) % 5], d: [62, 200, 300, 420, 600][(i + j) % 5], uh: [40, 75, 110][j % 3], ch: 90, tt: 4, tall: j % 4, tu: ['pantry', 'oven', 'fridge', 'both'][i % 4], fc: ['flat', 'frame', 'flute', 'slat'][j % 4], hd: ['bar', 'knob', 'edge', 'cut'][(i + j) % 4], hood: ['built', 'chim', 'none'][j % 3], sp: ['none', 'low', 'full'][i % 3], st: 3, sink: 1, hob: i % 4 ? 1 : 0, oven: j % 2, dw: 1, wf: i % 2, isl: (i + j) % 2, lit: 1, see: j % 2, fill: 1, sc: 1, bin: 1, cut: 1, crn: 1 }))))];
+  test('all seven products have it, each with its own start', () => { expect(ids).toHaveLength(7); ids.forEach(id => { expect(BUILDS[id]).toBe(kitchen); expect(product(id)).toBeTruthy(); expect(kitchen.code(kitchen.normal(kitchen.START[id]))).toBe(kitchen.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => {
+    ['', 'z.9.9.9', 'k.9999.9999.9999.u.999.999.99.draw.gslide.9.both.x.y.z.99.full.99.1.1.1.1.1.1.1.1.1.1.1.1.1', 'k.1.1.1.u.1.1.1.x.none.3', 'constructor.1', ...all].forEach(x => { const o = kitchen.normal(x), r = kitchen.range(o); expect(kitchen.normal(kitchen.code(o))).toEqual(o); Object.keys(r).forEach(k => expect([kitchen.code(o), k, o[k] >= r[k][0], o[k] <= r[k][1]]).toEqual([kitchen.code(o), k, true, true])); expect(kitchen.code(o).length).toBeLessThan(120); });
+  });
+  test('what is drawn fits the size it says, stands on the floor and has no broken board', () => {
+    all.forEach(o => { const B = kitchen.blocks(o), [W, H, D] = kitchen.size(o), at = kitchen.code(o); expect(JSON.stringify(B)).not.toMatch(/null/); B.forEach(b => b.s && b.s.forEach(v => expect([at, v > 0]).toEqual([at, true]))); const e = B.filter(b => b.s).map(b => [0, 1, 2].map(i => [b.c[i] - b.s[i] / 2, b.c[i] + b.s[i] / 2])), lo = i => Math.min(...e.map(x => x[i][0])), hi = i => Math.max(...e.map(x => x[i][1]));
+      expect([at, lo(1) >= -.01, hi(1) <= H + 8 || o.hood === 'chim' || o.up === 'none', Math.abs(hi(0) - lo(0) - W) < 9, hi(2) - lo(2) - D < 26, D - hi(2) + lo(2) < 14]).toEqual([at, true, true, true, true, true]); });
+  });
+  test('an island, a hob and tall cabinets bring what they need', () => {
+    const o = kitchen.normal(kitchen.START['kitchen-cabinets']), i = kitchen.change(o, 'isl', 1); expect(i).toMatchObject({ isl: 1, st: 2 }); ['i', 'l', 'u'].forEach(lay => expect(kitchen.change(kitchen.change(o, 'lay', lay), 'isl', 1).isl).toBe(1)); expect(kitchen.change(kitchen.change(kitchen.change(o, 'tall', 0), 'hob', 0), 'hob', 1)).toMatchObject({ hob: 1, oven: 1, hood: 'built' }); ['slide', 'gslide'].forEach(up => expect(kitchen.change(o, 'up', up).up).toBe(up));
+  });
+  test('Arabic has no English in it, and appliances are never offered as a material', () => {
+    all.forEach(o => { kitchen.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(kitchen.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([, n]) => expect(n[1]).toMatch(AR)); if (x.t === 'pills') expect([kitchen.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([kitchen.code(o), x.k, true]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = kitchen.parts(o, 'kitchen-cabinets').map(p => p.part), extra = kitchen.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); kitchen.blocks(o).forEach(b => expect([kitchen.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([kitchen.code(o), b.part, true])); });
+  });
+  test('the staff read the whole kitchen', () => { expect(leadText(readBag([askText({ id: 'kitchen-cabinets', b: kitchen.START['kitchen-cabinets'], q: 1, m: { front2: 'navy' } })]))).toMatch(/Layout: Corner, Width: 380 cm, Worktop height: 90 cm, Depth of the room: 300 cm.*Tall cabinets: 2, Inside the tall cabinets: Fridge and oven.*Sink: Yes, Hob: Yes.*Upper fronts: Navy/); });
 });
 
 test('pictures: says which products still wait for theirs, never fails for it', () => {
