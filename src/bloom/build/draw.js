@@ -28,8 +28,8 @@ function pad({ s, r = 4, crown = 0, belly, flat = .15, axis: up = 1, soft = 0, p
 }
 /** gives a ready shape the shade and the texture places of the others */
 function plain(g, c = 1, k = 1600) { const p = g.attributes.position, U = [], C = []; for (let i = 0; i < p.count; i++) { U.push((p.getX(i) + p.getZ(i)) / k + .5, p.getY(i) / (k === 1600 ? k : 3840) + .5); C.push(c, c, c); } g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
-/** a board: the grain runs along its longest side */
-function grain(g, s) { const p = g.attributes.position, at = [i => p.getX(i), i => p.getY(i), i => p.getZ(i)], k = s.indexOf(Math.max(...s)), [u, v] = [0, 1, 2].filter(i => i !== k), U = [], C = []; for (let i = 0; i < p.count; i++) { U.push((at[u](i) + at[v](i)) / 960 + .5, at[k](i) / 3840 + .5); C.push(1, 1, 1); } g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
+/** a board: the grain runs along its longest side, and every board is cut from another place of the tree */
+function grain(g, s, c = [0, 0, 0]) { const cut = (a, b) => { const x = Math.sin(Math.round(c[0]) * a + Math.round(c[1]) * b + Math.round(c[2]) * 3.1) * 43.7; return x - Math.floor(x); }, du = cut(1.7, .9) * .8, dv = cut(.6, 2.3) * .5; const p = g.attributes.position, at = [i => p.getX(i), i => p.getY(i), i => p.getZ(i)], k = s.indexOf(Math.max(...s)), [u, v] = [0, 1, 2].filter(i => i !== k), U = [], C = []; for (let i = 0; i < p.count; i++) { U.push((at[u](i) + at[v](i)) / 960 + .5 + du, at[k](i) / 3840 + .5 + dv); C.push(1, 1, 1); } g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
 /** a loose cushion with a knife edge and pulled corners */
 function pillow({ s: [w, h, t] }, seed) {
   const n = 26, W = sines(seed + 11), P = [], U = [], C = [], I = [], z = (x, y) => (t / 2) * ((1 - x ** 4) * (1 - y ** 4)) ** .55 * (.72 + .28 * (1 - x * x) * (1 - y * y));
@@ -38,8 +38,8 @@ function pillow({ s: [w, h, t] }, seed) {
   const g = put(new THREE.BufferGeometry(), P, null, U, C, I); g.computeVertexNormals(); return [g];
 }
 /** an upholstered or painted board with a round top: w wide, h high, t thick, its foot at y 0 */
-function pane({ s: [w, h, t], top = 0 }) {
-  const r = Math.min(top, w / 2, h) - .01, e = Math.min(2.2, t * .3), a = w / 2 - e, k = Math.max(.1, r - e), S = new THREE.Shape(); S.moveTo(-a, e); S.lineTo(a, e); S.lineTo(a, h - e - k); S.absarc(a - k, h - e - k, k, 0, Math.PI / 2, false); S.lineTo(-a + k, h - e); S.absarc(-a + k, h - e - k, k, Math.PI / 2, Math.PI, false); S.closePath();
+function pane({ s: [w, h, t], top = 0, bot = 0, oval }) {
+  const r = Math.min(top, w / 2, h) - .01, e = Math.min(2.2, t * .3), a = w / 2 - e, k = Math.max(.1, r - e), S = new THREE.Shape(), kb = Math.max(.1, Math.min(bot, w / 2, h / 2) - .01 - e); if (oval) S.absellipse(0, h / 2, a, h / 2 - e, 0, Math.PI * 2, false); else { S.moveTo(-a + kb, e); S.lineTo(a - kb, e); S.absarc(a - kb, e + kb, kb, -Math.PI / 2, 0, false); S.lineTo(a, h - e - k); S.absarc(a - k, h - e - k, k, 0, Math.PI / 2, false); S.lineTo(-a + k, h - e); S.absarc(-a + k, h - e - k, k, Math.PI / 2, Math.PI, false); S.lineTo(-a, e + kb); S.absarc(-a + kb, e + kb, kb, Math.PI, Math.PI * 1.5, false); S.closePath(); }
   const g = new THREE.ExtrudeGeometry(S, { depth: t - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 5, curveSegments: 28 }); g.translate(0, 0, -(t - 2 * e) / 2); return [plain(g)];
 }
 /** boards of one material become one shape: a large closet has two thousand of them, and a phone draws a handful */
@@ -55,7 +55,7 @@ export function createBuild({ look }) {
   const own = {}, clear = k => own[k] || (own[k] = CLEAR[k]());
   const g = new THREE.Group(), kept = new Map(); let round = 0;
   /* a shape that did not change is not made again: a slider moves only what it changes */
-  const shape = (b, i) => { const key = JSON.stringify([b.t, b.s, b.r, b.crown, b.belly, b.flat, b.axis, b.soft, b.pipe, b.t === 'pillow' ? b.seed : b.t === 'pane' ? b.top : i % 4]); let x = kept.get(key); if (!x) { x = { m: b.t === 'pad' ? pad(b, i % 4) : b.t === 'pane' ? pane(b) : pillow(b, b.seed || 0) }; kept.set(key, x); } x.round = round; return x.m; };
+  const shape = (b, i) => { const key = JSON.stringify([b.t, b.s, b.r, b.crown, b.belly, b.flat, b.axis, b.soft, b.pipe, b.t === 'pillow' ? b.seed : b.t === 'pane' ? [b.top, b.bot, b.oval] : i % 4]); let x = kept.get(key); if (!x) { x = { m: b.t === 'pad' ? pad(b, i % 4) : b.t === 'pane' ? pane(b) : pillow(b, b.seed || 0) }; kept.set(key, x); } x.round = round; return x.m; };
   return {
     g,
     show(d) {
@@ -64,7 +64,7 @@ export function createBuild({ look }) {
       d.blocks.forEach((b, i) => {
         const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
         if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), geo = plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), d.blocks.length > 400 ? 10 : 20), 1, 960), mid = a.clone().add(e).multiplyScalar(.5); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, e.sub(a).normalize())); geo.translate(mid.x, mid.y, mid.z); keep(mat, geo); return; }
-        if (b.t === 'box') { const geo = grain(new THREE.BoxGeometry(...b.s), b.s); geo.translate(...b.c); keep(mat, geo); return; }
+        if (b.t === 'box') { const geo = grain(new THREE.BoxGeometry(...b.s), b.s, b.c), deg = Math.PI / 180; if (b.rx) geo.rotateX(b.rx * deg); if (b.rz) geo.rotateZ(b.rz * deg); if (b.ry) geo.rotateY(b.ry * deg); geo.translate(...b.c); keep(mat, geo); return; }
         shape(b, i).forEach(geo => { const m = add(geo, false); m.position.set(...b.c); m.rotation.order = 'YXZ'; m.rotation.set(...['rx', 'ry', 'rz'].map(k => ((b[k] || 0) * Math.PI) / 180)); });
       });
       hard.forEach((list, mat) => { const m = new THREE.Mesh(join(list), mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = true; g.add(m); });

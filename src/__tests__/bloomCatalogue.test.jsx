@@ -11,6 +11,7 @@ import { FINISHES, KEYS, MATERIALS, PRESETS, decode, encode, preset } from '../b
 import { said, standard } from '../bloom/parts';
 import * as bed from '../bloom/build/bed';
 import * as cabinet from '../bloom/build/cabinet';
+import * as door from '../bloom/build/door';
 import * as kitchen from '../bloom/build/kitchen';
 import * as sofa from '../bloom/build/sofa';
 import { BUILDS } from '../bloom/build';
@@ -223,6 +224,27 @@ describe('kitchens, islands, pantries and worktops', () => {
     all.forEach(o => { kitchen.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(kitchen.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([, n]) => expect(n[1]).toMatch(AR)); if (x.t === 'pills') expect([kitchen.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([kitchen.code(o), x.k, true]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = kitchen.parts(o, 'kitchen-cabinets').map(p => p.part), extra = kitchen.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); kitchen.blocks(o).forEach(b => expect([kitchen.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([kitchen.code(o), b.part, true])); });
   });
   test('the staff read the whole kitchen', () => { expect(leadText(readBag([askText({ id: 'kitchen-cabinets', b: kitchen.START['kitchen-cabinets'], q: 1, m: { front2: 'navy' } })]))).toMatch(/Layout: Corner, Width: 380 cm, Worktop height: 90 cm, Depth of the room: 300 cm.*Tall cabinets: 2, Inside the tall cabinets: Fridge and oven.*Sink: Yes, Hob: Yes.*Upper fronts: Navy/); });
+});
+
+describe('doors, wall panels, partitions, skirting and mirrors', () => {
+  const ids = Object.keys(door.START), on = { tr: 1, sd: 1, see: 1, lk: 1, cl: 1, kp: 1, ac: 1, sc: 1, hh: 1, lit: 1, cap: 1, pl: 1, wh: 1, shf: 1 }, styles = { d: 'flat one two four six hline vline flute louv barn', s: 'flat one two four six hline vline flute louv barn', p: 'flat one two six vline', j: 'flat', a: 'flat', c: 'board flute slat square plain tile soft', n: 'slat turn bar grid shelf', o: 'none top full', k: 'flat bevel classic shadow', m: 'rect arch pill oval round' };
+  const all = [...ids.map(id => door.normal(door.START[id])), ...Object.keys(styles).flatMap(kind => styles[kind].split(' ').flatMap((st, i) => [0, 1, 2, 3, 4].map(j => door.normal({ kind, st, gl: ['none', 'top', 'full', 'grid', 'strip'][j], hd: ['lever', 'knob', 'pull', 'cut'][j % 4], hand: j % 2 ? 'r' : 'l', fm: ['flat', 'classic', 'round', 'none'][(i + j) % 4], tk: j % 2 ? 'box' : 'rail', fire: [0, 30, 60, 90, 120][j], n: 1 + (j % 3), w: [70, 120, 200, 330, 480][(i + j) % 5], h: [60, 120, 200, 240, 300][j], dir: j % 2 ? 'h' : 'v', lay: ['i', 'l', 'u'][j % 3], mt: ['wall', 'lean', 'stand'][j % 3], fw: j * 3, ...(j % 2 ? on : {}) }))))];
+  test('all fifteen products have it, each with its own start', () => { expect(ids).toHaveLength(15); ids.forEach(id => { expect(BUILDS[id]).toBe(door); expect(product(id)).toBeTruthy(); expect(door.code(door.normal(door.START[id]))).toBe(door.START[id]); }); });
+  test('any text becomes one the workshop can make, and stays the same afterwards', () => {
+    ['', 'z.9', 'd.9999.9999.999.9.x.y.z', 'o.9999.1.1.99.top', 'm.9999.1.1.1.round', 'constructor', ...all].forEach(x => { const o = door.normal(x), r = door.range(o); expect(door.normal(door.code(o))).toEqual(o); Object.keys(r).forEach(k => expect([door.code(o), k, o[k] >= r[k][0], o[k] <= r[k][1]]).toEqual([door.code(o), k, true, true])); expect(door.code(o).length).toBeLessThan(120); });
+  });
+  test('what is drawn stands on the floor, keeps its size and has no broken block', () => {
+    all.forEach(o => { const B = door.blocks(o), [W, H] = door.size(o), at = door.code(o); expect(JSON.stringify(B)).not.toMatch(/null/); B.forEach(b => b.s && b.s.forEach(v => expect([at, v > 0]).toEqual([at, true]))); const e = B.filter(b => b.s && !b.ry && !b.rx && !b.rz && b.t !== 'pillow'), lo = Math.min(...e.map(b => (b.t === 'pane' ? b.c[1] : b.c[1] - b.s[1] / 2))); expect([at, lo >= -2]).toEqual([at, true]);
+      if ('cno'.includes(o.kind)) { const x = e.filter(b => b.part !== 'glow'), hi = i => Math.max(...x.map(b => b.c[i] + b.s[i] / 2)), low = i => Math.min(...x.map(b => b.c[i] - b.s[i] / 2)); expect([at, Math.abs(hi(0) - low(0) - W) < 9, Math.abs(hi(1) - H) < 2]).toEqual([at, true, true]); } });
+  });
+  test('two doors are twice as wide, glass and style never contradict each other', () => {
+    const o = door.normal(door.START['wooden-doors']), two = door.change(o, 'n', 2); expect(two).toMatchObject({ n: 2, w: 180 }); expect(door.change(two, 'n', 1).w).toBe(90); const b = door.change(o, 'st', 'barn'); expect(door.change(b, 'gl', 'full')).toMatchObject({ gl: 'full', st: 'flat' }); expect(door.change(door.normal(door.START['dressing-mirrors']), 'st', 'round')).toMatchObject({ mt: 'wall' });
+    ['four', 'louv', 'hline'].forEach(st => expect(door.change(o, 'st', st).st).toBe(st)); ['top', 'full', 'grid', 'strip'].forEach(gl => expect(door.change(o, 'gl', gl).gl).toBe(gl));
+  });
+  test('Arabic has no English in it, and the wall around is never offered as a material', () => {
+    all.forEach(o => { door.spec(o, 1).forEach(([n, v]) => expect(n + v).not.toMatch(/[A-Za-z]/)); Object.values(door.controls(o)).flat().forEach(x => { expect(x.n[1]).toMatch(AR); (x.v || []).forEach(([, n]) => expect(n[1]).toMatch(AR)); if (x.t === 'pills') expect([door.code(o), x.k, x.v.some(([v]) => v === o[x.k])]).toEqual([door.code(o), x.k, true]); if (x.r) expect([x.k, x.r[1] >= x.r[0]]).toEqual([x.k, true]); }); const given = door.parts(o, 'wooden-doors').map(p => p.part), extra = door.fixed(o).map(p => p.part); extra.forEach(p => expect(given).not.toContain(p)); door.blocks(o).forEach(b => expect([door.code(o), b.part, [...given, ...extra].includes(b.part)]).toEqual([door.code(o), b.part, true])); });
+  });
+  test('the staff read the whole door, with the fire rating as a wish of the customer', () => { expect(leadText(readBag([askText({ id: 'fire-rated-doors', b: door.START['fire-rated-doors'], q: 2, m: { leaf: 'navy' } })]))).toMatch(/quantity 2, Doors: 1, Width: 100 cm, Height: 210 cm, Wall thickness: 14 cm.*Glass: Narrow window.*Fire rating you need: 60 minutes.*Door closer: Yes, Kick plate: Yes.*Door: Navy/); });
 });
 
 test('pictures: says which products still wait for theirs, never fails for it', () => {
