@@ -38,7 +38,7 @@ export function createLook(r, scene, cam) {
   cam.layers.enable(1);
   const rich = () => { P.dof.enabled = blur; P.dof.uniforms.focus.value = focus; P.dof.uniforms.aperture.value = .0042 / focus; cam.layers.set(0); try { C.render(); full = true; } catch (e) { C = null; } cam.layers.enable(1); if (!C) { r.setRenderTarget(null); r.render(scene, cam); } };
   return {
-    size(a, b) { w = a; h = b; if (C) { C.setPixelRatio(Math.min(r.getPixelRatio(), coarse ? 1.5 : 2)); C.setSize(w, h); } },
+    size(a, b) { w = a; h = b; if (C) { C.setPixelRatio(r.getPixelRatio()); C.setSize(w, h); } },
     focus(f, on) { focus = f; blur = on; },
     /** the contact shadow of a wardrobe is 26 cm wide; round a hinge or a roll of fabric it has to be as small as they are */
     near(k) { if (P) P.ao.updateGtaoMaterial({ radius: 26 * k, thickness: 12 * k }); },

@@ -43,6 +43,7 @@ export const K = {
   change: ['Change it in 3D: size, colour and material', 'غيّرها بالأبعاد الثلاثية: المقاس واللون والخامة'], mat: ['Materials', 'الخامات'], asPic: ['As pictured', 'كما في الصورة'], choices: ['Choices', 'الخيارات'], anySize: ['The price is for the size shown first. We confirm it for your size.', 'السعر للمقاس المعروض أولًا، ونؤكده لمقاسك.'], loading: ['Opening the 3D piece', 'جارٍ فتح القطعة'], reset: ['Start again', 'ابدأ من جديد'],
   stock: ['Ready to buy now', 'جاهزة للشراء الآن'], stockP: ['From our e-shop, with the price. Add it to your cart today.', 'من متجرنا وبسعرها. أضفها إلى سلتك اليوم.'], stockAll: n => [`See all ${n} pieces`, `شاهد كل القطع (${n})`], sold: ['Sold out', 'نفدت الكمية'], order: ['Made for you', 'نصنعها لك'], orderP: ['Choose what you like and ask for its price.', 'اختر ما يعجبك واطلب سعره.'],
   fit: ['Customize', 'خصّصها'], fitN: n => [`${n} to customize`, `${n} للتخصيص`],
+  wayP: ['Your size, your colour, in 3D', 'بمقاسك ولونك وبالأبعاد الثلاثية'], wayR: ['Pick a piece as it is', 'اختر القطعة كما هي'],
   byRoom: ['Shop by room', 'تسوّق حسب الغرفة'],
   yours: ['Design it yourself', 'صمّمها بنفسك'], yoursP: ['Change the shape, size and colour, and see it standing in a room.', 'غيّر الشكل والمقاس واللون وشاهدها داخل غرفة.'],
   shape: ['Shape', 'الشكل'], pieces: ['Design your product', 'صمّم منتجك'], piecesP: ['Choose the size, columns, shelves, doors, drawers and colour. The price changes as you design.', 'اختر المقاس والأعمدة والرفوف والأبواب والأدراج واللون، والسعر يتغيّر مع تصميمك.'], allP: ['Choose a room, pick a piece and ask for its price.', 'اختر الغرفة ثم القطعة واطلب سعرها.'], see: ['See the product', 'شاهد المنتج'], two: ['Two ways to furnish your home', 'طريقتان لتأثيث بيتك'], both: ['See the ready-made products', 'شاهد المنتجات الجاهزة'], otherP: ['Design another piece', 'صمّم قطعة أخرى'], az: ['By name', 'حسب الاسم'], cheap: ['Lowest price first', 'الأقل سعرًا أولًا'], small: ['Smallest first', 'الأصغر أولًا'], large: ['Largest first', 'الأكبر أولًا'],
@@ -50,4 +51,12 @@ export const K = {
   waNo: ['Hello, my Bloom request is ', 'السلام عليكم، رقم طلبي في بلوم: '],
   send: ['Send my request', 'أرسل طلبي'], doneH: ['Your request is sent', 'تم إرسال طلبك'], doneP: ['Our team will send you the prices.', 'سيرسل لك فريقنا الأسعار.'],
   waHello: ['Hello, I sent a price request from the Bloom eshop', 'السلام عليكم، أرسلت طلب أسعار من متجر بلوم'],
+};
+
+// The designer on a phone: one question at a time.
+export const G = {
+  next: ['Next:', 'التالي:'], more: ['More choices', 'خيارات أكثر'], open: ['Open', 'افتح'], shut: ['Close', 'أغلق'], sizes: ['Sizes', 'المقاسات'], whole: ['Whole piece', 'القطعة كاملة'], part: ['Which part?', 'أي جزء؟'], ask: ['Ask for the price', 'اطلب السعر'],
+  n: { kinds: ['Piece', 'القطعة'], shape: ['Shape', 'الشكل'], size: ['Size', 'المقاس'], layout: ['Inside', 'الداخل'], colour: ['Colour', 'اللون'], detail: ['Extras', 'إضافات'], sum: ['Finish', 'إنهاء'] },
+  q: { kinds: ['Which piece do you want?', 'أي قطعة تريد؟'], shape: ['Choose the shape', 'اختر الشكل'], size: ['How big is it?', 'كم مقاسها؟'], layout: ['What goes inside?', 'ماذا تضع في الداخل؟'], colour: ['Choose the colour', 'اختر اللون'], detail: ['Anything extra?', 'هل تريد إضافات؟'], sum: ['Your design is ready', 'تصميمك جاهز'] },
+  p: { size: ['Not sure? Choose about right, we measure at your home for free.', 'لست متأكدًا؟ اختر المقاس التقريبي وسنقيس في منزلك مجانًا.'], detail: ['You can skip this.', 'يمكنك تخطي هذه الخطوة.'], sum: ['Send it to us and we answer with the price.', 'أرسله لنا وسنرد عليك بالسعر.'], sumP: ['Add it to your quotation. A free visit confirms the final price.', 'أضفه إلى عرض السعر. زيارة مجانية تؤكد السعر النهائي.'] },
 };

@@ -67,9 +67,16 @@ export function createScene(host, { onCell, onModel } = {}) {
     const small = (host.clientHeight || 600) < 420, bar = small ? 1.16 : 1;                                                                     // on a phone the buttons lie over the foot of the picture: lift the piece above them
     const side = st.human ? 104 : 0, sm = d.url ? Math.max(.12, Math.min(1, Math.max(d.w, d.h, d.d) / 90)) : 1, right = Math.max(st.things && !st.low && !d.url ? 58 : 0, st.dims ? 34 * sm : 0), top = Math.max(st.things && st.low && !d.url ? 40 : 0, st.dims ? 20 * sm : 0), W = d.w + side + right, H = Math.max(d.h + top, st.human ? 194 : 0), fov = Math.tan((cam.fov * Math.PI) / 360);
     const tiny = d.url && !st.human && Math.max(d.w, d.h, d.d) < 70, near = tiny ? 1 : 10; if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
-    const dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), tiny ? 20 : 170) * bar / st.zoom + d.d + Math.sin(st.yaw) ** 2 * (d.w / 2 + (st.yaw < 0 ? side : right));
-    scene.fog.near = Math.max(900, dist * 1.35); scene.fog.far = scene.fog.near + 1700; const tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(tiny ? 2 : 8, ty + Math.sin(st.pitch) * dist);
-    cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, 0); turnMan();
+    let dist = Math.max((H * 1.3) / (2 * fov), ((W * Math.cos(st.yaw) + d.d * Math.abs(Math.sin(st.yaw))) * 1.2) / (2 * fov * cam.aspect), tiny ? 20 : 170) * bar / st.zoom + d.d + Math.sin(st.yaw) ** 2 * (d.w / 2 + (st.yaw < 0 ? side : right));
+    const narrow = (host.clientWidth || 1000) < 700;
+    scene.fog.near = Math.max(900, dist * 1.35); scene.fog.far = scene.fog.near + 1700; let tz = 0, tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(tiny ? 2 : 8, ty + Math.sin(st.pitch) * dist);
+    if (narrow) {   // a phone: as near as it can be with every corner of the piece in the picture
+      const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw), sp = Math.sin(st.pitch), cp = Math.cos(st.pitch), X = [-d.w / 2 - side, d.w / 2 + right], fx = fov * cam.aspect * .92, fy = fov * .86, T = [(X[0] + X[1]) / 2, H / 2, 0]; let far = 0;
+      const seen = (T0, D) => { const o = [9, -9, 9, -9]; let need = 0; X.forEach(x => [0, H].forEach(yy => [-d.d / 2, d.d / 2].forEach(z => { if (z > 0 && x < -d.w / 2) return; const p = x - T0[0], q = yy - T0[1], e = z - T0[2], a = p * cy - e * sy, b = -p * sy * sp + q * cp - e * cy * sp, n = p * sy * cp + q * sp + e * cy * cp; need = Math.max(need, Math.abs(a) / fx + n, Math.abs(b) / fy + n); if (D) { const k = 1 / Math.max(1, D - n); o[0] = Math.min(o[0], a * k); o[1] = Math.max(o[1], a * k); o[2] = Math.min(o[2], b * k); o[3] = Math.max(o[3], b * k); } }))); return [need, o]; };
+      for (let i = 0; i < 4; i += 1) { [far] = seen(T); const [, o] = seen(T, far), a = ((o[0] + o[1]) / 2) * far, b = ((o[2] + o[3]) / 2) * far; T[0] += a * cy - b * sy * sp; T[1] += b * cp; T[2] += -a * sy - b * cy * sp; }   // move the middle of the picture to the middle of the piece
+      [far] = seen(T); dist = Math.max(far, tiny ? 20 : 60) / st.zoom; scene.fog.near = Math.max(900, dist * 1.35); scene.fog.far = scene.fog.near + 1700; tx = T[0]; ty = T[1]; tz = T[2]; y = Math.max(tiny ? 2 : 8, ty + sp * dist);
+    }
+    cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, tz + Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, tz); turnMan();
     const px = (2 * fov * dist) / (host.clientHeight || 600), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
     const back = -d.d / 2; floor.position.set(0, 0, back + 750); wall.position.z = back - 1.8; skirt.position.z = back - 1.1; patch.position.set(d.w * .16, Math.min(150, d.h * .72) + 30, back - 1.5); patch.scale.set(330, 270, 1); wall.visible = skirt.visible = patch.visible = cam.position.z > back + 10;
     air.children.forEach((a, i) => { a.position.set(-d.w / 2 - 40 + i * 6, 128, back + 40 + i * 34); a.scale.set(330, 220, 1); a.rotation.set(0, .12 * i, 0); });
@@ -155,7 +162,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   }
   const T0 = .9;
 
-  const size = () => { const w = host.clientWidth || 1, h = host.clientHeight || 1; r.setSize(w, h, false); look.size(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); place(); st.dirty = true; };
+  const size = () => { const w = host.clientWidth || 1, h = host.clientHeight || 1; r.setPixelRatio(Math.max(1, Math.min(phone ? 3 : 2, window.devicePixelRatio || 1, Math.sqrt((phone ? 1.8e6 : 6e6) / (w * h))))); r.setSize(w, h, false); look.size(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); place(); st.dirty = true; };
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null; if (ro) ro.observe(host);
   const el = r.domElement, ptr = new Map(); let moved = 0, pinch = 0;
   const zoomBy = k => { st.zoom = Math.min(2.6, Math.max(.6, st.zoom * k)); place(); st.dirty = true; };

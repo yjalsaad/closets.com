@@ -53,7 +53,7 @@ export function ProductCard({ p, ctx, level: H = 'h2' }) {
 export function Kinds({ p, a, ctx }) {
   const { L, keys, go } = ctx, c = p && category(p.category), ref = useRef(null), list = c ? sides(c.items, keys)[1] : [], id = p ? p.id : '';
   useEffect(() => { const e = ref.current && ref.current.querySelector('[aria-pressed="true"]'); if (e && ref.current.scrollTo) { const box = ref.current.getBoundingClientRect(), r = e.getBoundingClientRect(); ref.current.scrollBy({ left: r.left + r.width / 2 - box.left - box.width / 2 }); } }, [id]);
-  if (list.length < 2) return null; const pick = x => { if (x.id === id) return; const d = canDesign(x, keys) ? designOf(x) : null; if (d) { go.design(d, undefined, true); return; } go.studio({ id: x.id, ...(a ? carry(a, x) : {}) }, undefined, true); };
+  if (list.length < 2) return null; const pick = x => { if (x.id === id) return; const d = canDesign(x, keys) ? designOf(x) : null; if (d) { go.design(d, undefined, true); return; } go.studio({ id: x.id, ...(a ? carry(a, x) : {}) }, undefined, true, true); };
   return (<fieldset className="bl-kinds"><legend>{B.kinds[L]}</legend><div ref={ref}>{list.map(x => <button key={x.id} type="button" aria-pressed={x.id === id} onClick={() => pick(x)}><Pic p={x} /><span>{x.n[L]}</span></button>)}</div></fieldset>);
 }
 /** what stays when the shape changes: the measures and the materials that the new one also has */
@@ -103,7 +103,7 @@ export function CategoryPage({ c, ctx }) {
   const [ready, yours] = sides(list, ctx.keys), stock = stockOf(ctx.products, c.id, q);
   return (<div className="bl-wrap bl-col"><Trail L={L} up={[[K.all[L], '/bloom-eshop/all']]} /><header className="bl-room"><div><h1 className="bl-h1">{c.n[L]}</h1><p className="bl-lede">{c.line[L]}</p></div>{c.items[0] ? <Pic p={c.items[0]} src={c.img || srcOf(c.items[0])} icon={c.icon} eager /> : null}</header>
     <Shelf L={L} q={q} onQ={v => put('q', v)} sort={sort} onSort={v => put('sort', v)} ways={[['name', K.az], ...(c.items.some(p => p.price) ? [['low', K.cheap]] : [])]} />
-    {yours.length > 1 && !q.trim() ? <section className="bl-free"><div><h2 className="bl-h3">{B.free[L]}</h2><p className="bl-lede">{B.freeP[L]}</p></div><button type="button" className="bl-btn bl-btn--main" onClick={() => { const p = yours[0]; if (canDesign(p, ctx.keys)) ctx.go.design(designOf(p)); else ctx.go.studio({ id: p.id }); }}><Icon name="ruler" size={18} />{B.free[L]}</button></section> : null}
+    {yours.length > 1 && !q.trim() ? <section className="bl-free"><div><h2 className="bl-h3">{B.free[L]}</h2><p className="bl-lede">{B.freeP[L]}</p></div><button type="button" className="bl-btn bl-btn--main" onClick={() => { const p = yours[0]; if (canDesign(p, ctx.keys)) ctx.go.design(designOf(p)); else ctx.go.studio({ id: p.id }, undefined, false, true); }}><Icon name="ruler" size={18} />{B.free[L]}</button></section> : null}
     {stock.length ? <><Stock ctx={ctx} id={c.id} q={q} />{ready.length ? <div className="bl-stock"><h2 className="bl-h2">{K.order[L]}</h2><p className="bl-lede">{K.orderP[L]}</p></div> : null}</> : null}
     {ready.length ? <div className="bl-items">{ready.map(p => <ProductCard key={p.id} p={p} ctx={ctx} />)}</div> : null}<Yours list={yours} ctx={ctx} />{list.length || stock.length ? null : <p className="bl-panel__empty">{K.none[L]}</p>}<Others L={L} skip={c.id} /></div>);
 }

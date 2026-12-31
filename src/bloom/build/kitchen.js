@@ -64,7 +64,7 @@ export const spec = (o, L) => { const yes = ['Yes', 'نعم'], k = o.kind, cm = 
 
 /** the blocks to draw, floor at y 0, front towards +z, in the middle of the floor plan */
 export function blocks(o) {
-  const [SW, H, SZ] = size(o), K = cabinet.kit({ ...o, span: o.ds ? span(o) : 0, st: 'd', in: 'shelf', sh: o.uh > 85 ? 2 : 1, dn: 3, base: 'plinth', lo: 'same', mid: 'same' }, SW, SZ), { out, box, bar, soft, face, things, sliding, run, to, wear } = K, bare = o.kind === 'c', P = 8, top = o.ch - o.tt, ko = { ...o, span: o.ds ? span(o) : 0 }, drawn = pens(o) ? cells(o) : null;
+  const edge = (o.kind === 'w' || o.kind === 't') && o.hd === 'cut' ? 'dark' : 'metal', [SW, H, SZ] = size(o), K = cabinet.kit({ ...o, span: o.ds ? span(o) : 0, st: 'd', in: 'shelf', sh: o.uh > 85 ? 2 : 1, dn: 3, base: 'plinth', lo: 'same', mid: 'same', edge }, SW, SZ), { out, box, bar, soft, face, things, sliding, run, to, wear } = K, bare = o.kind === 'c', P = 8, top = o.ch - o.tt, ko = { ...o, span: o.ds ? span(o) : 0 }, drawn = pens(o) ? cells(o) : null;
   /* lower cabinets along one wall. `what` = module number -> appliance */
   const base = (side, a, b, D, n, what = {}) => {
     to(side); const t = 1.8, q = (b - a) / n, z = D - 4; if (bare) { box('i5', [a, b], [P, top], [0, z]); box('dark', [a + 1, b - 1], [0, P], [1, z - 5]); return; }
@@ -96,7 +96,7 @@ export function blocks(o) {
   const tall = (side, a, b, D, n, HH) => {
     to(side); const q = (b - a) / n, kinds = Array.from({ length: n }, (_, i) => (o.tu === 'both' ? ['oven', 'fridge', 'pantry'][i] || 'pantry' : o.tu === 'pantry' || i ? 'pantry' : o.tu)), z = D - 2; box('dark', [a + .5, b - .5], [0, P], [1, D - 7]);
     for (let i = 0; i < n; i++) {
-      const X = [a + i * q, a + (i + 1) * q], k = kinds[i]; if (k === 'pantry') { let j = i; while (kinds[j + 1] === 'pantry') j += 1; const S = cabinet.kit({ ...ko, st: 'd', in: 'shelf', sh: Math.max(3, Math.floor((HH - P) / 36) - 1), dn: 3, base: 'plinth' }, SW, SZ); S.to(side); S.run(X[0], a + (j + 1) * q, P, HH, D, j - i + 1, m => [drawn ? drawn[m] : o.kind === 't' ? o.up : 'door', 'shelf']); out.push(...S.out); i = j; continue; }
+      const X = [a + i * q, a + (i + 1) * q], k = kinds[i]; if (k === 'pantry') { let j = i; while (kinds[j + 1] === 'pantry') j += 1; const S = cabinet.kit({ ...ko, edge, st: 'd', in: 'shelf', sh: Math.max(3, Math.floor((HH - P) / 36) - 1), dn: 3, base: 'plinth' }, SW, SZ); S.to(side); S.run(X[0], a + (j + 1) * q, P, HH, D, j - i + 1, m => [drawn ? drawn[m] : o.kind === 't' ? o.up : 'door', 'shelf']); out.push(...S.out); i = j; continue; }
       box('body', X, [P, HH], [0, z]); if (k === 'oven') { const y = 66; [0, 1].forEach(j => face(X, [P + (j * (y - P)) / 2, P + ((j + 1) * (y - P)) / 2], z, 2)); [[y, y + 60], [y + 61, y + 100]].forEach(([p, r]) => { box('black', [X[0] + 1, X[1] - 1], [p, r], [z, z + 2]); box('steel', [X[0] + 1, X[1] - 1], [r - 9, r - .4], [z + 2, z + 2.4]); box('steel', [X[0] + 8, X[1] - 8], [r - 14, r - 12.8], [z + 4, z + 5.2]); }); if (HH - y - 101 > 12) face(X, [y + 101, HH], z, HH - y > 140 ? 1 : 2); }
       else { const y = 78, e = [X[0] + .6, X[1] - .6]; box('steel', e, [P + .5, y], [z, z + 4]); box('steel', e, [y + .8, Math.min(HH - 1, 200)], [z, z + 4]); [[y - 34, y - 6], [y + 8, y + 52]].forEach(([p, r]) => box('dark', [X[0] + 4, X[0] + 5.6], [p, r], [z + 6, z + 7.4])); if (HH > 212) face(X, [200, HH], z, 2); }
     }

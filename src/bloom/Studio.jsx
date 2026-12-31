@@ -5,13 +5,14 @@ import { Icon } from '../design/Icon';
 import { formatBHD } from '../i18n/format';
 import { Pic } from './Catalogue';
 import { Choices, Draw, Pills, Size, Step, Swatch, Switch, View } from './Designer';
+import Guide, { Tiles, drawn, usePhone } from './Guide';
 import { buildOf, builtOf, startOf } from './build';
 import { MAX_NOTE, ask, askText, eachOf } from './lines';
 import { shopReady } from './live';
 import { material, materialsOf } from './model';
 import { groupsOf, partName, said } from './parts';
 import { useBag } from './store';
-import { B, K } from './text';
+import { B, G, K } from './text';
 
 /** the design in the address: no quantity and no note, a link is shared */
 export const studioCode = a => JSON.stringify({ ...(a.b ? { b: a.b } : {}), ...(Object.keys(a.o).length ? { o: a.o } : {}), ...(Object.keys(a.s).length ? { s: a.s } : {}), ...(a.m ? { m: a.m } : {}) });
@@ -32,6 +33,20 @@ export default function Studio({ p, a, set, L, lang, saved, onSave, onAdd, onUpd
   const go = id => { const e = document.getElementById('bl-' + id); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const tool = (k, icon, n) => <button type="button" className="bl-tool" aria-pressed={on[k]} aria-label={n} title={n} onClick={() => flip(k)}><Icon name={icon} size={20} /></button>;
   const steps = [['shape', K.shape], ctl.size.length ? ['size', B.step.size] : null, parts.length ? ['colour', K.mat] : null, ['detail', B.step.detail], ['sum', B.step.sum]].filter(Boolean);
+  const phone = usePhone(), [part, setPart] = useState('');
+  if (phone) {
+    const w = parts.find(q => q.part === part) || parts[0], ask1 = c => (c.t === 'pills' && drawn(c.v) ? <Tiles key={c.k} label={c.n[L]} list={c.v} value={b[c.k]} L={L} onChange={v => turn(c.k, v)} /> : control(c)), first = (l, n) => [l.slice(0, n).map(ask1), l.slice(n).map(ask1)], [sA, sB] = first(ctl.shape, 2), [dA, dB] = first(ctl.detail.filter(c => !door || c.k !== door.k), 3), mine = w && a.m && a.m[w.part], x = mine && material(mine), hint = make.NOTE ? <p key="note" className="bl-hint">{make.NOTE[L]}</p> : null;
+    const amount = <Step key="q" label={(p.unit ? K.metres : K.qty)[L]} value={a.q} range={[1, 9999]} onChange={q => put({ q })} L={L} />;
+    const list = [kinds ? { k: 'kinds', first: kinds } : null, ctl.shape.length ? { k: 'shape', first: <>{sA}{hint}</>, more: sB } : null, ctl.size.length ? { k: 'size', first: ctl.size.map(control) } : null,
+      w ? { k: 'colour', first: <>{parts.length > 1 ? <Pills label={G.part[L]} items={parts.map(q => [q.part, partName(q.part)[L]])} value={w.part} onChange={setPart} /> : null}<div className="bl-f" role="group" aria-label={partName(w.part)[L]}><p className="bl-f__l">{partName(w.part)[L]}<b>{(x ? x.n : K.asPic)[L]}</b></p><Choices key={w.part} list={materialsOf(groupsOf(w.part))} value={mine} L={L} onPick={id => dress(w.part, id)} base={<Swatch x={{ n: K.asPic, hex: w.hex }} L={L} on={!x} onClick={() => dress(w.part)} />} /></div></> } : null,
+      dA.length ? { k: 'detail', first: dA, more: dB } : null,
+      { k: 'sum', p: price === null ? G.p.sum : G.p.sumP, first: <>{amount}<dl className="bl-dl">{make.spec(b, L).slice(0, 5).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}{parts.map(q => <div key={q.part}><dt>{partName(q.part)[L]}</dt><dd>{(a.m && a.m[q.part] ? material(a.m[q.part]).n : K.asPic)[L]}</dd></div>)}</dl>
+        <div className="bl-field"><label htmlFor="bl-note">{K.note[L]}</label><textarea id="bl-note" key={'n' + a.n} rows="2" maxLength={MAX_NOTE} placeholder={K.noteP[L]} defaultValue={a.n} onBlur={e => put({ n: e.target.value })} /></div></>, more: [...make.spec(b, L).slice(5).map(([n, v]) => <p key={n} className="bl-g__line"><span>{n}</span><b>{v}</b></p>), <button key="reset" type="button" className="bl-btn bl-btn--line" onClick={() => set(studioRead(p))}>{K.reset[L]}</button>] }].filter(Boolean).map(s => ({ ...s, n: G.n[s.k], q: G.q[s.k], p: s.p || G.p[s.k] }));
+    const free = (() => { try { return !!window.history.state.usr.free; } catch (e) { return false; } })();
+    return <Guide L={L} title={p.n[L]} onBack={onBack} share={share} saved={saved} onSave={onSave} steps={list} start={kinds && !free ? 1 : 0} onStep={k => setOn(o => ({ ...o, dims: k === 'size', human: k === 'size' && !p.parts }))} onDone={onUpdate || onAdd} done={onUpdate ? B.update[L] : price === null ? G.ask[L] : B.add[L]}
+      price={price || (price === undefined && last.current) ? formatBHD(price || last.current, lang) : null} over={<>{door ? <button type="button" className="bl-g__pill" aria-pressed={!!b[door.k]} onClick={() => turn(door.k, b[door.k] ? 0 : 1)}><Icon name="door" size={18} />{(b[door.k] ? G.shut : G.open)[L]}</button> : null}{d.rule === '' ? null : <button type="button" className="bl-g__pill" aria-pressed={on.dims} onClick={() => setOn(o => ({ ...o, dims: !o.dims, human: !o.dims && !p.parts }))}><Icon name="ruler" size={18} />{G.sizes[L]}</button>}</>}
+      view={<><View d={d} on={on} L={L} api3d={api3d} code={code} label={label} flat={<Pic p={p} eager alt={p.n[L]} />} onReady={() => setSeen({ ok: true })} />{!seen ? <p className="bl-view__wait" role="status">{K.loading[L]}</p> : null}</>} />;
+  }
   return (
     <div className="bl-designer">
       <section className="bl-view" aria-label="3D">

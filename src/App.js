@@ -3580,7 +3580,7 @@ function AppInner() {
       <SectionBoundary name={'route:' + page} resetKey={page}>
       {page==='home' && <HomePage user={user} banners={banners} siteLogo={siteLogo} products={products} testimonials={testimonials} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {page==='e-shop' && <EShopPage products={products} setPage={setPage} addToCart={addToCart} />}
-      {(page==='bloom-eshop' || page==='bloom-design' || page.startsWith('bloom-eshop/')) && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} />}
+      {(page==='bloom-eshop' || page==='bloom-design' || page.startsWith('bloom-eshop/')) && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} setLang={setLang} siteLogo={siteLogo} />}
       {page==='products' && <ProductsPage products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {productId && <ProductDetailPage productId={productId} products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} setLang={setLang} /> : <SignInFirst first={()=>setAuthOpen(o=>{ if (!o) setAuthMode('login'); return true; })} open={()=>openAuth('login')} label={I18N.signInHub[lang]||I18N.signInHub.en} />)}
