@@ -118,8 +118,12 @@ export function createScene(host, { onCell, onModel } = {}) {
   function measures(d) {
     const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${Math.round(n)} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
     man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54 - (d.blocks && d.w < 90 ? 24 : 0); const mz = d.blocks && d.d < 60 ? d.d / 2 + 16 : 0; man.g.position.x = man.x; man.g.position.z = mz; root.add(ruler([man.x - 44, 0, mz], [man.x - 44, MAN.cm, mz], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, mz); }
-    if (st.dims) { const [w, h, dp] = d.it || [d.w, d.h, d.d], [ax, az] = d.at || [0, 0], k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = az + dp / 2, x = w / 2, y = h + 7 * k, r2 = ax + x + 9 * k; root.add(ruler([ax - x, y, z], [ax + x, y, z], [0, 1, 0], ink, k), ruler([r2, 0, z], [r2, h, z], [1, 0, 0], ink, k), ruler([r2, .6 * Math.min(1, k), az - dp / 2], [r2, .6 * Math.min(1, k), z], [1, 0, 0], ink, k));
-      add(label(cm(w)), ax, y, z); add(label(cm(h)), r2 + 4 * k, d.view ? h + 9 : h * .56, z); add(label(cm(dp)), r2 + 16 * k, 4 * Math.min(1, k), az + (d.view ? dp * .26 : 0)); }
+    if (st.dims && d.rule !== '') {                                                                                                                    // `rule` = the measures of a component that mean something: w, h, d; furniture shows all three
+      const [w, h, dp] = d.it || [d.w, d.h, d.d], [ax, az, ay = 0] = d.at || [0, 0], on = m => !d.rule || d.rule.includes(m), say = n => (d.rule ? `${Math.round(n * 10) / 10} ${st.unit}` : cm(n)), k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = az + dp / 2, x = w / 2, y = ay + h + 7 * k, r2 = ax + x + 9 * k, f = ay + .6 * Math.min(1, k);
+      if (on('w')) { root.add(ruler([ax - x, y, z], [ax + x, y, z], [0, 1, 0], ink, k)); add(label(say(w)), ax, y, z); }
+      if (on('h')) { root.add(ruler([r2, ay, z], [r2, ay + h, z], [1, 0, 0], ink, k)); add(label(say(h)), r2 + 4 * k, d.rule ? ay + h * .5 + (h < 14 * k ? 12 * k : 0) : d.view ? h + 9 : h * .56, z); }
+      if (on('d')) { root.add(ruler([r2, f, az - dp / 2], [r2, f, z], [1, 0, 0], ink, k)); add(label(say(dp)), r2 + 16 * k, ay + 4 * Math.min(1, k), az + (d.rule ? -dp * .3 : d.view ? dp * .26 : 0)); }
+    }
     setOpen(); place(); st.dirty = true;
   }
   /* a lamp of the room, never a part of the piece: a globe on a low one, a floor lamp beside a tall one */
