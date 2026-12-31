@@ -1,6 +1,7 @@
 // Orders: quotations, orders with their real step and payments, saved designs and the official papers.
 import { useState } from 'react';
 import { Icon } from '../design/Icon';
+import Activity from './Activity';
 import * as acct from './api';
 import { line } from './printDoc';
 import { PAPER } from './texts';
@@ -44,6 +45,7 @@ export default function Orders({ x }) {
   return (<>
     <h1>{t('orders')}</h1>
     <Wait x={x} k="orders">{() => (x.orders.length ? <Short x={x} list={x.orders}>{s => s.map(o => <Order key={o.id} x={x} o={o} />)}</Short> : <Empty h={t('noOrders')} p={t('noNowP')}><button type="button" className="btn" onClick={() => x.setPage('bloom-eshop')}>{t('shop')}</button></Empty>)}</Wait>
+    {(x.data.activity && (x.data.activity.requests || []).length) ? <><h2>{t('kAsk')}</h2><Activity x={x} only={['ask']} n={3} /></> : null}
     <Quotes x={x} />
     <h2>{t('papers')}</h2><p>{t('papersP')}</p>
     <Wait x={x} k="papers">{l => (l.length ? <Short x={x} list={l}>{s => <ul className="ac-list">{s.map(d => <Row key={d.id} icon="layers" h={(PAPER[d.doc_type] || PAPER.quote)[x.L]} p={<><bdi dir="ltr">{d.doc_no}</bdi> · {day(d.issued_at)}</>} e={Number(d.amount) ? <span className="ac-amt">{bd(d.amount)}</span> : null} onClick={() => setPaper(d)} />)}</ul>}</Short> : <Empty h={t('noPapers')} />)}</Wait>

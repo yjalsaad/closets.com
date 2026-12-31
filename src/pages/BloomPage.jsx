@@ -30,6 +30,7 @@ import { PIECES, PRESETS, change, decode, encode, finish, pictured, preset, show
 import { useSubmit } from '../forms/useSubmit';
 import Phone from '../forms/Phone';
 import { msg, validateForm } from '../forms/validate';
+import { keepRequest, loadUser } from '../account/api';
 import { offered, sendLead, sendQuote, sendRequest, useBag, useTypes } from '../bloom/store';
 import '../design/bloom.css';
 
@@ -65,7 +66,7 @@ function AskLine({ a, L, plain, children }) {
 }
 
 function Bag({ bag, setBag, ctx, onClose }) {
-  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), asks = asksOf(list), known = useBag(list), later = known && shopReady() ? known.open : asks.filter(a => !eachOf(a)).length, priced = list.length > later, price = known === undefined ? undefined : known && Number(known.total) > 0 ? Number(known.total) : null, [f, setF] = useState({ name: '', phone: '', email: '' }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false), lead = useSubmit();
+  const { L, lang, go } = ctx, list = useMemo(() => readBag(bag), [bag]), designs = useMemo(() => designsOf(list), [list]), asks = asksOf(list), known = useBag(list), later = known && shopReady() ? known.open : asks.filter(a => !eachOf(a)).length, priced = list.length > later, price = known === undefined ? undefined : known && Number(known.total) > 0 ? Number(known.total) : null, [f, setF] = useState(() => { const m = loadUser() || {}; return { name: m.name || '', phone: String(m.phone || '').replace(/^\+?973(?=\d{8}$)/, ''), email: m.email || '' }; }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(null), lock = useRef(false), lead = useSubmit();
   const put = k => e => { setF(x => ({ ...x, [k]: e.target.value })); setErr(x => ({ ...x, [k]: '', all: '' })); };
   const send = async e => {
     e.preventDefault(); const bad = {}; if (f.name.trim().length < 2) bad.name = B.needName[L]; if (f.phone.replace(/\D/g, '').length < 8) bad.phone = B.needPhone[L];
@@ -74,7 +75,7 @@ function Bag({ bag, setBag, ctx, onClose }) {
       if (lock.current || !list.length) return; const v = validateForm(f, { name: { type: 'name', required: true }, phone: { type: 'phone', required: true }, email: { type: 'email' } }, lang);
       if (!v.ok) { setErr({ ...v.errors }); const el = document.getElementById('bl-q-' + v.first); if (el) el.focus(); return; }
       let got = null; lock.current = true; const r = await lead.run(signal => sendRequest(list, v.clean, lang, signal).then(x => { got = x; return x; })); lock.current = false;
-      if (r.ok && got) { setDone({ no: got.no, total: got.total, later: got.open, drawn: designs.length }); setBag(() => []); } else if (!r.skipped) setErr({ all: r.offline ? msg('offline', lang) : B.fail[L] });
+      if (r.ok && got) { keepRequest(got.no, v.clean.phone); setDone({ no: got.no, total: got.total, later: got.open, drawn: designs.length }); setBag(() => []); } else if (!r.skipped) setErr({ all: r.offline ? msg('offline', lang) : B.fail[L] });
       return;
     }
     if (!designs.length) {   // nothing to price: a lead, checked and sent like the contact form

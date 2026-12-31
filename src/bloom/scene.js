@@ -7,6 +7,7 @@ import { boards, cells, finish } from './model';
 import { createPiece } from './piece';
 import { createBuild } from './build/draw';
 import { createLook } from './look';
+import { lines } from './measure';
 import { woodMaps, paintMaps, floorMaps, windowLight, shaft, footShadow } from './surfaces';
 
 const REDUCED = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -49,7 +50,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   const man = { x: 0, pics: new Map(), g: new THREE.Group(), all: false }; man.m = new THREE.Mesh(new THREE.PlaneGeometry(86.03, 186), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .02, fog: false, color: '#f6f3ee' })); man.m.position.y = 91.5; man.m.visible = false; man.m.layers.set(1);
   man.s = new THREE.Mesh(new THREE.PlaneGeometry(74, 40), new THREE.MeshBasicMaterial({ map: footShadow(), transparent: true, depthWrite: false, fog: false })); man.s.rotation.x = -Math.PI / 2; man.s.position.set(3, .25, -2); man.s.renderOrder = 1; man.g.add(man.m, man.s); man.g.visible = false; scene.add(man.g);
   const piece = createPiece({ once, std, pmaps, woodMaps, ready: m => { if (!st.alive) return; if (onModel) onModel(m); build(); } }); scene.add(piece.g); const built = createBuild({ look: piece.look }); scene.add(built.g);
-  const st = { yaw: -.42, pitch: .13, zoom: 1, open: 0, openTo: 0, unit: 'cm', human: false, dims: false, things: true, design: null, hinges: [], slides: [], pick: [], alive: true, dirty: true, low: false };
+  const st = { yaw: -.42, pitch: .13, zoom: 1, px: 0, py: 0, to: null, sel: null, say: null, open: 0, openTo: 0, unit: 'cm', human: false, dims: false, things: true, design: null, hinges: [], slides: [], pick: [], alive: true, dirty: true, low: false };
   const look = createLook(r, scene, cam);
   const ray = new THREE.Raycaster();
   const wipe = () => { root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); root.clear(); };
@@ -58,7 +59,7 @@ export function createScene(host, { onCell, onModel } = {}) {
   function turnMan() {
     if (!st.human) return; const q = Math.atan2(cam.position.x - man.x, cam.position.z), want = Math.max(-MAN.max, Math.min(MAN.max, Math.round((-q * 180) / Math.PI / MAN.step) * MAN.step)) || 0; man.m.rotation.y = q; manPic(want);
     let best = null; man.pics.forEach((p, a) => { if (p.ok && (best === null || Math.abs(a - want) < Math.abs(best - want))) best = a; }); if (best === null) return;
-    const t = man.pics.get(best).t; if (man.m.material.map !== t) { const first = !man.m.material.map; man.m.material.map = t; if (first) man.m.material.needsUpdate = true; } man.m.visible = true;
+    const t = man.pics.get(best).t; if (man.m.material.map !== t) { const first = !man.m.material.map; man.m.material.map = t; if (first) man.m.material.needsUpdate = true; } man.m.visible = man.s.visible = st.pitch < .75; if (man.l) man.l.visible = st.pitch < .75;
   }
   const allMan = () => { if (man.all || !st.human) return; man.all = true; for (let a = -MAN.max; a <= MAN.max; a += MAN.step) manPic(a); };        // the other sides load when somebody starts to turn the view
 
@@ -72,10 +73,11 @@ export function createScene(host, { onCell, onModel } = {}) {
     scene.fog.near = Math.max(900, dist * 1.35); scene.fog.far = scene.fog.near + 1700; let tz = 0, tx = (right - side) / 2, ty = H * (small ? .36 : .47), y = Math.max(tiny ? 2 : 8, ty + Math.sin(st.pitch) * dist);
     if (narrow) {   // a phone: as near as it can be with every corner of the piece in the picture
       const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw), sp = Math.sin(st.pitch), cp = Math.cos(st.pitch), X = [-d.w / 2 - side, d.w / 2 + right], fx = fov * cam.aspect * .92, fy = fov * .86, T = [(X[0] + X[1]) / 2, H / 2, 0]; let far = 0;
-      const seen = (T0, D) => { const o = [9, -9, 9, -9]; let need = 0; X.forEach(x => [0, H].forEach(yy => [-d.d / 2, d.d / 2].forEach(z => { if (z > 0 && x < -d.w / 2) return; const p = x - T0[0], q = yy - T0[1], e = z - T0[2], a = p * cy - e * sy, b = -p * sy * sp + q * cp - e * cy * sp, n = p * sy * cp + q * sp + e * cy * cp; need = Math.max(need, Math.abs(a) / fx + n, Math.abs(b) / fy + n); if (D) { const k = 1 / Math.max(1, D - n); o[0] = Math.min(o[0], a * k); o[1] = Math.max(o[1], a * k); o[2] = Math.min(o[2], b * k); o[3] = Math.max(o[3], b * k); } }))); return [need, o]; };
+      const seen = (T0, D) => { const o = [9, -9, 9, -9]; let need = 0; X.forEach(x => [0, H].forEach(yy => [-d.d / 2, d.d / 2].forEach(z => { if (z > 0 && x < -d.w / 2 && !st.hollow) return; const p = x - T0[0], q = yy - T0[1], e = z - T0[2], a = p * cy - e * sy, b = -p * sy * sp + q * cp - e * cy * sp, n = p * sy * cp + q * sp + e * cy * cp; need = Math.max(need, Math.abs(a) / fx + n, Math.abs(b) / fy + n); if (D) { const k = 1 / Math.max(1, D - n); o[0] = Math.min(o[0], a * k); o[1] = Math.max(o[1], a * k); o[2] = Math.min(o[2], b * k); o[3] = Math.max(o[3], b * k); } }))); return [need, o]; };
       for (let i = 0; i < 4; i += 1) { [far] = seen(T); const [, o] = seen(T, far), a = ((o[0] + o[1]) / 2) * far, b = ((o[2] + o[3]) / 2) * far; T[0] += a * cy - b * sy * sp; T[1] += b * cp; T[2] += -a * sy - b * cy * sp; }   // move the middle of the picture to the middle of the piece
       [far] = seen(T); dist = Math.max(far, tiny ? 20 : 60) / st.zoom; scene.fog.near = Math.max(900, dist * 1.35); scene.fog.far = scene.fog.near + 1700; tx = T[0]; ty = T[1]; tz = T[2]; y = Math.max(tiny ? 2 : 8, ty + sp * dist);
     }
+    { const k = dist * fov, cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), sp = Math.sin(st.pitch); tx -= st.px * k * cy * cam.aspect; tz += st.px * k * sy * cam.aspect; const up = st.py * k; tx -= up * sy * sp; tz -= up * cy * sp; ty += up * Math.cos(st.pitch); y += up * Math.cos(st.pitch); }   // moved by hand
     cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, tz + Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, tz); turnMan();
     const px = (2 * fov * dist) / (host.clientHeight || 600), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
     const back = -d.d / 2; floor.position.set(0, 0, back + 750); wall.position.z = back - 1.8; skirt.position.z = back - 1.1; patch.position.set(d.w * .16, Math.min(150, d.h * .72) + 30, back - 1.5); patch.scale.set(330, 270, 1); wall.visible = skirt.visible = patch.visible = cam.position.z > back + 10;
@@ -112,23 +114,30 @@ export function createScene(host, { onCell, onModel } = {}) {
       g.add(m); if (b.role === 'drawer' || b.role === 'handle') { st.slides.push({ o: m, z: m.position.z }); if (b.role === 'drawer') st.pick.push(m); }
     });
     // an unseen target in every compartment, so an open one can be tapped too
-    const unseen = once('unseen', () => new THREE.MeshBasicMaterial({ visible: false }));
-    cells(d).forEach(c => { const m = new THREE.Mesh(new THREE.PlaneGeometry(c.w, c.h), unseen); m.position.set(c.x + c.w / 2, c.y + c.h / 2, d.d - 1); m.userData.cell = c.i; g.add(m); st.pick.push(m); });
+    cells(d).forEach(c => target(g, { c: [c.x + c.w / 2, c.y + c.h / 2, d.d - 1], w: c.w, h: c.h }, c.i)); chosen();
     lamp.intensity = 0; if (st.things) { things(d, g); lampAt(d); }
     measures(d);
   }
+  const target = (g, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(c.w, c.h), once('unseen', () => new THREE.MeshBasicMaterial({ visible: false }))); m.position.set(...c.c); if (c.ry) m.rotation.y = (c.ry * Math.PI) / 180; m.userData.cell = i; m.userData.size = [c.w, c.h]; g.add(m); st.pick.push(m); };
+  /* a frame round the part that is being changed */
+  const chosen = () => { st.pick.forEach(m => { if (m.userData.frame) { m.remove(m.userData.frame); m.userData.frame.children.forEach(x => x.geometry.dispose()); m.userData.frame = null; } }); const m = st.sel === null ? null : st.pick.find(x => x.userData.cell === st.sel && x.userData.size); if (!m) return;
+    const [w, h] = m.userData.size, ink = once('frame', () => new THREE.MeshBasicMaterial({ color: '#9b2743', fog: false, depthTest: false })), f = new THREE.Group(), e = Math.max(.9, Math.max(w, h) / 90); [[w, e, 0, h / 2], [w, e, 0, -h / 2], [e, h, w / 2, 0], [e, h, -w / 2, 0]].forEach(([a, b, x, y]) => { const q = new THREE.Mesh(new THREE.BoxGeometry(a, b, e), ink); q.position.set(x, y, 1); q.renderOrder = 8; q.layers.set(1); f.add(q); }); m.userData.frame = f; m.add(f); };
   /* a catalogue product: its 3D file, stretched to the chosen size, every part in its chosen material */
   function buildPiece(d) {
-    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; const at = d.view ? JSON.stringify(d.view) : d.url; if (d.view && st.seen !== at) { st.seen = at; st.yaw = d.view.yaw; st.pitch = d.view.pitch; } else if (st.seen !== at) { st.seen = d.url; st.pitch = st.human ? .13 : d.h < Math.max(d.w, d.d) * .3 ? .55 : .22; }   // something that lies flat is seen from above
-    if (d.blocks) built.show(d); else piece.show(d, st.things); measures(d);
+    wipe(); st.hinges = []; st.slides = []; st.pick = []; st.low = d.h < 135; lamp.intensity = 0; const at = d.view ? JSON.stringify(d.view) : d.url; if (d.view && st.seen !== at) { st.seen = at; st.to = null; st.px = st.py = 0; st.yaw = d.view.yaw; st.pitch = d.view.pitch; } else if (st.seen !== at) { st.seen = d.url; st.pitch = st.human ? .13 : d.h < Math.max(d.w, d.d) * .3 ? .55 : .22; }   // something that lies flat is seen from above
+    if (d.blocks) { built.show(d); (d.cells || []).forEach((c, i) => target(root, c, i)); } else piece.show(d, st.things); chosen(); measures(d);
   }
   function measures(d) {
-    const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = n => `${Math.round(n)} ${st.unit}`, add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); };
-    man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54 - (d.blocks && d.w < 90 ? 24 : 0); const mz = d.blocks && d.d < 60 ? d.d / 2 + 16 : 0; man.g.position.x = man.x; man.g.position.z = mz; root.add(ruler([man.x - 44, 0, mz], [man.x - 44, MAN.cm, mz], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; add(mine, man.x, MAN.cm + 11, mz); }
-    if (st.dims && d.rule !== '') {                                                                                                                    // `rule` = the measures of a component that mean something: w, h, d; furniture shows all three
-      const [w, h, dp] = d.it || [d.w, d.h, d.d], [ax, az, ay = 0] = d.at || [0, 0], on = m => !d.rule || d.rule.includes(m), say = n => (d.rule ? `${Math.round(n * 10) / 10} ${st.unit}` : cm(n)), k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = az + dp / 2, x = w / 2, y = ay + h + 7 * k, r2 = ax + x + 9 * k, f = ay + .6 * Math.min(1, k);
+    const ink = once('ink', () => new THREE.MeshBasicMaterial({ color: INK, fog: false })), cm = (n, fine) => (st.say ? st.say(n, fine) : `${Math.round(n)} ${st.unit}`), add = (o, x, y, z) => { o.position.set(x, y, z); root.add(o); }, own = d.blocks && d.it && !d.rule ? lines(d.blocks, d.it, d.at || [0, 0]) : null; st.hollow = !!(own && own.hollow);
+    man.g.visible = st.human; if (st.human) { man.x = -d.w / 2 - 54 - (own && own.hollow ? 26 : d.blocks && d.w < 90 ? 24 : 0); const mz = own && own.hollow ? d.d / 2 - 14 : d.blocks && d.d < 60 ? d.d / 2 + 16 : 0; man.g.position.x = man.x; man.g.position.z = mz; root.add(ruler([man.x - 44, 0, mz], [man.x - 44, MAN.cm, mz], [1, 0, 0], ink)); const mine = label(cm(MAN.cm)); mine.material.depthTest = true; man.l = mine; add(mine, man.x, MAN.cm + 11, mz); }
+    if (st.dims && own && own.hollow) {   // a corner, or a room: every line lies on the wood it measures
+      const [w, h, dp] = d.it, k = Math.max(1, Math.max(w, h) / 210), up = 6 * k, W = own.w, H = own.h, D = own.d, x = H[0][0] + 9 * k;
+      root.add(ruler([W[0][0], W[0][1] + up, W[0][2]], [W[1][0], W[1][1] + up, W[1][2]], [0, 1, 0], ink, k), ruler([x, 0, H[0][2]], [x, h, H[1][2]], [1, 0, 0], ink, k), ruler([D[0][0], D[0][1] + up, D[0][2]], [D[1][0], D[1][1] + up, D[1][2]], [0, 1, 0], ink, k));
+      add(label(cm(w)), W[0][0] + w * .62, h + up, W[0][2]); add(label(cm(h)), x + 4 * k, h * .5, H[0][2]); add(label(cm(dp)), D[0][0], h + up, D[0][2] + dp * .66);
+    } else if (st.dims && d.rule !== '') {                                                                                                             // `rule` = the measures of a component that mean something: w, h, d; furniture shows all three
+      const [w, h, dp] = d.it || [d.w, d.h, d.d], [ax, az, ay = 0] = d.at || [0, 0], on = m => !d.rule || d.rule.includes(m), say = n => cm(n, !!d.rule), k = d.url ? Math.max(.09, Math.max(d.w, d.h) / 210) : Math.max(1, Math.max(d.w, d.h) / 210), z = az + dp / 2, x = w / 2, y = ay + h + 7 * k, r2 = ax + x + 9 * k, f = ay + .6 * Math.min(1, k);
       if (on('w')) { root.add(ruler([ax - x, y, z], [ax + x, y, z], [0, 1, 0], ink, k)); add(label(say(w)), ax, y, z); }
-      if (on('h')) { root.add(ruler([r2, ay, z], [r2, ay + h, z], [1, 0, 0], ink, k)); add(label(say(h)), r2 + 4 * k, d.rule ? ay + h * .5 + (h < 14 * k ? 12 * k : 0) : d.view ? h + 9 : h * .56, z); }
+      if (on('h')) { root.add(ruler([r2, ay, z], [r2, ay + h, z], [1, 0, 0], ink, k)); add(label(say(h)), r2 + 4 * k, d.rule ? ay + h * .5 + (h < 14 * k ? 12 * k : 0) : d.view ? h * .5 : h * .56, z); }
       if (on('d')) { root.add(ruler([r2, f, az - dp / 2], [r2, f, z], [1, 0, 0], ink, k)); add(label(say(dp)), r2 + 16 * k, ay + 4 * Math.min(1, k), az + (d.rule ? -dp * .3 : d.view ? dp * .26 : 0)); }
     }
     setOpen(); place(); st.dirty = true;
@@ -164,20 +173,26 @@ export function createScene(host, { onCell, onModel } = {}) {
 
   const size = () => { const w = host.clientWidth || 1, h = host.clientHeight || 1; r.setPixelRatio(Math.max(1, Math.min(phone ? 3 : 2, window.devicePixelRatio || 1, Math.sqrt((phone ? 1.8e6 : 6e6) / (w * h))))); r.setSize(w, h, false); look.size(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); place(); st.dirty = true; };
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null; if (ro) ro.observe(host);
-  const el = r.domElement, ptr = new Map(); let moved = 0, pinch = 0;
-  const zoomBy = k => { st.zoom = Math.min(2.6, Math.max(.6, st.zoom * k)); place(); st.dirty = true; };
-  const down = e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = 0; allMan(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } el.style.cursor = 'grabbing'; };
+  const el = r.domElement, ptr = new Map(); let moved = 0, pinch = 0, mid = null, right = false;
+  const zoomBy = k => { st.zoom = Math.min(4, Math.max(.6, st.zoom * k)); place(); st.dirty = true; }, shift = (dx, dy) => { const w = el.clientWidth || 1, h = el.clientHeight || 1, lim = v => Math.max(-1.2, Math.min(1.2, v)); st.px = lim(st.px + (2 * dx) / w); st.py = lim(st.py + (2 * dy) / h); place(); st.dirty = true; };
+  const down = e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = 0; mid = null; right = e.button === 2 || e.shiftKey; st.to = null; allMan(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } el.style.cursor = 'grabbing'; };
   const move = e => { const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptr.size === 2) { const [a, b] = [...ptr.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomBy(q / pinch); pinch = q; moved = 99; return; }
-    moved += Math.abs(dx) + Math.abs(dy); st.yaw = Math.min(1.35, Math.max(-1.35, st.yaw - dx * .006)); st.pitch = Math.min(.9, Math.max(-.02, st.pitch + dy * .004)); place(); st.dirty = true; };
-  const up = e => { const was = ptr.has(e.pointerId); ptr.delete(e.pointerId); el.style.cursor = 'grab'; if (!was || e.type === 'pointercancel' || moved > 7 || !onCell) return;
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) zoomBy(q / pinch); if (mid) shift(c[0] - mid[0], c[1] - mid[1]); pinch = q; mid = c; moved = 99; return; }
+    if (right) { moved = 99; shift(dx, dy); return; }
+    moved += Math.abs(dx) + Math.abs(dy); st.yaw = Math.min(1.35, Math.max(-1.35, st.yaw - dx * .006)); st.pitch = Math.min(1.45, Math.max(-.02, st.pitch + dy * .004)); place(); st.dirty = true; };
+  const up = e => { const was = ptr.has(e.pointerId); ptr.delete(e.pointerId); pinch = 0; mid = null; el.style.cursor = 'grab'; if (!was || e.type === 'pointercancel' || moved > 7 || !onCell) return;
     const b = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), cam); const hit = ray.intersectObjects(st.pick, false)[0]; if (hit) onCell(hit.object.userData.cell); };
   const wheel = e => { if (!e.ctrlKey && !e.metaKey && !host.dataset.wheel) return; e.preventDefault(); zoomBy(e.deltaY > 0 ? .94 : 1.06); };
-  el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false });
-  let id = 0; const loop = () => { if (!st.alive) return; id = requestAnimationFrame(loop); if (Math.abs(st.openTo - st.open) > .002) { st.open = REDUCED() ? st.openTo : st.open + (st.openTo - st.open) * .16; setOpen(); st.dirty = true; } if (st.dirty) { st.dirty = false; look.draw(); } else look.settle(); };
+  const menu = e => e.preventDefault(); el.addEventListener('contextmenu', menu); el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false });
+  let id = 0; const loop = () => { if (!st.alive) return; id = requestAnimationFrame(loop); if (Math.abs(st.openTo - st.open) > .002) { st.open = REDUCED() ? st.openTo : st.open + (st.openTo - st.open) * .16; setOpen(); st.dirty = true; } if (st.to) { const q = REDUCED() ? 1 : .18, near = Math.abs(st.to[0] - st.yaw) + Math.abs(st.to[1] - st.pitch) + Math.abs(st.to[2] - st.zoom) + Math.abs(st.px) + Math.abs(st.py) < .004; st.yaw += (st.to[0] - st.yaw) * q; st.pitch += (st.to[1] - st.pitch) * q; st.zoom += (st.to[2] - st.zoom) * q; st.px *= 1 - q; st.py *= 1 - q; if (near) { [st.yaw, st.pitch, st.zoom] = st.to; st.px = st.py = 0; st.to = null; } place(); st.dirty = true; } if (st.dirty) { st.dirty = false; look.draw(); } else look.settle(); };
   size(); loop();
   return {
-    set(design, o = {}) { st.design = design; ['human', 'dims', 'things'].forEach(k => { if (k in o) st[k] = !!o[k]; }); if (o.unit) st.unit = o.unit; if ('open' in o) st.openTo = o.open ? 1 : 0; build(); },
+    set(design, o = {}) { st.design = design; ['human', 'dims', 'things'].forEach(k => { if (k in o) st[k] = !!o[k]; }); if (o.unit) st.unit = o.unit; if (o.say) st.say = o.say; if ('sel' in o) st.sel = o.sel; if ('open' in o) st.openTo = o.open ? 1 : 0; build(); },
+    /** front, left, right, top, or the corner it starts from; the view glides there */
+    look(name) { const s = (st.design && st.design.view) || { yaw: -.42, pitch: .13 }; allMan(); st.to = [...({ front: [0, .05], left: [-1.25, .12], right: [1.25, .12], top: [0, 1.45] }[name] || [s.yaw, s.pitch]), 1]; },
+    /** the arrow keys of a computer */
+    turn(dx, dy) { st.to = null; allMan(); st.yaw = Math.min(1.35, Math.max(-1.35, st.yaw + dx)); st.pitch = Math.min(1.45, Math.max(-.02, st.pitch + dy)); place(); st.dirty = true; },
+    state: () => ({ yaw: st.yaw, pitch: st.pitch, zoom: st.zoom, px: st.px, py: st.py, sel: st.sel, picks: st.pick.length }),
     view(yaw, pitch) { st.yaw = yaw; st.pitch = pitch; place(); st.dirty = true; },
     zoomBy, picture(type = 'image/png') { look.draw(true); return el.toDataURL(type, .9); },
     destroy() { st.alive = false; cancelAnimationFrame(id); if (ro) ro.disconnect(); wipe(); piece.destroy(); built.destroy(); man.pics.forEach(p => p.t.dispose()); scene.remove(man.g); room.add(man.g); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach(x => { if (x && x.isTexture) x.dispose(); }); o.material.dispose(); } }); cache.forEach(m => { Object.values(m).forEach(x => { if (x && x.isTexture) x.dispose(); }); m.dispose(); }); gap.dispose(); env.dispose(); look.destroy(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already gone */ } el.remove(); },

@@ -3,6 +3,7 @@
 // [IDENTITY] every account call goes through src/account/api.js (session-token twin when signed in, legacy params otherwise).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as acct from '../account/api';
+import Activity from '../account/Activity';
 import Care, { Request } from '../account/Care';
 import { keepCard } from '../account/cardPicture';
 import ClosetCard, { QrCode } from '../account/ClosetCard';
@@ -28,7 +29,7 @@ function HomeHub({ user, setUser, setPage, setLang }) {
   const { lang, dir } = useI18n(), L = lang === 'ar' ? 1 : 0, t = useCallback(k => T[k][L], [L]);
   const [tab, setTab] = useState('home'), [data, setData] = useState({}), [me, setMe] = useState(null), [form, setForm] = useState(null), [big, setBig] = useState(false), [keeping, setKeeping] = useState(false);
   const load = useCallback((k, f) => { f().then(r => setData(p => ({ ...p, [k]: r }))).catch(e => setData(p => ({ ...p, [k]: e && e.code === 'not_signed_in' ? [] : null }))); }, []);   // undefined = loading, null = failed
-  const jobs = useMemo(() => { const l = f => () => f(user).then(r => byDate(Array.isArray(r) ? r : [])); return { orders: l(acct.myOrders), wallet: l(acct.wallet), invoices: l(acct.myInvoices), quotes: l(acct.quotes), papers: l(acct.papers), vouchers: l(acct.vouchers), warranties: l(acct.warranties), designs: l(acct.savedDesigns), bookings: l(acct.bookingsList), visits: l(acct.visits), requests: l(acct.myComplaints), tickets: l(acct.myTickets), addresses: () => acct.addresses(), rewards: () => acct.rewards(user) }; }, [user.id, user.email]); // eslint-disable-line react-hooks/exhaustive-deps -- the same member
+  const jobs = useMemo(() => { const l = f => () => f(user).then(r => byDate(Array.isArray(r) ? r : [])); return { orders: l(acct.myOrders), wallet: l(acct.wallet), invoices: l(acct.myInvoices), quotes: l(acct.quotes), papers: l(acct.papers), vouchers: l(acct.vouchers), warranties: l(acct.warranties), designs: l(acct.savedDesigns), bookings: l(acct.bookingsList), visits: l(acct.visits), requests: l(acct.myComplaints), tickets: l(acct.myTickets), activity: () => acct.activity(), addresses: () => acct.addresses(), rewards: () => acct.rewards(user) }; }, [user.id, user.email]); // eslint-disable-line react-hooks/exhaustive-deps -- the same member
   useEffect(() => { Object.entries(jobs).forEach(([k, f]) => load(k, f)); }, [jobs, load]);
   useEffect(() => {   // the card is always printed from what the server knows now
     let on = true; acct.member().then(m => { if (on) { setMe(m); setUser(acct.persistUser(m)); } }).catch(() => {}); return () => { on = false; };
@@ -75,6 +76,7 @@ function HomeHub({ user, setUser, setPage, setLang }) {
           </section>
           <ul className="ac-facts">{facts.map(([k, v, to]) => <li key={k}><button type="button" onClick={() => go(to)}><b>{v}</b><span>{t(k)}</span></button></li>)}</ul>
           {waits.length > 0 && <><h2>{t('waits')}</h2><ul className="ac-list">{waits.map(([k, p, to, i], n) => <Row key={n} icon={i} h={t(k)} p={<bdi>{p}</bdi>} onClick={() => go(to)} />)}</ul></>}
+          <h2>{t('act')}</h2><p>{t('actP')}</p><Activity x={x} />
           <h2>{t('nowH')}</h2>
           <Wait x={x} k="orders">{() => (now.length ? now.slice(0, 2).map(o => <Order key={o.id} x={x} o={o} />) : <Empty h={t('noNow')} p={t('noNowP')}><button type="button" className="btn" onClick={() => setPage('bloom-eshop')}>{t('shop')}</button></Empty>)}</Wait>
           <h2>{t('need')}</h2>

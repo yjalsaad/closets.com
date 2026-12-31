@@ -77,6 +77,10 @@ const own = (fn, body, adapt = asArray) => dual({ cp: [fn, body || {}], adapt, l
 export const wallet = () => own('cp_wallet', {}, r => (r && Array.isArray(r.orders) ? r.orders : []));
 export const quotes = () => own('cp_quotes_list'), vouchers = () => own('cp_vouchers'), warranties = () => own('cp_warranties'), addresses = () => own('cp_addresses_list'), visits = () => own('cp_appointments_list');
 export const papers = () => own('cp_customer_documents', {}, r => (r && Array.isArray(r.docs) ? r.docs : []));
+/** price requests of the Bloom eshop, questions sent on the website, receipts: { requests, questions, receipts } */
+export const activity = () => own('cp_activity', {}, r => (r && r.ok ? r : {}));
+/** a request a member just sent belongs to the account from now on; the request itself is already safe, so nothing here may fail out loud */
+export const keepRequest = (no, phone) => (hasSession() ? own('cp_request_mine', { p_no: no, p_phone: phone }, r => r).catch(() => null) : Promise.resolve(null));
 export const paper = id => own('cp_customer_document_get', { p_id: id }, r => r);
 const done = r => { if (r && r.ok) return r; const e = new Error((r && r.error) || 'failed'); if (/rate_limited/.test(e.message)) e.__kind = 'rate'; throw e; };
 export const claimWarranty = (no, text, phone) => own('cp_warranty_claim', { p_warranty_num: no, p_issue: text, p_contact_phone: phone || null }, done);

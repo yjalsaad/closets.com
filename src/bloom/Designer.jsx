@@ -8,24 +8,27 @@ import Guide, { usePhone } from './Guide';
 import { B, G } from './text';
 import { CELLS, GROUPS, INSIDES, PIECES, STYLES, cells, change, colRange, cycle, encode, finish, rowRange, shown, sizeText, titleOf } from './model';
 import { usePrice } from './store';
+import { Bar, PartPanel, TapHint, TopTools, Unit, sayIn, useHistory, useKeys } from './Tools';
+import { UNITS, back, inUnit, num, say, useUnit } from './units';
 
 /** the 3D room. `code` changes when the picture has to change; `flat` stands in when a browser cannot draw it */
-export function View({ d, on, onCell, onModel, onReady, L, api3d, code, label, flat }) {
-  const host = useRef(null), sc = useRef(null), cb = useRef(null), last = useRef(null), [bad, setBad] = useState(false); cb.current = { onCell, onModel, onReady }; last.current = [d, { ...on, unit: B.cm[L] }];
+export function View({ d, on, onCell, onModel, onReady, L, api3d, code, label, flat, sel = null }) {
+  const u = useUnit();
+  const host = useRef(null), sc = useRef(null), cb = useRef(null), last = useRef(null), [bad, setBad] = useState(false); cb.current = { onCell, onModel, onReady }; last.current = [d, { ...on, unit: B.cm[L], say: sayIn(L, u), sel }];
   useEffect(() => { let alive = true;
     import(/* webpackChunkName: "bloom-3d" */ './scene').then(m => { if (!alive || !host.current) return; sc.current = m.createScene(host.current, { onCell: i => cb.current.onCell && cb.current.onCell(i), onModel: m => cb.current.onModel && cb.current.onModel(m) }); api3d.current = sc.current; sc.current.set(...last.current); if (cb.current.onReady) cb.current.onReady(); }).catch(() => { if (!alive) return; setBad(true); if (cb.current.onReady) cb.current.onReady(); });
     return () => { alive = false; if (sc.current) sc.current.destroy(); sc.current = null; api3d.current = null; }; }, [api3d]);
-  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [code, on, L]);
-  return (<div className="bl-view__stage" ref={host} role="img" aria-label={label}>
+  useEffect(() => { if (sc.current) sc.current.set(...last.current); }, [code, on, L, u, sel]);
+  return (<div className="bl-view__stage" ref={host} role="img" aria-label={label} tabIndex={0}>
     {bad && <div className="bl-view__flat">{flat}<p>{B.no3d[L]}</p></div>}</div>);
 }
 
 export function Size({ id, label, value, min, max, onChange, L }) {
-  const [t, setT] = useState(String(value)); useEffect(() => { setT(String(value)); }, [value]);
-  const done = () => { if (t === String(value)) return; const n = parseInt(t, 10); const v = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value; setT(String(v)); if (v !== value) onChange(v); };
+  const u = useUnit(), shown = num(value, u), [t, setT] = useState(shown); useEffect(() => { setT(shown); }, [shown]);
+  const done = () => { if (t === shown) return; const n = back(t, u), v = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value; setT(num(v, u)); if (v !== value) onChange(v); };
   return (<div className="bl-size"><label htmlFor={id + '-n'}>{label}</label>
-    <input type="range" min={min} max={max} value={value} aria-label={label} onChange={e => onChange(+e.target.value)} style={{ '--at': `${((value - min) / (max - min)) * 100}%` }} />
-    <span className="bl-size__n"><button type="button" className="bl-size__b" aria-label={`${B.less[L]}: ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - (max - min > 60 ? 5 : 1)))}><Icon name="minus" size={18} /></button><input id={id + '-n'} inputMode="numeric" value={t} onChange={e => setT(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); done(); } }} /><i>{B.cm[L]}</i><button type="button" className="bl-size__b" aria-label={`${B.more[L]}: ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + (max - min > 60 ? 5 : 1)))}><Icon name="plus" size={18} /></button></span></div>);
+    <input type="range" min={min} max={max} value={value} aria-label={label} aria-valuetext={say(value, L, u)} onChange={e => onChange(+e.target.value)} style={{ '--at': `${((value - min) / (max - min)) * 100}%` }} />
+    <span className="bl-size__n"><button type="button" className="bl-size__b" aria-label={`${B.less[L]}: ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - (max - min > 60 ? 5 : 1)))}><Icon name="minus" size={18} /></button><input id={id + '-n'} inputMode={u === 'm' || u === 'in' ? 'decimal' : 'numeric'} data-u={u} value={t} onChange={e => setT(e.target.value.replace(/[^0-9٠-٩.,٫]/g, '').slice(0, 6))} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); done(); } }} /><i>{UNITS[u][L]}</i><button type="button" className="bl-size__b" aria-label={`${B.more[L]}: ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + (max - min > 60 ? 5 : 1)))}><Icon name="plus" size={18} /></button></span></div>);
 }
 /** a colour, or a photo of the real material */
 export const Swatch = ({ x, L, on, onClick }) => <button type="button" className="bl-swatch" aria-pressed={on} aria-label={x.n[L]} title={x.n[L]} style={{ '--sw': x.img ? `center / cover url("${x.img}") ${x.hex}` : x.hex }} onClick={onClick} />;
@@ -65,20 +68,25 @@ export function Choices({ list, value, base, L, onPick }) {
 }
 export const Switch = ({ label, on, onChange }) => <div className="bl-f bl-f--row"><p className="bl-f__l">{label}</p><button type="button" role="switch" aria-checked={on} aria-label={label} className="bl-switch" onClick={() => onChange(!on)}><i /></button></div>;
 
-export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpdate, onBack, kinds }) {
-  const [on, setOn] = useState({ human: true, dims: true, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe';
+/** a tap on the made-to-size pieces: the letters of the compartments */
+const partOf = (d, i, names) => (i >= 0 && i < d.f.length ? { now: d.f[i], n: d.f.length, row: d.c, v: Object.keys(names).map(k => [k, names[k]]) } : null);
+export default function Designer({ d, set: put, L, lang, saved, onSave, onAdd, onUpdate, onBack, kinds }) {
+  const [on, setOn] = useState({ human: true, dims: true, things: true, open: false }), api3d = useRef(null), panel = useRef(null), P = PIECES[d.k], wardrobe = d.k === 'wardrobe', u = useUnit();
+  const h = useHistory(d, put), set = h.put, [sel, setSel] = useState(null), [big, setBig] = useState(false), [tapped, setTapped] = useState(false);
   const { price, last } = usePrice(d, 350), patch = p => set(change(d, p)), f = finish(d.q), names = wardrobe ? INSIDES : CELLS, cs = useMemo(() => cells(d), [d]);
   const flip = k => setOn(o => ({ ...o, [k]: !o[k] }));
   const share = async () => { const u = `${window.location.origin}${window.location.pathname}?d=${encode(d)}`; try { await navigator.clipboard.writeText(u); toast(B.copied[L], 'success'); } catch (e) { window.prompt(B.tShare[L], u); } };
   const picture = () => { if (!api3d.current) return; const a = document.createElement('a'); a.href = api3d.current.picture(); a.download = `bloom-${d.k}-${d.w}x${d.h}x${d.d}.png`; a.click(); };
   const go = id => { const e = document.getElementById('bl-' + id); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const tool = (k, icon, label) => <button type="button" className="bl-tool" aria-pressed={on[k]} aria-label={label} title={label} onClick={() => flip(k)}><Icon name={icon} size={20} /></button>;
+  const now = sel === null ? null : partOf(d, sel, names), shut = () => setSel(null), pick = i => { setSel(i); setTapped(true); if (wardrobe && d.n) setOn(o => ({ ...o, open: true })); };
+  const act = (what, v) => { const f2 = d.f.split(''), j = sel + (what === 'left' ? -1 : 1); if (what === 'set') f2[sel] = v; else if (what === 'all') f2.fill(v); else { [f2[sel], f2[j]] = [f2[j], f2[sel]]; setSel(j); } h.put(change(d, { f: f2.join('') }), true); };
+  useKeys({ h, api3d, onEscape: () => { if (sel !== null) shut(); else setBig(false); } });
   const hasDoors = wardrobe ? !!d.n : /[dw]/.test(d.f);
   const part = { size: <>
             <Size id="bl-w" label={B.w[L]} value={d.w} min={P.w[0]} max={P.w[1]} onChange={w => patch({ w })} L={L} />
             <Size id="bl-h" label={B.h[L]} value={d.h} min={P.h[0]} max={P.h[1]} onChange={h => patch({ h })} L={L} />
-            {d.h >= 200 && <p className="bl-hint">{B.ceil[L]} {d.h + 5} {B.cm[L]}</p>}
-            {P.d.length > 1 && <Pills label={B.d[L]} items={P.d.map(x => [x, `${x} ${B.cm[L]}`])} value={d.d} onChange={x => patch({ d: x })} />}</>,
+            {d.h >= 200 && <p className="bl-hint">{B.ceil[L]} {say(d.h + 5, L, u)}</p>}
+            {P.d.length > 1 && <Pills label={B.d[L]} items={P.d.map(x => [x, say(x, L, u)])} value={d.d} onChange={x => patch({ d: x })} />}</>,
     layout: <>
             {!wardrobe && d.c > 1 && <Pills label={B.style[L]} items={Object.keys(STYLES).map(k => [k, STYLES[k][L]])} value={d.s} onChange={s => patch({ s })} />}
             <Step label={B.cols[L]} value={d.c} range={colRange(d)} onChange={c => patch({ c })} L={L} />
@@ -96,26 +104,23 @@ export default function Designer({ d, set, L, lang, saved, onSave, onAdd, onUpda
             <Pills label={B.handles[L]} items={[['bar', B.bar[L]], ['push', B.push[L]]]} value={d.g} onChange={g => patch({ g })} />
             {!wardrobe && <Pills label={B.base[L]} items={[['flat', B.flat[L]], ['legs', B.legs[L]]]} value={d.l} onChange={l => patch({ l })} />}</>,
     sum: <>
-            <dl className="bl-dl"><div><dt>{B.step.size[L]}</dt><dd><bdi dir="ltr">{sizeText(d)}</bdi> {B.cm[L]}</dd></div><div><dt>{B.step.colour[L]}</dt><dd>{f.n[L]}, {GROUPS[f.group][L]}</dd></div>
+            <dl className="bl-dl"><div><dt>{B.step.size[L]}</dt><dd><bdi dir="ltr">{sizeText(d).split(/ ?[×x] ?/).map(n => num(+n, u)).join(' × ')}</bdi> {UNITS[u][L]}</dd></div><div><dt>{B.step.colour[L]}</dt><dd>{f.n[L]}, {GROUPS[f.group][L]}</dd></div>
               <div><dt>{B.step.layout[L]}</dt><dd>{d.c}{wardrobe ? '' : <> × {d.r}, {STYLES[d.s][L]}</>}</dd></div><div><dt>{B.handles[L]}</dt><dd>{B[d.g][L]}</dd></div></dl><p className="bl-hint">{B.incl[L]}</p></> }, phone = usePhone();
   if (phone) {
     const list = [kinds ? { k: 'kinds', first: kinds } : null, { k: 'size', first: part.size }, { k: 'layout', first: part.layout }, { k: 'colour', first: part.colour }, { k: 'detail', first: part.detail }, { k: 'sum', p: price === null ? G.p.sum : G.p.sumP, first: part.sum }].filter(Boolean).map(x => ({ ...x, n: G.n[x.k], q: G.q[x.k], p: x.p || G.p[x.k] }));
     return <Guide L={L} title={P.n[L]} onBack={onBack} share={share} saved={saved} onSave={onSave} steps={list} start={kinds ? 1 : 0} onStep={k => setOn(o => ({ ...o, dims: k === 'size', human: k === 'size' }))} onDone={onUpdate || onAdd} done={(onUpdate ? B.update : B.add)[L]} price={price === null ? null : price === undefined && !last ? '…' : formatBHD(price === undefined ? last : price, lang)}
-      over={<>{hasDoors ? <button type="button" className="bl-g__pill" aria-pressed={on.open} onClick={() => flip('open')}><Icon name="door" size={18} />{(on.open ? G.shut : G.open)[L]}</button> : null}<button type="button" className="bl-g__pill" aria-pressed={on.dims} onClick={() => setOn(o => ({ ...o, dims: !o.dims, human: !o.dims }))}><Icon name="ruler" size={18} />{G.sizes[L]}</button></>}
-      view={<View d={d} on={on} onCell={i => set(cycle(d, i))} L={L} api3d={api3d} code={encode(d)} label={`${titleOf(d, L)}, ${sizeText(d)} ${B.cm[L]}`} flat={<Elevation d={d} />} />} />;
+      over={<>{hasDoors ? <button type="button" className="bl-g__pill" aria-pressed={on.open} onClick={() => flip('open')}><Icon name="door" size={18} />{(on.open ? G.shut : G.open)[L]}</button> : null}<button type="button" className="bl-g__pill" aria-pressed={on.dims} onClick={() => setOn(o => ({ ...o, dims: !o.dims, human: !o.dims }))}><Icon name="ruler" size={18} />{G.sizes[L]}</button>{on.dims ? <Unit L={L} /> : null}</>}
+      big={big} top={<><TopTools L={L} h={h} api3d={api3d} big={big} setBig={setBig} onPic={picture} />{!tapped ? <TapHint L={L} /> : null}</>} panel={now ? <PartPanel L={L} i={sel} p={now} act={act} onClose={shut} /> : null}
+      view={<View d={d} on={on} onCell={pick} sel={now ? sel : null} L={L} api3d={api3d} code={encode(d)} label={`${titleOf(d, L)}, ${inUnit(`${sizeText(d)} cm`, L, u)}`} flat={<Elevation d={d} />} />} />;
   }
   return (
-    <div className="bl-designer">
+    <div className="bl-designer" data-big={big || undefined}>
       <section className="bl-view" aria-label="3D">
         <button type="button" className="bl-backbtn" onClick={onBack}><Icon name="arrow" size={18} className="bl-flip" />{B.back[L]}</button>
-        <View d={d} on={on} onCell={i => set(cycle(d, i))} L={L} api3d={api3d} code={encode(d)} label={`${titleOf(d, L)}, ${sizeText(d)} ${B.cm[L]}`} flat={<Elevation d={d} />} />
-        <div className="bl-tools" role="toolbar" aria-label="3D">
-          <button type="button" className="bl-tool" aria-label={B.tOut[L]} title={B.tOut[L]} onClick={() => api3d.current && api3d.current.zoomBy(.85)}><Icon name="minus" size={20} /></button>
-          <button type="button" className="bl-tool" aria-label={B.tIn[L]} title={B.tIn[L]} onClick={() => api3d.current && api3d.current.zoomBy(1.18)}><Icon name="plus" size={20} /></button>
-          {tool('dims', 'ruler', B.tDims[L])}{tool('things', 'layers', B.tThings[L])}{hasDoors && tool('open', 'door', B.tOpen[L])}{tool('human', 'user', B.tHuman[L])}
-          <button type="button" className="bl-tool" aria-label={B.tShare[L]} title={B.tShare[L]} onClick={share}><Icon name="share" size={20} /></button>
-          <button type="button" className="bl-tool bl-tool--pic" aria-label={B.tPic[L]} title={B.tPic[L]} onClick={picture}><Icon name="download" size={20} /></button>
-        </div>
+        <View d={d} on={on} onCell={pick} sel={now ? sel : null} L={L} api3d={api3d} code={encode(d)} label={`${titleOf(d, L)}, ${inUnit(`${sizeText(d)} cm`, L, u)}`} flat={<Elevation d={d} />} />
+        {!tapped ? <TapHint L={L} /> : null}
+        {now ? <PartPanel L={L} i={sel} p={now} act={act} onClose={shut} wide /> : null}
+        <Bar L={L} h={h} api3d={api3d} big={big} setBig={setBig} dims={on.dims} onDims={() => flip('dims')} door={on.open} onDoor={hasDoors ? () => flip('open') : null} things={on.things} onThings={() => flip('things')} human={on.human} onHuman={() => flip('human')} onShare={share} onPic={picture} />
       </section>
       <section className="bl-side">
         <nav className="bl-steps" aria-label={B.step.sum[L]}>{['size', 'layout', 'colour', 'detail', 'sum'].map(k => <button key={k} type="button" onClick={() => go(k)}>{B.step[k][L]}</button>)}</nav>

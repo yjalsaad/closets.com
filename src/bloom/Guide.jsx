@@ -16,20 +16,20 @@ export function More({ L, list }) { return list && list.length ? <details classN
 const F = 'M6 4h28v24H6z', DO = F + 'M20 4v24M17 14v4M23 14v4', SL = F + 'M18 4v24M22 4v24M14 16H9M11 14l-2 2 2 2M26 16h5M29 14l2 2-2 2', SH1 = 'M9 11l4-4M27 11l4-4', SH2 = 'M8 25l7-9M25 25l7-9', RUN = 'M5 7h30v8H5z', LL = 'M5 6h30v7H12v13H5z', UU = 'M5 5h30v22h-7V12H12v15H5z';
 /* a small drawing for a choice that is easier to see than to read, by its English name */
 export const DRAWN = { 'One wall': RUN, Straight: RUN, 'Back wall': RUN, Corner: LL, 'Corner left': LL, 'Corner right': 'M5 6h30v20h-7V13H5z', 'Two walls': 'M5 5h7v22H5zM28 5h7v22h-7z', 'Three walls': UU, 'Three sides': UU,
-  Open: F + 'M6 12h28M6 20h28', Doors: DO, 'Sliding doors': SL, 'Glass doors': DO + SH1, 'Sliding glass': SL + SH1, 'Mirror doors': DO + SH1 + SH2, 'Sliding mirror': SL + SH1 + SH2, Drawers: F + 'M6 12h28M6 20h28M17 8h6M17 16h6M17 24h6', Tilting: F + 'M6 16h28M17 8h6M12 28l3-6h10l3 6', 'Drawer above, doors below': F + 'M6 12h28M20 12v16M17 8h6M17 18v4M23 18v4', 'Floating shelves': 'M6 10h28M6 22h28M11 10V5M15 10V6M26 22v-5', None: 'M13 9l14 14M27 9L13 23', 'Same as above': 'M12 13h16M12 19h16', 'Same as the sides': 'M12 13h16M12 19h16', Plain: F, Glass: F + SH1, Mirror: F + SH1 + SH2 };
+  Open: F + 'M6 12h28M6 20h28', Doors: DO, 'Sliding doors': SL, 'Glass doors': DO + SH1, 'Sliding glass': SL + SH1, 'Mirror doors': DO + SH1 + SH2, 'Sliding mirror': SL + SH1 + SH2, Drawers: F + 'M6 12h28M6 20h28M17 8h6M17 16h6M17 24h6', Tilting: F + 'M6 16h28M17 8h6M12 28l3-6h10l3 6', 'Drawer above, doors below': F + 'M6 12h28M20 12v16M17 8h6M17 18v4M23 18v4', 'Floating shelves': 'M6 10h28M6 22h28M11 10V5M15 10V6M26 22v-5', None: 'M13 9l14 14M27 9L13 23', 'Same as above': 'M12 13h16M12 19h16', 'Same as the sides': 'M12 13h16M12 19h16', Hanging: F + 'M6 9h28M12 9v10M16 9v13M20 9v10M24 9v13M28 9v10', Shelves: F + 'M6 12h28M6 20h28', 'Hanging and drawers': F + 'M6 9h28M12 9v7M17 9v7M22 9v7M27 9v7M6 19h28M6 23.5h28M18 21h4M18 26h4', 'Hanging long': F + 'M6 9h28M12 9v15M18 9v15M24 9v15M29 9v15', Plain: F, Glass: F + SH1, Mirror: F + SH1 + SH2 };
 export const drawn = list => list.length > 1 && list.every(([, n]) => DRAWN[n[0]]);
 export const Tiles = ({ label, list, value, onChange, L }) => <div className="bl-f" role="group" aria-label={label}><p className="bl-f__l">{label}</p><div className="bl-g__tiles">{list.map(([v, n]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}><svg viewBox="0 0 40 32" aria-hidden="true"><path d={DRAWN[n[0]]} /></svg>{n[L]}</button>)}</div></div>;
 
-export default function Guide({ L, title, onBack, view, over, share, steps, start = 0, onStep, price, onDone, done, saved, onSave }) {
+export default function Guide({ L, title, onBack, view, over, share, steps, start = 0, onStep, price, onDone, done, saved, onSave, top, big, panel }) {
   const [at, setAt] = useState(Math.min(start, steps.length - 1)), body = useRef(null), now = steps[Math.min(at, steps.length - 1)], last = at >= steps.length - 1, next = steps[at + 1];
   const go = i => { setAt(i); if (body.current) body.current.scrollTop = 0; };
   useEffect(() => { if (onStep) onStep(now.k); }, [now.k]);   // eslint-disable-line react-hooks/exhaustive-deps -- only when the question changes
   useEffect(() => { document.documentElement.classList.add('bl-lock'); return () => document.documentElement.classList.remove('bl-lock'); }, []);
-  return (<div className="bl-g">
+  return (<div className="bl-g" data-big={big || undefined} data-panel={panel ? '' : undefined}>
     <header className="bl-g__top"><button type="button" className="bl-round" aria-label={B.back[L]} onClick={onBack}><Icon name="arrow" size={22} className="bl-flip" /></button><h1>{title}</h1>
       <button type="button" className="bl-round" aria-label={B.tShare[L]} onClick={share}><Icon name="share" size={20} /></button><button type="button" className="bl-round" aria-pressed={saved} aria-label={(saved ? B.unsave : B.save)[L]} onClick={onSave}><Icon name="heart" size={22} /></button></header>
-    <section className="bl-g__view" aria-label="3D">{view}<div className="bl-g__over">{over}</div></section>
-    <section className="bl-g__side" aria-live="off">
+    <section className="bl-g__view" aria-label="3D">{view}{top}<div className="bl-g__over">{over}</div></section>
+    <section className="bl-g__side" aria-live="off">{panel}
       <ol className="bl-g__steps">{steps.map((s, i) => <li key={s.k}><button type="button" aria-current={i === at ? 'step' : undefined} data-done={i < at || undefined} onClick={() => go(i)}>{s.n[L]}</button></li>)}</ol>
       <div className="bl-g__body" ref={body} key={now.k}><h2>{now.q[L]}</h2>{now.p ? <p className="bl-hint">{now.p[L]}</p> : null}{now.first}<More L={L} list={now.more} /></div>
     </section>

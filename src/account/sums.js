@@ -27,3 +27,14 @@ export function orderRows(orders, wallet) {
   return (orders || []).map(o => { const m = w.get(o.id), s = String(o.status || ''); return { ...o, no: o.order_num || o.order_number || o.id, gone: /cancel|void|reject/i.test(s), step: m ? m.step : /deliver|install|complete/i.test(s) ? 4 : /ready|schedul/i.test(s) ? 3 : /produc|progress|quality/i.test(s) ? 2 : 0,
     done: m ? !!m.done : /deliver|install|complete/i.test(s), design_waits: !!(m && m.design_waits), money: m && (m.payments || []).length ? m : null }; });
 }
+/** everything the member asked for or paid, newest first: { k: kind, id, no, at, amount, s: status, to: the tab it lives in, x: the record } */
+export function activity(d, orders) {
+  const l = [], v = k => (Array.isArray(d[k]) ? d[k] : []), a = d.activity || {}, seen = new Set(), add = (k, no, at, x, more) => { const id = `${k}:${no}`; if (!no || seen.has(id)) return; seen.add(id); l.push({ k, id, no: String(no), at: at || null, x, ...more }); };
+  (a.requests || []).forEach(r => add('ask', r.no, r.created_at, r, { amount: num(r.total) || null, s: { new: 'received', contacted: 'in progress', quoted: 'price sent', won: 'approved', lost: 'closed' }[r.status] || 'received' }));
+  v('quotes').filter(q => !/draft/i.test(q.status || '')).forEach(q => add('quote', q.quote_no, q.created_at, q, { amount: num(q.total) || null, s: q.status, to: 'orders' }));
+  (orders || []).forEach(o => add('order', o.no, o.order_date || o.created_at, o, { amount: num(o.total) || null, s: o.gone ? 'cancelled' : o.done ? 'completed' : o.status, to: 'orders' }));
+  (a.receipts || []).forEach(r => add('paid', r.no, r.date, r, { amount: num(r.amount), s: 'paid', to: 'wallet' })); v('papers').filter(p => p.doc_type === 'receipt').forEach(p => add('paid', p.doc_no, p.issued_at, p, { amount: num(p.amount) || null, s: 'paid', to: 'orders' }));
+  v('invoices').filter(i => !/draft/i.test(i.status || '')).forEach(i => add('invoice', i.invoice_number || i.id, i.created_at, i, { amount: num(i.total_amount) || null, s: i.status, to: 'orders' }));
+  (a.questions || []).forEach(q => add('question', q.id, q.created_at, q, { s: 'received', hide: true })); v('requests').forEach(c => add('service', c.id, c.created_at, c, { s: c.status, to: 'care' })); v('visits').forEach(c => add('visit', c.id, c.created_at, c, { s: c.status, to: 'care' })); v('bookings').forEach(b => add('service', b.id, b.created_at, b, { s: b.status || 'requested', to: 'care' })); v('designs').forEach(x => add('design', x.id, x.created_at, x, { amount: num(x.total_price) || null, to: 'orders', hide: true }));
+  const t = x => { const n = new Date(x.at || 0).getTime(); return Number.isFinite(n) ? n : 0; }; return l.sort((p, q) => t(q) - t(p));
+}
