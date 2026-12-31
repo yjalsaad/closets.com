@@ -266,6 +266,12 @@ describe('kitchens, islands, pantries and worktops', () => {
     }
     expect(kitchen.spec(put, 0)).toContainEqual(['Back wall, below', '5 × 64 cm: Fridge, Sink, Dishwasher, Drawers, Doors']); expect(kitchen.spec(put, 0)).toContainEqual(['Back wall, on the wall', 'Nothing, Glass doors ×2, Floating shelves']);
   });
+  test('[BLOOM-PAD] the drawing board: ready units stand, hang and sit against each other, with sizes in steps of 5', () => {
+    const M = require('../bloom/padModel'), paper = { w: 320, h: 251.7 }; let l = []; const add = k => { const u = M.place(l, k, paper, 'wood'); l = [...l, u]; return u; };
+    const a = add('base'), b = add('sink'), c = add('wall'), t = add('tall'); expect([a.x + a.w, a.y + a.h]).toEqual([b.x, paper.h - M.FLOOR]); expect(c.x).toBe(a.x); expect(c.y + c.h).toBeLessThan(a.y); expect(t.h % 5).toBe(0); for (let i = 0; i < 14; i++) { const u = add(M.UNITS[i % 12].k); expect(u.x >= 0 && u.x + u.w <= paper.w && u.y >= 0).toBe(true); }
+    M.UNITS.forEach(u => expect(u.n[1]).toMatch(AR)); const w = { t: 'unit', k: 'wall', x: 0, y: 0, w: 60, h: 70 }; expect(M.settle(w, [a, w], a.x + a.w + 5, 33, paper)).toEqual({ x: a.x + a.w, y: 35 }); expect(M.settle(w, [w], 900, -40, paper)).toEqual({ x: 260, y: 0 });
+    const g = M.resize(a, 5, 10, paper); expect([g.w, g.h, g.y + g.h]).toEqual([65, 100, a.y + a.h]); expect(M.straight([0, 0], [100, 5])).toEqual([100, 0]); expect(M.length([0, 0], [30, 40])).toBe(50); expect(M.hit([a], [a.x + 5, a.y + 5], 3)).toBe(0); expect(M.hit([{ t: 'line', a: [0, 0], b: [100, 0] }], [50, 2], 3)).toBe(0); expect(M.hit([a], [300, 3], 3)).toBe(-1); expect(M.move({ t: 'pen', p: [[1, 1]] }, 2, 3).p).toEqual([[3, 4]]);
+  });
   test('the staff read the whole kitchen', () => { expect(leadText(readBag([askText({ id: 'kitchen-cabinets', b: kitchen.START['kitchen-cabinets'], q: 1, m: { front2: 'navy' } })]))).toMatch(/Layout: Corner, Width: 380 cm, Worktop height: 90 cm, Depth of the room: 300 cm.*Tall cabinets: 2, Inside the tall cabinets: Fridge and oven.*Sink: Yes, Hob: Yes.*Upper fronts: Navy/); });
 });
 
