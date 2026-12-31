@@ -72,6 +72,17 @@ export const savedDesigns = (user) => dual({ user, cp: ['cp_saved_designs', {}],
 export const myComplaints = (user) => dual({ user, cp: ['cp_complaints_list', {}], adapt: asArray, legacy: ['acct_complaints_list', (i) => ({ p_customer_id: i.id, p_email: i.email })] });
 export const myTickets = (user) => dual({ user, cp: ['cp_tickets_list', {}], adapt: asArray, legacy: ['acct_tickets_list', (i) => ({ p_customer_id: i.id, p_email: i.email })] });
 export const orderItems = (user, orderId) => dual({ user, cp: ['cp_order_items', { p_order_id: orderId }], adapt: asArray, legacy: ['acct_order_items', (i) => ({ p_order_id: orderId, p_customer_id: i.id, p_email: i.email })] });
+// the wallet, home care and the papers: token-bound only, there was never a public version of these
+const own = (fn, body, adapt = asArray) => dual({ cp: [fn, body || {}], adapt, legacy: null });
+export const wallet = () => own('cp_wallet', {}, r => (r && Array.isArray(r.orders) ? r.orders : []));
+export const quotes = () => own('cp_quotes_list'), vouchers = () => own('cp_vouchers'), warranties = () => own('cp_warranties'), addresses = () => own('cp_addresses_list'), visits = () => own('cp_appointments_list');
+export const papers = () => own('cp_customer_documents', {}, r => (r && Array.isArray(r.docs) ? r.docs : []));
+export const paper = id => own('cp_customer_document_get', { p_id: id }, r => r);
+const done = r => { if (r && r.ok) return r; const e = new Error((r && r.error) || 'failed'); if (/rate_limited/.test(e.message)) e.__kind = 'rate'; throw e; };
+export const claimWarranty = (no, text, phone) => own('cp_warranty_claim', { p_warranty_num: no, p_issue: text, p_contact_phone: phone || null }, done);
+export const bookVisit = ({ type, date, slot, address, notes }) => own('cp_book_visit', { p_type: type, p_preferred: { date: date || null, slot, type }, p_address: address || null, p_lat: null, p_lng: null, p_notes: notes || null }, done);
+export const saveAddress = a => own('cp_address_save', { p_id: a.id || null, p_label: a.label, p_line1: a.line1, p_area: a.area, p_city: null, p_phone: null, p_lat: null, p_lng: null, p_default: !!a.is_default }, done);
+export const deleteAddress = id => own('cp_address_delete', { p_id: id }, done);
 const toCount = (r) => (typeof r === 'number' ? r : Number(r && (r.count ?? r.referrals ?? r.referral_count)) || 0);
 export const referralCount = (user) => dual({ user, cp: ['cp_referral_get', {}], adapt: toCount, legacy: ['my_referral_count', (i) => ({ p_customer_id: String(i.id) })] });
 

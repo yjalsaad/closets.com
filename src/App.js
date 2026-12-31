@@ -3583,7 +3583,7 @@ function AppInner() {
       {(page==='bloom-eshop' || page==='bloom-design' || page.startsWith('bloom-eshop/')) && <BloomPage designer={page==='bloom-design'} products={products} setPage={setPage} addToCart={addToCart} />}
       {page==='products' && <ProductsPage products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
       {productId && <ProductDetailPage productId={productId} products={products} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}
-      {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} /> : <SignInFirst first={()=>setAuthOpen(o=>{ if (!o) setAuthMode('login'); return true; })} open={()=>openAuth('login')} label={I18N.signInHub[lang]||I18N.signInHub.en} />)}
+      {page==='portal' && (user ? <HomeHub user={user} setUser={setUser} setPage={setPage} setLang={setLang} /> : <SignInFirst first={()=>setAuthOpen(o=>{ if (!o) setAuthMode('login'); return true; })} open={()=>openAuth('login')} label={I18N.signInHub[lang]||I18N.signInHub.en} />)}
       {page==='checkout' && <CheckoutPage cart={cart} setCart={setCart} user={user} setPage={setPage} />}
       {page==='about' && <AboutPage setPage={setPage} />}
       {page==='how-it-works' && <PlannerGuidePage setPage={setPage} />}
