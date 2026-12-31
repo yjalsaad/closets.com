@@ -47,13 +47,14 @@ export function TopTools({ L, h, api3d, big, setBig, onPic }) {
   return (<div className="bl-top" role="toolbar" aria-label={TL.tools[L]}><span><T i="undo" n={TL.undo[L]} off={!h.canUndo} onClick={h.undo} /><T i="redo" n={TL.redo[L]} off={!h.canRedo} onClick={h.redo} /></span>
     <span>{big ? <T i="download" n={TL.pic[L]} onClick={onPic} /> : null}<Views L={L} api3d={api3d} /><T i={big ? 'shrink' : 'expand'} n={TL[big ? 'small' : 'big'][L]} on={big} onClick={() => setBig(!big)} /></span></div>);
 }
-/** one part of the design: what it is, what it can be, and where it stands. `p` = { now, n, row, more, fewer, v }, do(what, v) */
+/** one part of the design: what it is, what it can be, and where it stands. `p` = { now, n, row, more, fewer, v } and, in a kitchen, { name, at, of, all }, do(what, v) */
 export function PartPanel({ L, i, p, act, onClose, wide }) {
-  const col = i % p.row, tiles = drawn(p.v);
-  return (<section className="bl-part" aria-label={TL.part[L]}><header><h2>{TL.part[L]} <bdi>{i + 1}</bdi> {TL.of[L]} <bdi>{p.n}</bdi></h2><T i="close" n={TL.done[L]} onClick={onClose} /></header>
-    {tiles ? <div className="bl-g__tiles bl-part__t">{p.v.map(([v, n]) => <button key={v} type="button" aria-pressed={v === p.now} onClick={() => act('set', v)}><svg viewBox="0 0 40 32" aria-hidden="true"><path d={DRAWN[n[0]]} /></svg>{n[L]}</button>)}</div> : <div className="bl-pills">{p.v.map(([v, n]) => <button key={v} type="button" className="bl-pill" aria-pressed={v === p.now} onClick={() => act('set', v)}>{n[L]}</button>)}</div>}
-    <div className="bl-part__b" dir="ltr"><T i="move-left" n={TL.moveL[L]} off={col === 0} onClick={() => act('left')} /><T i="move-right" n={TL.moveR[L]} off={col === p.row - 1} onClick={() => act('right')} />{p.more || p.fewer ? <><T i="plus" n={TL.add[L]} off={!p.more} onClick={() => act('add')} /><T i="trash" n={TL.remove[L]} off={!p.fewer} onClick={() => act('remove')} /></> : null}
-      <button type="button" className="bl-pill bl-part__all" onClick={() => act('all', p.now)}>{TL.all[L]}</button></div>{wide ? null : <button type="button" className="bl-btn bl-btn--main" onClick={onClose}>{TL.done[L]}</button>}</section>);
+  const col = p.at === undefined ? i % p.row : p.at, tiles = drawn(p.v), one = p.at === undefined ? i + 1 : p.at + 1, of = p.of || p.n, name = (p.name || TL.part)[L];
+  const many = p.v.length > 9, list = tiles ? <div className="bl-g__tiles bl-part__t" data-many={many || undefined}>{p.v.map(([v, n]) => <button key={v} type="button" aria-pressed={v === p.now} onClick={() => act('set', v)}><svg viewBox="0 0 40 32" aria-hidden="true"><path d={DRAWN[n[0]]} /></svg>{n[L]}</button>)}</div> : <div className="bl-pills">{p.v.map(([v, n]) => <button key={v} type="button" className="bl-pill" aria-pressed={v === p.now} onClick={() => act('set', v)}>{n[L]}</button>)}</div>;
+  const row = of > 1 ? <div className="bl-part__b" dir="ltr"><T i="move-left" n={TL.moveL[L]} off={col === 0} onClick={() => act('left')} /><T i="move-right" n={TL.moveR[L]} off={col === p.row - 1} onClick={() => act('right')} />{p.more || p.fewer ? <><T i="plus" n={TL.add[L]} off={!p.more} onClick={() => act('add')} /><T i="trash" n={TL.remove[L]} off={!p.fewer} onClick={() => act('remove')} /></> : null}
+      {p.all === false ? null : <button type="button" className="bl-pill bl-part__all" onClick={() => act('all', p.now)}>{TL.all[L]}</button>}</div> : null;
+  return (<section className="bl-part" aria-label={TL.part[L]}><header><h2>{name}{of > 1 ? <> <bdi>{one}</bdi> {TL.of[L]} <bdi>{of}</bdi></> : null}</h2><T i="close" n={TL.done[L]} onClick={onClose} /></header>
+    {many ? <>{row}{list}</> : <>{list}{row}</>}{wide ? null : <button type="button" className="bl-btn bl-btn--main" onClick={onClose}>{TL.done[L]}</button>}</section>);
 }
 /** one line on the picture until the first part is tapped */
 export const TapHint = ({ L }) => <p className="bl-taphint">{TL.tap[L]}</p>;

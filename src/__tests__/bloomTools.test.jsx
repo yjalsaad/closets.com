@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { BUILDS, builtOf } from '../bloom/build';
 import * as C from '../bloom/build/cabinet';
+import * as Kit from '../bloom/build/kitchen';
 import { extent, lines } from '../bloom/measure';
 import { PartPanel, useHistory } from '../bloom/Tools';
 import { TL } from '../bloom/text';
@@ -29,6 +30,21 @@ test('a tap changes one part, moves it, copies it to all, adds and removes', () 
   let o = C.normal(C.START['storage-cabinets']), i; const n = o.n; expect(C.cells(o)).toHaveLength(C.part(o, 0).n); [o, i] = C.edit(o, 1, 'set', 'w'); expect(C.part(o, 1).now).toBe('w'); expect(C.part(o, 0).now).not.toBe('w');
   [o, i] = C.edit(o, 1, 'left'); expect([C.part(o, 0).now, i]).toEqual(['w', 0]); [o, i] = C.edit(o, 0, 'add'); expect([o.n, i, C.part(o, 1).now]).toEqual([n + 1, 1, 'w']); [o] = C.edit(o, 0, 'remove'); expect(o.n).toBe(n); [o] = C.edit(o, 0, 'all', 'o'); expect(new Set(o.map)).toEqual(new Set(['o']));
   let w = C.normal(C.START['walk-in-closets']); const k = C.cells(w).length; [w] = C.edit(w, k - 1, 'set', 'l'); expect(C.part(w, k - 1).now).toBe('l'); expect(C.normal(C.code(w))).toEqual(w); expect(C.change(w, 'w', 480).map).toHaveLength(C.cells(C.change(w, 'w', 480)).length); expect(C.change(w, 'in', 'hang').map).toBe('');
+});
+test('a tap changes one cabinet of a kitchen; it takes the hood or the whole tall unit along', () => {
+  let o = Kit.tap(Kit.normal(Kit.START['kitchen-cabinets'])), i; const all = () => Kit.cells(o).map((c, j) => Kit.part(o, j)), at = (n, k) => all().findIndex(p => p.name[0].startsWith(n) && p.now === k); expect(all().every(Boolean)).toBe(true); expect(Kit.part(o, all().length)).toBe(null); expect(Kit.cells(Kit.normal(Kit.START['kitchen-cabinets']))).toEqual(Kit.cells(o));
+  i = at('Back wall, below', 'k'); const j = Kit.part(o, i).at; [o, i] = Kit.edit(o, i, 'left'); expect(Kit.part(o, i)).toMatchObject({ now: 'k', at: j - 1 }); [o, i] = Kit.edit(o, i, 'add'); expect(Kit.part(o, i).now).toBe('d'); [o] = Kit.edit(o, i, 'remove');
+  i = at('Left wall, below', 'c'); const hood = () => { const w = Kit.walls(o)[1]; return w.low.indexOf('c') === w.up.indexOf('u'); }; expect(hood()).toBe(true); [o, i] = Kit.edit(o, i, 'left'); expect(hood()).toBe(true); expect(Kit.part(o, i).now).toBe('c');
+  i = at('Back wall, tall', 'f'); [o, i] = Kit.edit(o, i, 'left'); expect(Kit.part(o, i).now).toBe('f'); [o] = Kit.edit(o, at('Back wall, on the wall', 'd'), 'all', 'g'); expect(Kit.walls(o)[0].up).toContain('g'); expect(Kit.normal(Kit.code(o))).toEqual(o);
+  expect(Kit.part(Kit.change(o, 'isl', 1), Kit.cells(Kit.change(o, 'isl', 1)).length - 1)).toMatchObject({ of: 1, name: ['Island', 'جزيرة'] });
+});
+test('the sink of a straight run can be moved, added and taken away; an older design stays as it was', () => {
+  const old = Kit.normal('b.240.90.62.i.90.75.4.mix.none.0.pantry.frame.bar.none.3.low.0.1.0.0.0.0.0.0.0.1.1.0.1.0.0.dwds'); expect(old).toMatchObject({ sink: 1, map: 'dwds' }); expect(Kit.part(old, 2).now).toBe('k');
+  let [o] = Kit.edit(old, 2, 'right'); expect(o.map).toBe('dwsk'); [o] = Kit.edit(o, 0, 'set', 'v'); expect(o).toMatchObject({ map: 'vwsk', sink: 1, hob: 1, oven: 1 }); expect(Kit.change(o, 'sink', 0)).toMatchObject({ sink: 0, hob: 1, map: 'vwsd' }); expect(Kit.change(o, 'fr', 'draw').map).toBe('vwwk'); [o] = Kit.edit(o, 3, 'set', 'd'); expect(o.sink).toBe(0);
+  let t = Kit.normal(Kit.START['tall-cabinets']); expect([0, 1, 2].map(i => Kit.part(t, i).now)).toEqual(['e', 'f', 'd']); [t] = Kit.edit(t, 0, 'right'); expect(t).toMatchObject({ map: 'fed', tu: 'both' }); expect(Kit.blocks(t).length).toBeGreaterThan(20);
+});
+test('the panel of a kitchen cabinet says the wall, in one language', () => {
+  const o = Kit.tap(Kit.normal(Kit.START['kitchen-cabinets'])), f = jest.fn(), { container } = render(<PartPanel L={1} i={0} p={Kit.part(o, 0)} act={f} onClose={f} />); expect(container.textContent).not.toMatch(/[A-Za-z]/); expect(screen.getByRole('heading').textContent).toMatch(/الجدار الخلفي، في الأسفل 1 من/); expect(container.querySelectorAll('.bl-part__t svg')).toHaveLength(13); fireEvent.click(screen.getByText('حوض')); expect(f).toHaveBeenCalledWith('set', 'k');
 });
 test('undo and redo; a slider is one step', () => {
   jest.useFakeTimers(); let h; const Host = () => { const [v, set] = useState({ n: 0 }); h = useHistory(v, set); return <output>{v.n}</output>; }; render(<Host />); const see = () => screen.getByRole('status').textContent;
