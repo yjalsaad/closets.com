@@ -13,6 +13,7 @@ import { FACTS } from '../content/facts';
 import useStored from '../shop/useStored';
 import Designer from '../bloom/Designer';
 import Studio, { studioCode, studioRead } from '../bloom/Studio';
+import { thumbOf } from '../bloom/Attach';
 import { builtSpec, designed, partSpec } from '../bloom/parts';
 import Elevation from '../bloom/Elevation';
 import { AllPage, CategoryPage, Find, Fit, Kinds, Pic, canDesign, designOf, fitsIn, srcOf, Price, ProductCard, ProductPage, Shelf, Trail, resolve, useSeen } from '../bloom/Catalogue';
@@ -23,7 +24,7 @@ import { hydration } from '../hydration';
 import { applyHead } from '../seo/head';
 import { buildHead, registerPages, splitLangPath } from '../seo/routes';
 import { Stock } from '../bloom/Stock';
-import { B, K } from '../bloom/text';
+import { B, K, G } from '../bloom/text';
 import { toneOf } from '../bloom/tones';
 import { PIECES, PRESETS, change, decode, encode, finish, pictured, preset, shown, sizeText, titleOf } from '../bloom/model';
 import { useSubmit } from '../forms/useSubmit';
@@ -60,7 +61,7 @@ const Line = ({ d, L, lang, children }) => <li><span className="bl-line__pic"><E
 /** a catalogue piece without a price */
 function AskLine({ a, L, plain, children }) {
   const p = product(a.id), size = Object.keys(a.s).map(k => `${K.dim[k][L]} ${a.s[k]}`).join(L ? '، ' : ', '), words = [builtSpec(p, a, L), choicesOf(a, L), partSpec(p, a.m, L)].filter(Boolean).join(L ? '، ' : ', ');
-  return <li><Pic p={p} /><div><b>{p.n[L]}</b>{plain ? null : <span>{(p.unit ? K.metres : K.qty)[L]}: {a.q}</span>}{words ? <span>{words}</span> : null}{size ? <span>{size} {B.cm[L]}</span> : null}{a.n ? <span className="bl-line__n" dir="auto">{a.n}</span> : null}<span className="bl-line__p">{eachOf(a) ? formatBHD(eachOf(a) * a.q, L ? 'ar' : 'en') : K.later[L]}</span><div className="bl-line__a">{children}</div></div></li>;
+  return <li><Pic p={p} /><div><b>{p.n[L]}</b>{plain ? null : <span>{(p.unit ? K.metres : K.qty)[L]}: {a.q}</span>}{words ? <span>{words}</span> : null}{size ? <span>{size} {B.cm[L]}</span> : null}{a.n ? <span className="bl-line__n" dir="auto">{a.n}</span> : null}{a.f ? <span className="bl-line__pics">{a.f.map((id, i) => (thumbOf(id) ? <img key={id} src={thumbOf(id)} alt={`${G.pic[L]} ${i + 1}`} /> : <Icon key={id} name="image" size={22} />))}</span> : null}<span className="bl-line__p">{eachOf(a) ? formatBHD(eachOf(a) * a.q, L ? 'ar' : 'en') : K.later[L]}</span><div className="bl-line__a">{children}</div></div></li>;
 }
 
 function Bag({ bag, setBag, ctx, onClose }) {
@@ -169,10 +170,10 @@ function Collection({ ctx, piece, sp, setSp }) {
 /** one catalogue product in 3D: /bloom-eshop/design?p=<product>&c=<choices>&bag=<line> */
 function StudioRoom({ ctx, known }) {
   const { L, lang, go, saved, bag, setBag, toggle, open, sp, setSp } = ctx, p = product(sp.get('p')), at = sp.get('bag') === null ? -1 : +sp.get('bag'), was = at >= 0 && bag[at] !== undefined ? readLine(bag[at]) : null, mine = !!(was && was.ask && p && was.ask.id === p.id);
-  const [a, setA] = useState(null), can = designed(p), now = can ? a || (mine && !sp.get('c') ? was.ask : { ...studioRead(p, sp.get('c')), ...(mine ? { q: was.ask.q, n: was.ask.n } : {}) }) : null;
+  const [a, setA] = useState(null), can = designed(p), now = can ? a || (mine && !sp.get('c') ? was.ask : { ...studioRead(p, sp.get('c')), ...(mine ? { q: was.ask.q, n: was.ask.n, f: was.ask.f } : {}) }) : null;
   if (!p && !known) return <div className="bl-wrap bl-col" role="status"><span className="bl-wait" aria-label={L ? 'جارٍ التحميل' : 'Loading'} /></div>;
   if (!can) return <Navigate to={(L ? '/ar' : '') + (p ? p.path : '/bloom-eshop/all')} replace />;
-  const set = x => { setA(x); const n = new URLSearchParams(sp); n.set('c', studioCode(x)); setSp(n, { replace: true }); }, text = askText(now), heart = askText({ ...now, q: 1, n: '' });
+  const set = x => { setA(x); const n = new URLSearchParams(sp); n.set('c', studioCode(x)); setSp(n, { replace: true }); }, text = askText(now), heart = askText({ ...now, q: 1, n: '', f: [] });
   const add = () => { const next = addLine(bag, text); if (!next) { toast(K.full[L], 'error'); open('bag'); return; } setBag(() => next); toast(B.added[L], 'success'); open('bag'); };
   const update = () => { const next = bag.map((x, i) => (i === at ? text : x)); if (!fits(next)) { toast(K.full[L], 'error'); return; } setBag(() => next); open('bag'); };
   return <Studio p={p} a={now} set={set} L={L} lang={lang} saved={saved.includes(heart)} onSave={() => toggle(heart)} onAdd={add} onUpdate={mine ? update : null} onBack={go.back} kinds={mine ? null : <Kinds p={p} a={now} ctx={ctx} />} />;

@@ -20,6 +20,7 @@ import * as seat from '../bloom/build/seat';
 import * as sofa from '../bloom/build/sofa';
 import * as table from '../bloom/build/table';
 import { BUILDS } from '../bloom/build';
+import * as special from '../bloom/build/special';
 import { sendLead } from '../bloom/store';
 import { K } from '../bloom/text';
 import { carry, designOf, resolve } from '../bloom/Catalogue';
@@ -132,8 +133,8 @@ describe('on screen', () => {
 });
 
 test('two sides: what is designed and what is ready-made never mix', () => {
-  show('/bloom-eshop/doors-joinery'); const g = document.querySelectorAll('.bl-items'); expect(g).toHaveLength(2); expect(g[0].textContent).toContain('Custom joinery'); expect(g[0].textContent).not.toMatch(/Start designing|Wooden doors|Pocket/); expect(g[1].textContent).toContain('Wooden doors'); expect(g[1].textContent).toContain('Pocket doors'); expect(g[1].querySelectorAll('button.bl-btn--card')).toHaveLength(g[1].children.length);
-  expect(within(document.querySelector('.bl-group')).getByRole('heading', { level: 2 }).textContent).toBe('Design your product');
+  const own = product('custom-joinery'), was = own.model; own.model = 'none'; try { show('/bloom-eshop/doors-joinery'); const g = document.querySelectorAll('.bl-items'); expect(g).toHaveLength(2); expect(g[0].textContent).toContain('Custom joinery'); expect(g[0].textContent).not.toMatch(/Start designing|Wooden doors|Pocket/); expect(g[1].textContent).toContain('Wooden doors'); expect(g[1].textContent).toContain('Pocket doors'); expect(g[1].querySelectorAll('button.bl-btn--card')).toHaveLength(g[1].children.length);
+  expect(within(document.querySelector('.bl-group')).getByRole('heading', { level: 2 }).textContent).toBe('Design your product'); } finally { own.model = was; }
 });
 
 const SHAPES = { i: 1, hl: 1, hr: 1, cl: 1, cr: 1 };
@@ -153,7 +154,7 @@ describe('start designing: products with a builder', () => {
   });
   test('only parts and materials that exist are kept, and the staff read the whole sofa', () => {
     const a = readLine(askText({ id: 'sofas', b: sofa.START.sofas, m: { cover: 'cognac', wood: 'gone', roof: 'oak', metal: 'brass' } })).ask; expect(a.m).toEqual({ cover: 'cognac' }); expect(a.b).toBe(sofa.START.sofas); expect(leadText(readBag([askText(a)]))).toMatch(/quantity 1, Shape: Straight, Seats: 2, Width: 219 cm, Depth: 94 cm.*Arms: Wide.*Covering: Leather cognac/);
-    const p = { ...product('sofas'), extra: { 'cover:leather': 20 } }; expect(said(p, { seats: 's3' }, { cover: 'cognac' })).toEqual({ seats: 's3', cover: 'leather' }); expect(standard(p, a)).toBe(true); expect(standard(p, { ...a, b: sofa.code(sofa.change(sofa.normal(a.b), 'n', 3)) })).toBe(false); expect(readLine(askText({ id: 'custom-joinery', b: sofa.START.sofas })).ask.b).toBeUndefined();
+    const p = { ...product('sofas'), extra: { 'cover:leather': 20 } }; expect(said(p, { seats: 's3' }, { cover: 'cognac' })).toEqual({ seats: 's3', cover: 'leather' }); expect(standard(p, a)).toBe(true); expect(standard(p, { ...a, b: sofa.code(sofa.change(sofa.normal(a.b), 'n', 3)) })).toBe(false); expect(readLine(askText({ id: 'custom-joinery', b: sofa.START.sofas })).ask.b).toMatch(/^j\./);
     MATERIALS.forEach(m => { expect(m.n[1]).toMatch(AR); expect(FINISHES.some(f => f.id === m.id)).toBe(false); });
   });
   test('shape, size, material and quantity on the page reach the bag; saved and edited like a design', async () => {
@@ -389,4 +390,22 @@ test('the customize sign stands on every piece that can be changed, on no other,
   const { unmount } = render(<MemoryRouter initialEntries={['/bloom-eshop/living-room-furniture']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>);
   const cards = [...document.querySelectorAll('article.bl-item')]; expect(cards).toHaveLength(living.items.length); cards.forEach(c => { const p = living.items.find(x => x.n[0] === c.querySelector('h2, h3').textContent); expect(!!c.querySelector('.bl-fit')).toBe(canDesign(p, keys) || designed(p)); }); const n = fitsIn(living, keys); expect(document.querySelectorAll('article .bl-fit')).toHaveLength(n); expect(n).toBeGreaterThan(0); unmount();
   render(<MemoryRouter initialEntries={['/bloom-eshop']}><BloomPage products={[]} addToCart={() => {}} /></MemoryRouter>); expect(document.querySelectorAll('.bl-wall .bl-fit')).toHaveLength(categories.filter(c => fitsIn(c, keys)).length); expect(screen.getAllByText(`${n} to customize`).length).toBeGreaterThan(0);
+});
+
+describe('the eight special pieces', () => {
+  const ids = Object.keys(special.START), all = ids.flatMap(id => { const o = special.normal(special.START[id]), c = special.controls(o), out = [o]; Object.values(c).flat().forEach(x => { const v = x.t === 'pills' ? x.v.map(y => y[0]) : x.t === 'switch' ? [0, 1] : x.t === 'map' ? x.v.map(([k]) => k.repeat(x.at.length)) : x.r; v.forEach(y => out.push(special.change(o, x.k, y))); }); return out; });
+  test('each has its own start, and any text becomes a piece that can be made', () => {
+    expect(ids).toHaveLength(8); ids.forEach(id => { expect(BUILDS[id]).toBe(special); expect(product(id)).toBeTruthy(); }); expect(new Set(ids.map(id => special.START[id][0])).size).toBe(8);
+    [...all, ...['', 'x.1', 'constructor.2', 'j.9.9.9.9.9.9', 'a.99.99.zzz.1.1', 'm.slope.l.plain.1.1.1.1.99.1.q', 'd.art.9.pppp.x.9999.1'].map(special.normal)].forEach(o => { expect(special.normal(special.code(o))).toEqual(o); expect(special.code(o).length).toBeLessThanOrEqual(120); });
+  });
+  test('every choice can be drawn, stands on the floor and has a material for every part', () => {
+    all.forEach(o => { const B = special.blocks(o), P = [...special.parts(o), ...special.fixed()].map(p => p.part), [w, h, d] = special.size(o); expect(JSON.stringify(B)).not.toMatch(/null|NaN/); B.forEach(b => { expect([special.code(o), b.part, P.includes(b.part)]).toEqual([special.code(o), b.part, true]); }); special.parts(o).forEach(p => expect([special.code(o), p.part, B.some(b => b.part === p.part)]).toEqual([special.code(o), p.part, true])); expect(Math.min(w, h, d)).toBeGreaterThan(5); });
+  });
+  test('both languages, no mixed words, and the staff read it all', () => {
+    all.forEach(o => { special.spec(o, 0).flat().forEach(x => expect(x).not.toMatch(/[؀-ۿ]|undefined/)); special.spec(o, 1).flat().forEach(x => expect(x).not.toMatch(/[A-Za-z]|undefined/)); });
+    expect(leadText(readBag([askText({ id: 'made-to-measure-furniture', b: special.START['made-to-measure-furniture'], q: 1, f: ['00000000-0000-4000-8000-000000000001', 'no', '00000000-0000-4000-8000-000000000001'] })]))).toMatch(/Sloping ceiling.*Lower part, left to right: Doors, Drawers ×2, Doors.*1 picture from the customer/);
+  });
+  test('a change keeps what was drawn', () => {
+    const o = special.normal(special.START['architectural-furniture']), t = special.change(special.change(o, 'map', 'arcaracua'), 'n', 4); expect(t.map).toHaveLength(12); expect(t.map.startsWith('arc')).toBe(true); const m = special.normal(special.START['made-to-measure-furniture']); expect(special.change(m, 'w', 390).n).toBe(6); expect(special.change(m, 'n', 5).map.slice(5)).toMatch(/^dwwd/);
+  });
 });

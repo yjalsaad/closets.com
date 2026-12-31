@@ -17,7 +17,7 @@ export const offered = t => KEYS.filter(k => !PIECES[k].off && !(t && t.off.incl
 export function useTypes() { const [t, set] = useState(types); useEffect(() => { let on = true; loadTypes().then(x => { if (on) set(x); }); return () => { on = false; }; }, []); return t; }
 
 /* A bag as Bonsai reads it: sizes and choices, never a price. bloom_price works the price out there. */
-const itemOf = (x, t) => (x.design ? { k: x.design.k, q: x.design.q, d: encode(x.design), sections: sections(x.design, t.on) } : { id: x.ask.id, q: x.ask.q, o: x.ask.o, s: x.ask.s, n: x.ask.n, ...(x.ask.m ? { m: x.ask.m } : {}), ...(x.ask.b ? { b: x.ask.b } : {}), ...(standard(product(x.ask.id), x.ask) ? {} : { c: true }) });
+const itemOf = (x, t) => (x.design ? { k: x.design.k, q: x.design.q, d: encode(x.design), sections: sections(x.design, t.on) } : { id: x.ask.id, q: x.ask.q, o: x.ask.o, s: x.ask.s, n: x.ask.n, ...(x.ask.m ? { m: x.ask.m } : {}), ...(x.ask.b ? { b: x.ask.b } : {}), ...(x.ask.f ? { f: x.ask.f } : {}), ...(standard(product(x.ask.id), x.ask) ? {} : { c: true }) });
 const cache = new Map();
 /** price of bag lines with VAT: { total, open, lines: [{ total }] } */
 export function priceLines(lines, key) {
@@ -42,6 +42,9 @@ export function usePrice(d, wait = 0) {
   useEffect(() => { let on = true; if (!key) return undefined; const t = setTimeout(() => priceOf(key.split('~').map(decode)).then(v => { if (on) set({ key, v }); }).catch(() => { if (on) set({ key, v: null }); }), wait); return () => { on = false; clearTimeout(t); }; }, [key, wait, stamp]);
   return { price: s.key === key ? s.v : undefined, last: s.v };
 }
+
+/** a photo or a sketch, before the request that names it -> its number */
+export const sendPicture = (data, kind) => api('rpc/bloom_picture_add', { method: 'POST', body: { p_data: data, p_kind: kind } }).then(r => { if (!r || !r.id) throw new Error('no number'); return r.id; });
 
 /** the bag -> one request with its own number in Bonsai, priced there, and a lead for the team */
 export function sendRequest(lines, c, lang, signal) {
