@@ -79,7 +79,7 @@ export function createScene(host, { onCell, onModel } = {}) {
     }
     { const k = dist * fov, cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), sp = Math.sin(st.pitch); tx -= st.px * k * cy * cam.aspect; tz += st.px * k * sy * cam.aspect; const up = st.py * k; tx -= up * sy * sp; tz -= up * cy * sp; ty += up * Math.cos(st.pitch); y += up * Math.cos(st.pitch); }   // moved by hand
     cam.position.set(tx + Math.sin(st.yaw) * Math.cos(st.pitch) * dist, y, tz + Math.cos(st.yaw) * Math.cos(st.pitch) * dist); cam.lookAt(tx, ty, tz); turnMan();
-    const px = (2 * fov * dist) / (host.clientHeight || 600), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
+    const px = (2 * fov * dist) / ((host.clientHeight || 600) - st.pad[2]), tall = Math.max(22, Math.min(32, (host.clientHeight || 600) * .045)) * px; root.children.forEach(o => { if (o.isSprite) o.scale.set(tall * 3, tall, 1); });         // a size is always readable, near or far
     const back = -d.d / 2; floor.position.set(0, 0, back + 750); wall.position.z = back - 1.8; skirt.position.z = back - 1.1; patch.position.set(d.w * .16, Math.min(150, d.h * .72) + 30, back - 1.5); patch.scale.set(330, 270, 1); wall.visible = skirt.visible = patch.visible = cam.position.z > back + 10;
     air.children.forEach((a, i) => { a.position.set(-d.w / 2 - 40 + i * 6, 128, back + 40 + i * 34); a.scale.set(330, 220, 1); a.rotation.set(0, .12 * i, 0); });
     win.position.set(-d.w / 2 - 190, 165, 120); if (win.isRectAreaLight) win.lookAt(d.w * .1, d.h * .45, 0);
