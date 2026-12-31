@@ -45,6 +45,18 @@ export function Draw({ c, L, onChange }) {
     <div className="bl-map bl-map--draw" dir="ltr" style={{ aspectRatio: `${c.wide} / ${c.high}`, gridTemplateColumns: `repeat(${c.cols}, 1fr)` }}>{list.map((v, i) => <button key={i} type="button" data-t={v} aria-label={`${i + 1}: ${names[v][L]}`} onClick={() => put(i)}><span>{names[v][L]}</span></button>)}</div>
     <div className="bl-pills bl-pills--all"><button type="button" className="bl-pill" disabled={!pen} onClick={() => onChange(pen.repeat(list.length))}>{B.drawAll[L]}</button></div></div>);
 }
+/** [BLOOM-KITCHEN-DRAW] a kitchen drawn wall by wall: tap a place on a wall, then only the choices of that place are shown under it */
+export function Walls({ c, L, onDraw, onCols }) {
+  const [at, setAt] = useState(null), rows = { low: c.pens.slice(0, 2).flatMap(g => g[1]), up: c.pens[2][1] }, name = (row, k) => rows[row].find(x => x[0] === row + k)[1][L], tall = k => c.tall.includes(k);
+  const send = (w, row, f) => { const t = { low: w.low, up: w.up }; t[row] = [...w[row]].map(f).join(''); onDraw(`${w.id}:${t.low}_${t.up}`); };
+  return (<div className="bl-f bl-walls" role="group" aria-label={c.n[L]}><p className="bl-f__l">{c.n[L]}</p><p className="bl-hint">{B.wallsP[L]}</p>
+    {c.walls.map(w => { const mine = at && at.id === w.id && at.i < w.low.length ? at : null, row = mine && (tall(w.low[mine.i]) ? 'low' : mine.row), now = mine && w[row][mine.i], groups = !mine ? [] : row === 'low' ? c.pens.slice(0, 2) : [c.pens[2]];
+      const cell = (r, k, i) => { const is = !!mine && mine.i === i && row === r; return <button key={r + i} type="button" data-t={k} data-r={r} aria-pressed={is} style={{ gridColumn: i + 1, gridRow: r === 'up' ? 1 : tall(k) ? '1 / 3' : 2 }} aria-label={`${w.n[L]}, ${i + 1}, ${c.pens[r === 'up' ? 2 : tall(k) ? 1 : 0][0][L]}: ${name(r, k)}`} onClick={e => { const el = e.currentTarget.closest('.bl-wall__s'); setAt(is ? null : { id: w.id, row: r, i }); if (!is && window.innerWidth < 900 && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }}><span>{name(r, k)}</span></button>; };
+      return (<div key={w.id} className="bl-wall"><Step label={w.n[L]} value={w.low.length} range={w.r} onChange={n => onCols(`${w.id}:${n}`)} L={L} />
+        <div className="bl-wall__s" dir="ltr"><div className="bl-map bl-map--draw bl-map--wall" style={{ gridTemplateColumns: `repeat(${w.low.length}, minmax(56px, 1fr))` }}>{[...w.up].map((k, i) => (tall(w.low[i]) ? null : cell('up', k, i)))}{[...w.low].map((k, i) => cell('low', k, i))}</div></div>
+        {mine ? <div className="bl-wall__c" role="group" aria-label={`${w.n[L]}, ${mine.i + 1}`}>{groups.map(([n, list]) => <div key={n[0]} className="bl-pens"><p className="bl-hint">{n[L]}</p><div className="bl-pills">{list.map(([v, x]) => { const k = v.slice(row.length); return <button key={v} type="button" className="bl-pill" aria-pressed={k === now} onClick={() => send(w, row, (q, i) => (i === mine.i ? k : q))}>{x[L]}</button>; })}</div></div>)}
+          {'dwxsoghln'.includes(now) ? <button type="button" className="bl-btn bl-btn--line" onClick={() => send(w, row, q => ('dwxsoghln'.includes(q) ? now : q))}>{B.wallsAll[L]}</button> : null}</div> : null}</div>); })}</div>);
+}
 /** the materials of one part. A long list is sorted by kind: one kind at a time */
 export function Choices({ list, value, base, L, onPick }) {
   const gs = Object.keys(GROUPS).filter(g => list.some(x => x.group === g)), mine = list.find(x => x.id === value), [g, setG] = useState(mine ? mine.group : gs[0]), many = list.length > 14 && gs.length > 1, now = gs.includes(g) ? g : gs[0];

@@ -19,7 +19,7 @@ export const count = v => Math.min(9999, Math.max(1, Math.round(num(v)) || 1));
 export function ask(x) {
   const p = x && product(x.id); if (!p) return null; const o = {}, s = {};
   p.options.forEach(g => { const v = x.o && x.o[g]; if (v && Object.prototype.hasOwnProperty.call(OPTIONS[g].v, v)) o[g] = v; });
-  const bd = buildOf(p), b = bd && x.b ? bd.make.code(builtOf(bd, String(x.b).slice(0, 120))) : ''; (b ? [] : p.size).forEach(k => { const v = num(x.s && x.s[k]); if (v) s[k] = v; }); const m = bd ? choose(p, x.m, b) : {}, f = (Array.isArray(x.f) ? x.f : []).filter((v, i, l) => UUID.test(v) && l.indexOf(v) === i).slice(0, MAX_PICS);
+  const bd = buildOf(p), b = bd && x.b ? bd.make.code(builtOf(bd, String(x.b).slice(0, 200))) : ''; (b ? [] : p.size).forEach(k => { const v = num(x.s && x.s[k]); if (v) s[k] = v; }); const m = bd ? choose(p, x.m, b) : {}, f = (Array.isArray(x.f) ? x.f : []).filter((v, i, l) => UUID.test(v) && l.indexOf(v) === i).slice(0, MAX_PICS);
   return { id: p.id, o, s, q: count(x.q), n: String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE), ...(b ? { b } : {}), ...(Object.keys(m).length ? { m } : {}), ...(f.length ? { f } : {}) };
 }
 export const askText = x => 'ask:' + JSON.stringify(ask(x));
