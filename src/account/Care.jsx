@@ -5,6 +5,8 @@ import Field from '../forms/Field';
 import * as acct from './api';
 import { warranty } from './sums';
 import { CATS } from './texts';
+import Place from './Place';
+import { writeLine } from './address';
 import { Empty, Pill, Row, Sheet, Short, Wait, why } from './ui';
 
 const Pick = ({ legend, opts, v, set }) => <fieldset className="ac-kinds"><legend>{legend}</legend>{opts.map(([k, n]) => <button key={k} type="button" aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</fieldset>;
@@ -13,15 +15,15 @@ const today = () => { const d = new Date(Date.now() + 864e5); return new Date(d 
 /** one sheet for every request: a warranty report, maintenance, moving, a question, a visit. `f` = { kind, w } */
 export function Request({ x, f, onClose }) {
   const { t, L } = x, visit = f.kind === 'visit', [v, set] = useState({ text: '', sub: f.kind === 'ask' ? 'INQ' : 'CMP', what: f.what || 'measurement', date: '', slot: 'Morning (9–12)', where: '' }), [s, setS] = useState({}), put = (k, y) => { set(p => ({ ...p, [k]: y })); setS({}); };
-  const homes = x.data.addresses || [], where = v.where || (homes.find(a => a.is_default) || homes[0] || {}).id || 'new', home = homes.find(a => a.id === where), one = a => [a.line1, a.area].filter(Boolean).join(', ');
+  const homes = x.data.addresses || [], where = v.where || (homes.find(a => a.is_default) || homes[0] || {}).id || 'new', home = homes.find(a => a.id === where);
   const title = t(visit ? 'sVisit' : f.kind === 'move' ? 'sMove' : f.kind === 'ask' ? 'sAsk' : f.kind === 'fix' ? 'sFix' : 'claim');
   const send = async e => {
-    e.preventDefault(); if (s.busy) return; const text = v.text.trim(), place = home ? one(home) : (v.line || '').trim();
-    if (visit ? !place : text.length < 10) { setS({ err: t(visit ? 'vWhereP' : 'short'), at: visit ? 'line' : 'text' }); return; }
+    e.preventDefault(); if (s.busy) return; const text = v.text.trim(), at = home || { line1: writeLine(v), area: v.area, lat: v.lat, lng: v.lng }, place = at.line1 ? [at.line1, at.area].filter(Boolean).join(', ') : '';
+    if (visit ? !place : text.length < 10) { setS({ err: t(visit ? 'aNeed' : 'short'), at: visit ? 'line' : 'text' }); return; }
     setS({ busy: true });
     try {
       const plain = type => acct.sendRequest(x.user, { type, text: f.w ? `[Warranty ${f.w.warranty_num}] ${text}` : text });
-      const r = visit ? await acct.bookVisit({ type: v.what, date: v.date, slot: v.slot, address: place, notes: text })
+      const r = visit ? await acct.bookVisit({ type: v.what, date: v.date, slot: v.slot, address: place, lat: at.lat, lng: at.lng, notes: text })
         : f.w ? await acct.claimWarranty(f.w.warranty_num, text, x.user.phone).catch(er => { if (er && /not_found/.test(er.message)) return plain('CMP'); throw er; })   // an older warranty that is not tied to an order goes to the same team
           : await plain({ fix: 'MNT', move: 'MOV', ask: v.sub, problem: 'CMP' }[f.kind] || 'CMP');
       setS({ ref: r.id || '✓' }); x.reload(visit ? 'visits' : 'requests'); if (f.w) x.reload('warranties');
@@ -35,7 +37,7 @@ export function Request({ x, f, onClose }) {
       <Field id="ac-day" type="date" label={t('vDay')} min={today()} value={v.date} onChange={e => put('date', e.target.value)} />
       <Pick legend={t('vTime')} v={v.slot} set={k => put('slot', k)} opts={[['Morning (9–12)', t('morning')], ['Afternoon (12–4)', t('noon')], ['Evening (4–7)', t('evening')]]} />
       {homes.length > 0 && <Pick legend={t('vWhere')} v={where} set={k => put('where', k)} opts={[...homes.map(a => [a.id, a.label || a.area || a.line1]), ['new', t('addAddr')]]} />}
-      {!home && <Field id="ac-line" label={homes.length ? t('aLine') : t('vWhere')} hint={t('vWhereP')} required error={s.at === 'line' ? s.err : ''} maxLength={300} value={v.line || ''} onChange={e => put('line', e.target.value)} />}</>}
+      {!home && <fieldset className="ac-kinds ac-where">{!homes.length && <legend>{t('vWhere')}</legend>}<Place x={x} v={v} put={p => { set(o => ({ ...o, ...p })); setS({}); }} err={s.at === 'line' ? s.err : ''} id="ac-v" /></fieldset>}</>}
     <Field id="ac-ask" as="textarea" rows={visit ? 2 : 5} label={t(visit ? 'vNote' : f.kind === 'ask' ? 'text' : f.kind === 'move' ? 'text' : 'what')} hint={f.w ? t('whatP') : undefined} required={!visit} error={s.at === 'text' ? s.err : ''} maxLength={visit ? 900 : 1400} value={v.text} onChange={e => put('text', e.target.value)} />
     {s.at === 'form' && <p className="field-error" role="alert">{s.err}</p>}
     <div className="ac-row"><button type="submit" className="btn" disabled={!!s.busy} aria-busy={!!s.busy}>{t(s.busy ? 'sending' : visit ? 'vSend' : 'send')}</button><a className="btn-line" href="tel:+97317555095">{t('call')} <bdi dir="ltr">17555095</bdi></a></div>

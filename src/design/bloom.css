@@ -207,3 +207,4 @@
   .bl-wall { padding-top: var(--space-6); } .bl-yours, .bl-tones, .bl-band, .bl-meas { display: none; } .bl-starts .bl-card:nth-child(n+5) { display: none; } .bl-how { gap: var(--space-4); } .bl-how li { padding-top: var(--space-3); } .bl-end { padding-block: var(--space-7); }
 }
 @media (min-width: 761px) { .bl-chips, .bl-ways, .bl .bl-bar__logo, .bl .bl-bar__lang { display: none; } }
+.bl-bag .field { margin-top: var(--space-4); --c-line-strong: var(--bl-green-2); --c-err: var(--bl-berry); --c-shop: var(--bl-card); } .bl-bag .field-label { margin-bottom: 6px; font-weight: var(--fw-ui); color: inherit; } .bl-bag .phone__c { background: var(--bl-card); }

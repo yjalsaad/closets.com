@@ -80,8 +80,8 @@ export const papers = () => own('cp_customer_documents', {}, r => (r && Array.is
 export const paper = id => own('cp_customer_document_get', { p_id: id }, r => r);
 const done = r => { if (r && r.ok) return r; const e = new Error((r && r.error) || 'failed'); if (/rate_limited/.test(e.message)) e.__kind = 'rate'; throw e; };
 export const claimWarranty = (no, text, phone) => own('cp_warranty_claim', { p_warranty_num: no, p_issue: text, p_contact_phone: phone || null }, done);
-export const bookVisit = ({ type, date, slot, address, notes }) => own('cp_book_visit', { p_type: type, p_preferred: { date: date || null, slot, type }, p_address: address || null, p_lat: null, p_lng: null, p_notes: notes || null }, done);
-export const saveAddress = a => own('cp_address_save', { p_id: a.id || null, p_label: a.label, p_line1: a.line1, p_area: a.area, p_city: null, p_phone: null, p_lat: null, p_lng: null, p_default: !!a.is_default }, done);
+export const bookVisit = ({ type, date, slot, address, lat, lng, notes }) => own('cp_book_visit', { p_type: type, p_preferred: { date: date || null, slot, type }, p_address: address || null, p_lat: lat ?? null, p_lng: lng ?? null, p_notes: notes || null }, done);
+export const saveAddress = a => own('cp_address_save', { p_id: a.id || null, p_label: a.label, p_line1: a.line1, p_area: a.area, p_city: a.city || null, p_phone: a.phone || null, p_lat: a.lat ?? null, p_lng: a.lng ?? null, p_default: !!a.is_default }, done);
 export const deleteAddress = id => own('cp_address_delete', { p_id: id }, done);
 const toCount = (r) => (typeof r === 'number' ? r : Number(r && (r.count ?? r.referrals ?? r.referral_count)) || 0);
 export const referralCount = (user) => dual({ user, cp: ['cp_referral_get', {}], adapt: toCount, legacy: ['my_referral_count', (i) => ({ p_customer_id: String(i.id) })] });

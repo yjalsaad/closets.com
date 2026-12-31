@@ -2601,7 +2601,7 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
   const phone = FACTS.phoneHref;
 
   return (<>
-    <header className="site-header" data-scrolled={scrolled ? 'true' : 'false'}>
+    <header className="site-header" hidden={page==='portal'} data-scrolled={scrolled ? 'true' : 'false'}>
       <nav aria-label={lang==='ar' ? 'التنقل الرئيسي' : 'Main'} onMouseLeave={scheduleClose} ref={bar} data-compact={compact || undefined} className="site-header__bar">
         <Link to="/" className="brand hit44" onClick={()=>{ setMenuOpen(false); }} aria-label="The Closets, home">
           {(cms('header.logo', '') || siteLogo)
@@ -2719,8 +2719,8 @@ function Nav({ page, setPage, cart, setCartOpen, user, openAuth, siteLogo, lang,
       </div>
     )}
 
-    {/* Phones: the app-style tab bar. Hidden inside the planners, checkout and sign-in, which have their own navigation. */}
-    {!['planner','kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','cat:Doors','checkout','portal','bloom-design'].includes(page) && (
+    {/* Phones: the app-style tab bar. Hidden inside the planners and checkout, which have their own navigation. The account page has it since 31 Dec 2026 (owner: keep this bar). */}
+    {!['planner','kitchen-planner','tv-planner','door-planner','wardrobe-planner','office-planner','cat:Doors','checkout','bloom-design'].includes(page) && (
       <nav className="dock" aria-label={lang==='ar' ? 'التنقل السريع' : 'Quick navigation'} data-testid="dock">
         {/* [2026-11-21 owner decision] the app-style tab bar of the previous site is back on phones: Home / Gallery / Design / Services / Menu */}
         <Link to="/" className="dock__tab" aria-current={page==='home' ? 'page' : undefined} onClick={()=>setMenuOpen(false)}><Icon name="home" size={22} /><span>{lang==='ar' ? 'الرئيسية' : 'Home'}</span></Link>
@@ -3575,7 +3575,7 @@ function AppInner() {
       <GlassLayer page={page} />{/* [GLASS 2026-11-14] the site-wide glass look: backdrop, frosted cards, arrival motion */}
       <SkipLink lang={lang} />
       <RouteAnnouncer pathname={location.pathname} lang={lang} />
-      {page!=='portal' && <Nav page={page} setPage={setPage} cart={cart} setCartOpen={setCartOpen} user={user} openAuth={openAuth} siteLogo={siteLogo} lang={lang} setLang={setLang} />}
+      <Nav key={page==='portal' ? 'account' : 'site'} page={page} setPage={setPage} cart={cart} setCartOpen={setCartOpen} user={user} openAuth={openAuth} siteLogo={siteLogo} lang={lang} setLang={setLang} />
       <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
       <SectionBoundary name={'route:' + page} resetKey={page}>
       {page==='home' && <HomePage user={user} banners={banners} siteLogo={siteLogo} products={products} testimonials={testimonials} setPage={setPage} addToCart={addToCart} setConfigProduct={setConfigProduct} />}

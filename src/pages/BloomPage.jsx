@@ -27,6 +27,7 @@ import { B, K } from '../bloom/text';
 import { toneOf } from '../bloom/tones';
 import { PIECES, PRESETS, change, decode, encode, finish, pictured, preset, shown, sizeText, titleOf } from '../bloom/model';
 import { useSubmit } from '../forms/useSubmit';
+import Phone from '../forms/Phone';
 import { msg, validateForm } from '../forms/validate';
 import { offered, sendLead, sendQuote, sendRequest, useBag, useTypes } from '../bloom/store';
 import '../design/bloom.css';
@@ -93,7 +94,7 @@ function Bag({ bag, setBag, ctx, onClose }) {
     <ul className="bl-lines">{list.map(({ design: d, ask: a, i, key }) => { const R = d ? Line : AskLine, p = a && product(a.id); return <R key={key} d={d} a={a} L={L} lang={lang}><button type="button" onClick={() => { onClose(); setTimeout(() => (d ? go.design(d, i) : designed(p) ? go.studio(a, i) : go.ask(p, i)), 0); }}>{B.edit[L]}</button><button type="button" aria-label={`${B.remove[L]}: ${d ? titleOf(d, L) : p.n[L]}`} onClick={() => setBag(b => b.filter((_, n) => n !== i))}>{B.remove[L]}</button></R>; })}</ul>
     {priced ? <><p className="bl-buy__t"><span>{(later ? K.sum : B.total)[L]}</span><b aria-live="polite">{price === undefined ? '…' : price === null ? B.noPrice[L] : formatBHD(price, lang)}</b></p><p className="bl-hint">{(designs.length ? B.incl : K.vat)[L]}</p></> : null}{later ? <p className="bl-later">{K.wait(later)[L]}</p> : null}
     {shop.closed ? <><p className="bl-later" role="note">{K.closed[L]}</p><a className="bl-btn bl-btn--main" target="_blank" rel="noopener noreferrer" href={FACTS.whatsappHref}><Icon name="chat" size={18} />{B.wa[L]}</a></> : <>
-    {field('name', 'text', { autoComplete: 'name', maxLength: 80 })}{field('phone', 'tel', { autoComplete: 'tel', dir: 'ltr', maxLength: 20 })}{field('email', 'email', { autoComplete: 'email', dir: 'ltr', maxLength: 120 })}
+    {field('name', 'text', { autoComplete: 'name', maxLength: 80 })}<Phone id="bl-q-phone" lang={lang} label={B.phone[L]} value={f.phone} onChange={put('phone')} error={err.phone} />{field('email', 'email', { autoComplete: 'email', dir: 'ltr', maxLength: 120 })}
     {err.all ? <p className="bl-err" role="alert">{err.all}</p> : null}<button type="submit" className="bl-btn bl-btn--main" disabled={busy || lead.busy}>{(busy || lead.busy ? B.sending : designs.length ? B.send : K.send)[L]}</button></>}
   </form>);
 }

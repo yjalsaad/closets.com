@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useSubmit } from '../forms/useSubmit';
 import { isBot, validateForm, msg as vmsg } from '../forms/validate';
 import Field, { Honeypot, FormStatus } from '../forms/Field';
+import Phone from '../forms/Phone';
 import FormNotice from '../privacy/FormNotice';
 import { api, toast, useI18n, useMobile } from '../App';
 import { PageWrap } from './shared_DirectoryPage_ShowroomsPage_plus10';
@@ -36,7 +37,7 @@ function RequestPage({ kind, title, sub, refLabel, kindLabel }) {
       <form noValidate onSubmit={e=>{ e.preventDefault(); submit(); }}>
       <div style={{ display:'grid', gridTemplateColumns: mobile?'1fr':'1fr 1fr', gap:12 }}>
         <Field id="rq-name" label={t('swReqFullNameAria')} required error={errs.name} placeholder={t('swReqFullName')} autoComplete="name" maxLength={120} value={f.name} onChange={e=>set('name',e.target.value)} style={inp} />
-        <Field id="rq-phone" label={t('swReqPhoneAria')} required error={errs.phone} placeholder={t('swReqPhone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={f.phone} onChange={e=>set('phone',e.target.value)} style={inp} />
+        <Phone id="rq-phone" lang={lang} label={t('swReqPhoneAria')} required error={errs.phone} value={f.phone} onChange={e=>set('phone',e.target.value)} style={inp} />
         <Field id="rq-email" label={t('swReqEmail')} error={errs.email} placeholder={t('swReqEmail')} type="email" inputMode="email" autoComplete="email" maxLength={254} value={f.email} onChange={e=>set('email',e.target.value)} style={inp} />
         <Field id="rq-ref" label={refLabel+' '+t('swReqOptional')} error={errs.ref} placeholder={refLabel+' '+t('swReqOptional')} maxLength={100} value={f.ref} onChange={e=>set('ref',e.target.value)} style={inp} />
         <Field id="rq-message" as="textarea" label={t('swReqDescribe')} error={errs.message} placeholder={t('swReqDescribe')} rows={4} maxLength={2000} value={f.message} onChange={e=>set('message',e.target.value)} style={{...inp, resize:'vertical'}} wrapStyle={{ gridColumn: mobile?'auto':'1 / -1' }} />

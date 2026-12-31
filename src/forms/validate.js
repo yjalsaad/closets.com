@@ -52,6 +52,7 @@ export function validatePhone(v) {
   if (!s || s.length > LIMITS.phone) return false;
   if (/^[1-9]\d{7}$/.test(s)) return true;               // bare 8-digit Bahrain number
   if (/^\+?973[1-9]\d{7}$/.test(s)) return true;         // 973... / +973...
+  const g = s.match(/^\+(966|971|965|974|968)(\d*)$/); if (g) { const [a, b] = { 966: [9, 9], 971: [8, 9] }[g[1]] || [8, 8]; return g[2].length >= a && g[2].length <= b; }
   return /^\+[1-9]\d{6,14}$/.test(s);
 }
 export function validateName(v) {

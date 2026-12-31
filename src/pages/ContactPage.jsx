@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useSubmit } from '../forms/useSubmit';
 import { isBot, validateForm, msg as vmsg } from '../forms/validate';
 import Field, { Honeypot, FormStatus } from '../forms/Field';
+import Phone from '../forms/Phone';
 import FormNotice from '../privacy/FormNotice';
 import { Icon } from '../design/Icon';
 import { FACTS } from '../content/facts';
@@ -68,7 +69,7 @@ function ContactPage() {
           <form noValidate onSubmit={e=>{ e.preventDefault(); submit(); }} className="rv-r gl-card" style={{ background:'var(--c-surface)', border:'1px solid var(--line)', borderRadius:'var(--radius-xl)', padding: mobile?22:30, display:'flex', flexDirection:'column', gap:12 }}>
             <Field id="ct-name" className="inp" label={t("yourName")} required error={errs.name} placeholder={t("yourName")} autoComplete="name" maxLength={120} value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} style={{ background:'var(--cream)', border:'1px solid var(--line)' }} />
             <Field id="ct-email" className="inp" label={t('swContactEmail')} required error={errs.email} placeholder={t('swContactEmail')} type="email" inputMode="email" autoComplete="email" maxLength={254} value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} style={{ background:'var(--cream)', border:'1px solid var(--line)' }} />
-            <Field id="ct-phone" className="inp" label={t("phone")} error={errs.phone} placeholder={t("phone")} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} style={{ background:'var(--cream)', border:'1px solid var(--line)' }} />
+            <Phone id="ct-phone" lang={lang} label={t("phone")} error={errs.phone} value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} style={{ background:'var(--cream)', border:'1px solid var(--line)' }} />
             <Field id="ct-product" as="select" className="inp" label={t('swContactInterestedAria')} value={form.product} onChange={e=>setForm(p=>({...p,product:e.target.value}))} style={{ background:'var(--cream)', border:'1px solid var(--line)' }}>
               <option value="">{t('swContactInterested')}</option>
               {['Walk-In Wardrobe','Sliding Door','Hinged Door','Kitchen','Office','Kids Room'].map(o=><option key={o}>{o}</option>)}

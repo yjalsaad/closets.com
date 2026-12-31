@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useSubmit } from '../forms/useSubmit';
 import { isBot, validateForm, msg as vmsg } from '../forms/validate';
 import Field, { Honeypot, FormStatus } from '../forms/Field';
+import Phone from '../forms/Phone';
 import FormNotice from '../privacy/FormNotice';
 import { api, cms, toast, trMap, useI18n } from '../App';
 import { PageWrap } from './shared_DirectoryPage_ShowroomsPage_plus10';
@@ -75,7 +76,7 @@ function BookingPage({ setPage }) {
         </fieldset>
         <div className="booking-fields">
           <Field id="bk-name" label={t('bkFullName')} required error={errs.name} autoComplete="name" maxLength={120} value={f.name} onChange={e=>set('name',e.target.value)} />
-          <Field id="bk-phone" label={t('bkPhone')} required error={errs.phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={f.phone} onChange={e=>set('phone',e.target.value)} />
+          <Phone id="bk-phone" lang={lang} label={t('bkPhone')} required error={errs.phone} value={f.phone} onChange={e=>set('phone',e.target.value)} />
           <Field id="bk-email" label={t('bkEmail')} error={errs.email} type="email" inputMode="email" autoComplete="email" maxLength={254} value={f.email} onChange={e=>set('email',e.target.value)} />
           <Field id="bk-interest" as="select" label={lang==='ar' ? 'الاهتمام' : 'Interested in'} value={f.interest} onChange={e=>set('interest',e.target.value)}>{['Kitchen','Wardrobe','Walk-In Closet','TV Unit','Doors','Storage','Other'].map(x=><option key={x} value={x}>{trMap(x, BK_INT_KEY, lang)}</option>)}</Field>
           <Field id="bk-date" label={lang==='ar' ? 'التاريخ المفضل' : 'Preferred date'} error={errs.date} type="date" min={todayIso} lang={lang==='ar' ? 'ar' : 'en-GB'} value={f.date} onChange={e=>set('date',e.target.value)} hint={prettyDate || (lang==='ar' ? 'اختر يومًا مناسبًا' : 'Choose a day that suits you')} />

@@ -204,3 +204,4 @@ html[lang="ar"] .footer__legal { font-size: var(--fs-sm); }
 @media (min-width: 1600px) { .site-header__bar { max-width: 1720px; } .nav-cta .full { display: none; } .nav-cta .short { display: inline; } }
 @media (max-width: 400px) { .site-header__bar { gap: var(--space-2); padding-inline: var(--space-2); } .site-header__bar > .brand { padding-inline: var(--space-3); min-width: 0; flex: 0 1 auto; } .site-header__bar > .brand .brand__word { font-size: 15px; letter-spacing: .06em; white-space: nowrap; } .site-header__bar > .nav-actions { padding-inline: 0; gap: 0; } }
 @media (max-width: 345px) { .site-header__bar > .brand .brand__word { font-size: 13px; letter-spacing: .02em; } .site-header__bar > .nav-actions .nav-iconbtn { min-width: 40px; padding-inline: var(--space-1); } }
+.site-header[hidden] { display: none; }
