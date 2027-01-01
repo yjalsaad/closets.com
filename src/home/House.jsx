@@ -45,11 +45,11 @@ export default function House({ lang, title, lede, cta, rooms = [], toPath }) {
 
   const spot = e => { const b = host.current.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2]; }, hit = e => (house.current ? house.current.pick(...spot(e)) : '');
   const move = e => { if (e.pointerType !== 'mouse' || !house.current) return; house.current.point(...spot(e)); setOver(!!hit(e)); };
-  const paint = (id, i) => { setSkin(s => ({ ...s, [id]: i })); house.current.skin(id, i); }, pageOf = to => { const r = rooms.find(x => x[3] === to); return r && r[0]; };
+  const paint = (id, i) => { setSkin(s => ({ ...s, [id]: i })); house.current.skin(id, i); }, pic = s => `/home/house-${s}${flat ? '-' + at : ''}${night ? '-night' : ''}.webp`, pageOf = to => { const r = rooms.find(x => x[3] === to); return r && r[0]; };
   return (
     <section className="hh" ref={root} data-ready={ready || undefined} data-flat={flat || undefined} data-night={night || undefined} data-at={at} aria-labelledby="hh-h">
       <div className="hh__stage" ref={stage}>
-        <picture className="hh__pic" key={flat ? at : 'first'}><source media="(max-width: 899px)" srcSet={`/home/house-tall${flat ? '-' + at : ''}.webp`} /><img src={`/home/house-wide${flat ? '-' + at : ''}.webp`} alt={T.pic[L]} width="1600" height="900" fetchpriority="high" /></picture>
+        <picture className="hh__pic" key={(flat ? at : 'first') + (night ? 'n' : '')}><source media="(max-width: 899px)" srcSet={pic('tall')} /><img src={pic('wide')} alt={T.pic[L]} width="1600" height="900" fetchpriority="high" /></picture>
         <div className="hh__view" ref={host} data-over={over || undefined} onPointerMove={move} onPointerLeave={() => setOver(false)} onClick={e => { const r = hit(e), i = STOPS.findIndex(s => s[0] === r); if (i >= 0 && i + 1 !== at) jump(i + 1); }} />
         <div className="hh__copy" data-on={at === 0 || undefined}><h1 id="hh-h"><span>{T.name[L]}</span><em>{title}</em></h1><p>{lede}</p><div className="hh__acts"><Link to="/booking" className="btn-clay">{cta}</Link><button type="button" className="btn-line" onClick={() => jump(1)}>{T.walk[L]}</button></div></div>
         {STOPS.map(([id, to, p, name, line, page], i) => { const mine = at === i + 1, x = ready && house.current, k = skin[id] || 0, skins = x ? x.skins(id) : []; return (
@@ -57,7 +57,7 @@ export default function House({ lang, title, lede, cta, rooms = [], toPath }) {
             {skins.length ? <div className="hh__skins" role="group" aria-label={`${T.colour[L]}, ${name[L]}`}>{skins.map((s, j) => <button key={s.hex} type="button" aria-pressed={j === k} aria-label={s.n[L]} style={{ '--sw': s.hex }} onClick={() => paint(id, j)} />)}<span>{skins[k].n[L]}</span></div> : null}
             <div className="hh__acts"><Link to={x ? x.link(id, k) : `/bloom-eshop/design?p=${p}`} className="btn-clay">{T.make[L]}</Link><Link to={toPath ? toPath(to) : '/'} className="btn-line">{id === 'closet' ? page[L] : pageOf(to) || page[L]}</Link></div></div>); })}
         <div className="hh__bar"><nav aria-label={T.nav[L]}>{[['out', T.out[L]], ...STOPS.map(s => [s[0], s[5][L]])].map(([id, n], i) => <button key={id} type="button" aria-current={at === i || undefined} aria-label={n} onClick={() => jump(i)}><i /><span>{n}</span></button>)}</nav>
-          {ready ? <button type="button" className="hh__sun" aria-pressed={night} aria-label={T[night ? 'day' : 'night'][L]} title={T[night ? 'day' : 'night'][L]} onClick={() => setNight(v => !v)}><Icon name={night ? 'sun' : 'moon'} size={20} /></button> : null}</div>
+          {ready || flat ? <button type="button" className="hh__sun" aria-pressed={night} aria-label={T[night ? 'day' : 'night'][L]} title={T[night ? 'day' : 'night'][L]} onClick={() => setNight(v => !v)}><Icon name={night ? 'sun' : 'moon'} size={20} /></button> : null}</div>
         <a className="hh__skip" href="#after-house">{T.skip[L]}<Icon name="chevron-down" size={18} /></a>
       </div>
       <span id="after-house" className="hh__end" />
