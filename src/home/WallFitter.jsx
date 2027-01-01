@@ -33,7 +33,7 @@ const T = {
 const nf = n => new Intl.NumberFormat('en-GB').format(n);
 const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
 
-export default function WallFitter({ lang, title, lede, cta, banner }) {
+export default function WallFitter({ lang, title, lede, cta }) {
   const L = lang === 'ar' ? 1 : 0;
   const [mm, setMm] = useState(3600); const [max, setMax] = useState(4800);
   const [fin, setFin] = useState(FINISHES[0]); const [ajar, setAjar] = useState(-1);
@@ -75,9 +75,8 @@ export default function WallFitter({ lang, title, lede, cta, banner }) {
 
   return (
     <section className="wf" data-intro={intro || undefined} data-drag={drag || undefined} style={{ '--wall': `var(--c-wall-${fin.wall})`, '--board': `url(${fin.img})` }} aria-labelledby="wf-h">
-      {banner}
       <div className="container wf__copy">
-        <h1 id="wf-h">{title}</h1>
+        <h2 id="wf-h">{title}</h2>
         <div className="wf__side"><p>{lede}</p><div className="wf__cta"><Link to="/booking" className="btn-clay">{cta}</Link><Link to="/wardrobe-planner" className="btn-line">{T.design[L]}</Link></div></div>
       </div>
       <div className="container wf__room">
@@ -105,7 +104,7 @@ export default function WallFitter({ lang, title, lede, cta, banner }) {
           {FINISHES.map(f => <button key={f.id} type="button" role="radio" aria-checked={f === fin} aria-label={f.name} onClick={() => { touched.current = true; setFin(f); }} style={{ backgroundImage: `url(${f.img})` }} />)}
         </div>
         <span className="wf__name" lang="en" dir="ltr">{fin.name}</span>
-        <a className="wf__down" href="#rooms" aria-label={L ? 'الغرف' : 'Rooms'}><Icon name="chevron-down" size={22} /></a>
+        <a className="wf__down" href="#making" aria-label={L ? 'كيف نصنعها' : 'How we make it'}><Icon name="chevron-down" size={22} /></a>
       </div>
     </section>
   );

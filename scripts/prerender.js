@@ -141,6 +141,7 @@ async function renderJob(browser, base, job) {
     page.on('request', (req) => {
       try { const u = new URL(req.url()); if (u.origin === local && req.resourceType() === 'script' && /^\/static\/js\/(?!main\.)/.test(u.pathname)) chunkScripts.add(u.pathname); } catch (e) { /* ignore */ }
     });
+    await page.evaluateOnNewDocument(() => { window.__prerender = true; });   // no 3D and no time of day in a page that is stored
     await page.goto(base + job.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => { const r = document.getElementById('root'); return r && r.querySelector('h1'); }, { timeout: 30000 });
     await new Promise((r) => setTimeout(r, 600)); // let effects (head manager, language redirect) settle

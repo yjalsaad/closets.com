@@ -5,35 +5,8 @@ import { Icon } from '../design/Icon';
 import { cutOf, nameOf, roomOf, kindOf } from '../shop/shopData';
 import { headline, plain } from '../design/words';
 
-/** a photograph that opens from a doorway to the full screen as you scroll (CSS scroll timeline; a plain picture elsewhere) */
-export function OpenScene({ text, creds }) {
-  return (<>
-    <section className="os">
-      <div className="os__stick"><div className="os__pic"><picture><source media="(max-width: 767px)" srcSet="/home/dress-m.webp" /><img src="/home/dress.webp" alt="" loading="lazy" width="1920" height="956" /></picture></div>
-        <p className="os__text">{text}</p></div>
-    </section>
-    <ul className="container os__facts">{creds.map(([a, b]) => <li key={b} className="rv"><strong>{a}</strong><span>{b}</span></li>)}</ul>
-  </>);
-}
-
-const PIC = { wardrobes: '/home/glass.webp', kitchen: '/home/kitchen.webp', tv: '/home/tv.webp', doors: '/home/doors.webp', office: '/home/office.webp' };
-const stock = u => !u || /unsplash|pexels/.test(u);
-/** five rooms as five wardrobe doors: one stands open, the others wait */
-export function RoomDoors({ title, rooms, toPath, explore }) {
-  const [on, setOn] = useState(0);
-  return (
-    <section className="rd" id="rooms" aria-labelledby="rd-h">
-      <div className="container"><h2 id="rd-h" className="rv">{title}</h2></div>
-      <div className="rd__row" id="collections">
-        {rooms.map(([name, sub, img, route], i) => (
-          <Link key={route + i} to={toPath(route)} className="rd__door" data-on={i === on || undefined} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}>
-            <img src={stock(img) && PIC[route] ? PIC[route] : img} alt="" loading="lazy" />
-            <span className="rd__cap"><b>{name}</b><i>{sub}</i><em>{explore}<Icon name="arrow" size={18} flip /></em></span>
-          </Link>))}
-      </div>
-    </section>
-  );
-}
+/** what we stand for, in four short facts */
+export const Facts = ({ list }) => <ul className="container os__facts">{list.map(([a, b]) => <li key={b} className="rv"><strong>{a}</strong><span>{b}</span></li>)}</ul>;
 
 /** the making of it: real film from our factory, one clip per step */
 export function FilmSteps({ title, steps, note }) {
@@ -50,7 +23,7 @@ export function FilmSteps({ title, steps, note }) {
     vids.current.forEach((v, i) => { if (!v) return; if (near && i === on && !calm) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); });
   }, [on, near]);
   return (
-    <section className="fs" aria-labelledby="fs-h" ref={root}>
+    <section className="fs" id="making" aria-labelledby="fs-h" ref={root}>
       <div className="fs__stick" aria-hidden="true">
         {steps.map((s, i) => <video key={i} ref={n => { vids.current[i] = n; }} data-on={i === on || undefined} muted loop playsInline preload={near ? 'auto' : 'none'} poster={`/home/film-${i + 1}.webp`} src={near ? `/home/film-${i + 1}.mp4` : undefined} tabIndex={-1} />)}
       </div>
@@ -101,6 +74,7 @@ export function RoomCta({ title, body, wall = 'clay', piece = 'dining-armchair',
   );
 }
 
+const stock = u => !u || /unsplash|pexels/.test(u);
 const HERO = {
   kitchen: ['/home/kitchen.webp', 'clay', 'fribourg-oak-13840-tx04'], wardrobe: ['/home/walkin.webp', 'sage', 'kaiser-walnut-102019-tx04'], tv: ['/home/tv.webp', 'straw', 'agostino-oak-13833-tx04'],
   door: ['/home/doors.webp', 'mist', 'agostino-oak-13833-tx04'], office: ['/home/office.webp', 'plain', 'celestine-oak-32374-tx04'],

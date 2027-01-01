@@ -34,6 +34,14 @@ function pad({ s, r = 4, crown = 0, belly, flat = .15, axis: up = 1, soft = 0, p
 function plain(g, c = 1, k = 1600) { const p = g.attributes.position, U = [], C = []; for (let i = 0; i < p.count; i++) { U.push((p.getX(i) + p.getZ(i)) / k + .5, p.getY(i) / (k === 1600 ? k : 3840) + .5); C.push(c, c, c); } g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
 /** a board: the grain runs along its longest side, and every board is cut from another place of the tree */
 function grain(g, s, c = [0, 0, 0]) { const cut = (a, b) => { const x = Math.sin(Math.round(c[0]) * a + Math.round(c[1]) * b + Math.round(c[2]) * 3.1) * 43.7; return x - Math.floor(x); }, du = cut(1.7, .9) * .8, dv = cut(.6, 2.3) * .5; const p = g.attributes.position, at = [i => p.getX(i), i => p.getY(i), i => p.getZ(i)], k = s.indexOf(Math.max(...s)), [u, v] = [0, 1, 2].filter(i => i !== k), U = [], C = []; for (let i = 0; i < p.count; i++) { U.push((at[u](i) + at[v](i)) / 960 + .5 + du, at[k](i) / 3840 + .5 + dv); C.push(1, 1, 1); } g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
+/** a board with its edges broken: a small bevel, so an edge catches the light as it does in a room */
+export function bevel([w, h, d], r = .5) {
+  const H = [w / 2, h / 2, d / 2], e = Math.min(r, Math.min(w, h, d) * .24), P = [], N = [], I = [], id = {}, S = [-1, 1];
+  S.forEach(x => S.forEach(y => S.forEach(z => { const s = [x, y, z]; [0, 1, 2].forEach(a => { id[[x, y, z, a]] = P.length / 3; [0, 1, 2].forEach(k => { P.push(s[k] * (k === a ? H[k] : H[k] - e)); N.push(k === a ? s[k] : 0); }); }); })));
+  const tri = (a, b, c) => { const v = i => P.slice(i * 3, i * 3 + 3), [A, B, C] = [v(a), v(b), v(c)], u = B.map((q, i) => q - A[i]), t = C.map((q, i) => q - A[i]), n = [u[1] * t[2] - u[2] * t[1], u[2] * t[0] - u[0] * t[2], u[0] * t[1] - u[1] * t[0]]; if (n[0] * A[0] + n[1] * A[1] + n[2] * A[2] < 0) I.push(a, c, b); else I.push(a, b, c); }, quad = (a, b, c, q) => { tri(a, b, c); tri(a, c, q); };
+  [0, 1, 2].forEach(a => { const [u, v] = [0, 1, 2].filter(k => k !== a), at = (s, p, q, f = a) => { const c = [0, 0, 0]; c[a] = s; c[u] = p; c[v] = q; return id[[...c, f]]; }; S.forEach(s => quad(at(s, -1, -1), at(s, 1, -1), at(s, 1, 1), at(s, -1, 1))); S.forEach(p => S.forEach(q => quad(at(-1, p, q, u), at(1, p, q, u), at(1, p, q, v), at(-1, p, q, v)))); }); S.forEach(x => S.forEach(y => S.forEach(z => tri(...[0, 1, 2].map(a => id[[x, y, z, a]])))));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); return g;
+}
 /** a loose cushion with a knife edge and pulled corners */
 function pillow({ s: [w, h, t] }, seed) {
   const n = 26, W = sines(seed + 11), P = [], U = [], C = [], I = [], z = (x, y) => (t / 2) * ((1 - x ** 4) * (1 - y ** 4)) ** .55 * (.72 + .28 * (1 - x * x) * (1 - y * y));
@@ -72,7 +80,7 @@ function shell({ s: [w, h, d], op = 100 }) {
 const UP = new THREE.Vector3(0, 1, 0);
 /** what is drawn and never chosen: glass, a mirror, a light */
 const CLEAR = { glass: () => new THREE.MeshStandardMaterial({ color: '#dfe8e6', transparent: true, opacity: .2, roughness: .06, metalness: .1, envMapIntensity: 1, depthWrite: false }), mirror: () => new THREE.MeshStandardMaterial({ color: '#c9d2d3', roughness: .07, metalness: .95, envMapIntensity: 1.25 }), glow: () => new THREE.MeshStandardMaterial({ color: '#fff3df', emissive: '#ffe3b8', emissiveIntensity: .9, roughness: .9 }) };
-export function createBuild({ look }) {
+export function createBuild({ look, edge = 0 }) {
   const own = {}, clear = k => own[k] || (own[k] = CLEAR[k]());
   const g = new THREE.Group(), kept = new Map(); let round = 0;
   /* a shape that did not change is not made again: a slider moves only what it changes */
@@ -86,7 +94,7 @@ export function createBuild({ look }) {
         const mat = made[b.part], add = (geo, own) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = own; g.add(m); return m; }; if (!mat) return;
         if (b.t === 'leg') { const a = new THREE.Vector3(...b.a), e = new THREE.Vector3(...b.b), geo = plain(new THREE.CylinderGeometry(b.r[1], b.r[0], a.distanceTo(e), d.blocks.length > 400 ? 10 : 20), 1, 960), mid = a.clone().add(e).multiplyScalar(.5); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, e.sub(a).normalize())); geo.translate(mid.x, mid.y, mid.z); keep(mat, geo); return; }
         if (b.t === 'slab' || b.t === 'turn' || b.t === 'shell' || b.t === 'cut') { let geo = b.t === 'slab' ? slab(b) : b.t === 'cut' ? cutout(b) : b.t === 'shell' ? shell(b) : new THREE.LatheGeometry(b.p.map(([r, y]) => new THREE.Vector2(r, y)), b.seg || 40); if (b.seg) { geo = geo.toNonIndexed(); geo.computeVertexNormals(); plain(geo); } else if (b.t === 'turn') grain(geo, [1, 9, 1], b.c); if (b.rx) geo.rotateX((b.rx * Math.PI) / 180); if (b.ry) geo.rotateY((b.ry * Math.PI) / 180); geo.translate(...b.c); keep(mat, geo); return; }
-        if (b.t === 'box') { const geo = grain(new THREE.BoxGeometry(...b.s), b.s, b.c), deg = Math.PI / 180; if (b.rx) geo.rotateX(b.rx * deg); if (b.rz) geo.rotateZ(b.rz * deg); if (b.ry) geo.rotateY(b.ry * deg); geo.translate(...b.c); keep(mat, geo); return; }
+        if (b.t === 'box') { const geo = grain(edge && Math.min(...b.s) > .5 ? bevel(b.s, edge) : new THREE.BoxGeometry(...b.s), b.s, b.c), deg = Math.PI / 180; if (b.rx) geo.rotateX(b.rx * deg); if (b.rz) geo.rotateZ(b.rz * deg); if (b.ry) geo.rotateY(b.ry * deg); geo.translate(...b.c); keep(mat, geo); return; }
         shape(b, i).forEach(geo => { const m = add(geo, false); m.position.set(...b.c); m.rotation.order = 'YXZ'; m.rotation.set(...['rx', 'ry', 'rz'].map(k => ((b[k] || 0) * Math.PI) / 180)); });
       });
       hard.forEach((list, mat) => { const m = new THREE.Mesh(join(list), mat); m.castShadow = m.receiveShadow = mat !== own.glass && mat !== own.glow; m.userData.own = true; g.add(m); });

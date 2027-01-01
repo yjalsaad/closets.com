@@ -29,11 +29,12 @@ import { roomOf } from './shop/shopData';
 import GlassLayer from './glass/GlassLayer'; // [GLASS 2026-11-14] the site-wide glass layer (one switch: GLASS_ON)
 import GlassStat from './glass/GlassStat'; // [GLASS 2026-11-14] the figures
 import ProjectStrip from './glass/ProjectStrip'; // [GLASS 2026-11-14] finished-projects strip on the home page
+import House from './home/House';
 import WallFitter from './home/WallFitter';
 import { plain } from './design/words';
 import { watchReveal } from './design/reveal';
 import { withPicture, withProjectPictures } from './content/pictures';
-import { OpenScene, RoomDoors, FilmSteps, Boards, ShopStrip, RoomCta } from './home/HomeScenes';
+import { Facts, FilmSteps, Boards, ShopStrip, RoomCta } from './home/HomeScenes';
 import { useIkhLanding, BusinessBand, CampaignPill } from './campaign/HomeCampaign'; // [IKHTARHA 2026-11-09] home page campaign + business sections
 import lazyPage from './lazyPage';
 import InstallCard, { InstallRow } from './pwa/InstallApp';
@@ -2793,7 +2794,7 @@ function useHomeFx() {
   }, []);
 }
 // Rotating editorial testimonial.
-function Hero({ setPage, banners }) {
+function Hero({ banners, rooms }) {
   const { t, lang } = useI18n();
   const [bannerIdx, setBannerIdx] = useState(0);
   useAutoAdvance(() => setBannerIdx(i => (i + 1) % banners.length), 7000, !!banners && banners.length >= 2);   // [A11Y] reduced-motion aware
@@ -2807,7 +2808,7 @@ function Hero({ setPage, banners }) {
           {banner.cta_text && <Link to="/gallery" className="btn-text">{banner.cta_text}</Link>}
         </div>
       )}
-      <WallFitter lang={lang} title={cms('home.hero.title', lang === 'ar' ? 'مصمَّم ليناسب حياتك' : 'Made to fit your life')} lede={plain(cms('home.hero.subtitle', t('homeHeroSub')))} cta={t('bookConsult')} />
+      <House lang={lang} title={cms('home.hero.title', lang === 'ar' ? 'مصمَّم ليناسب حياتك' : 'Made to fit your life')} lede={plain(cms('home.hero.subtitle', t('homeHeroSub')))} cta={t('bookConsult')} rooms={rooms} toPath={navToPath} />
     </>
   );
 }
@@ -2921,15 +2922,15 @@ function HomePage({ user, products, testimonials, banners, siteLogo, setPage, ad
   return (
     <div>
       <div id="scrollProgress" />
-      <SectionBoundary name="home:hero" silent><Hero setPage={setPage} banners={banners} /></SectionBoundary>
+      <SectionBoundary name="home:hero" silent><Hero banners={banners} rooms={rooms} /></SectionBoundary>
 
       {/* [CAMPAIGN-MENU 2026-11-14] the «اختارها» sections moved to their own page: Campaign in the menu (src/pages/CampaignPage.jsx) */}
 
       {/* [HOME 2026-12-22] the scenes: src/home/HomeScenes.jsx (claims only from src/content/facts.js) */}
-      <OpenScene text={t('homeStatement')} creds={[
+      <Facts list={[
         FACTS.yearsOfCraft && [ar ? FACTS.yearsOfCraft + ' عامًا' : FACTS.yearsOfCraft + ' years', ar ? 'من صناعة الأثاث المفصّل في البحرين' : 'of made-to-measure joinery in Bahrain'],
         [ar ? FACTS.warrantyYears + ' سنوات' : FACTS.warrantyYears + ' years', t('homeCred1')], [ar ? 'مجانًا' : 'Free', t('homeCred2')], [ar ? 'البحرين' : 'Bahrain', t('homeCred3')]].filter(Boolean)} />
-      <RoomDoors title={cms('home.rooms.title', t('homeCollTitle'))} rooms={rooms} toPath={navToPath} explore={t('homeExplore')} />
+      <SectionBoundary name="home:wall" silent><WallFitter lang={lang} title={ar ? 'والآن جرّب على جدارك' : 'Now try it on your wall'} lede={ar ? 'اسحب الخزانة إلى عرض جدارك. تتغيّر المقاسات معها، بالمليمتر.' : 'Pull the wardrobe to the width of your wall. It refits itself as you go, to the millimetre.'} cta={t('bookConsult')} /></SectionBoundary>
       <FilmSteps title={cms('home.process.title', t('homeProcTitle'))} steps={steps.map(([, a1, b1]) => [a1, b1])} note={ar ? 'صُوِّر في مصنعنا.' : 'Filmed in our own factory.'} />
       <Boards title={t('homeFinTitle')} body={ar ? 'اثنا عشر لوحًا من مجموعتنا الحالية التي تضم 36 تشطيبًا.' : 'Twelve boards from our current collection of 36 finishes.'} cta={ar ? 'شاهدها في المعرض' : 'See them in a showroom'} />
       <ShopStrip products={products} L={ar ? 1 : 0} title={ar ? 'قطع جاهزة من المتجر' : 'Ready pieces from the e-shop'} cta={ar ? 'إلى المتجر' : 'Go to the e-shop'} />

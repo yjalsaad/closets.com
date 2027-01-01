@@ -112,6 +112,7 @@
   --c-scrim: rgba(24,18,12,.55);
   --shadow-color: 31, 25, 19;
   /* e-shop: painted showroom walls (furniture stands on them; ink text on every wall >= 7:1) */
+  --c-sky-day: #e9e2d4; --c-sky-night: #2a3140;   /* behind the house of the home page (src/home) */
   --c-wall-clay: #dfc6b1; --c-wall-sage: #c9d1bd; --c-wall-mist: #cbd3d8; --c-wall-straw: #e6d6ae; --c-wall-plain: #e9e6e0; --c-shop: #ffffff;
   --theme-color: #f5f1ea;
 }
